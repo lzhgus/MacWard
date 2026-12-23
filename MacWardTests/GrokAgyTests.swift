@@ -140,9 +140,36 @@ final class GrokAgyTests: XCTestCase {
     }
 
     func testGrokAgentServerIsUnknown() throws {
-        for args in [["agent", "stdio"], ["agent", "--always-approve", "serve"]] {
+        for args in [["agent", "stdio"], ["agent", "serve"], ["agent", "headless"]] {
             XCTAssertEqual(try row(grok("ui.yolo=true", args)).state, .unknown)
         }
+    }
+
+    func testGrokAgentExplicitApprovalSurvivesServerMode() throws {
+        for mode in ["stdio", "serve", "headless"] {
+            let args = ["agent", "--always-approve", mode]
+            XCTAssertEqual(try row(grok("", args)).state, .high)
+            XCTAssertEqual(try row(grok("", ["agent", mode, "--yolo"])).state, .high)
+            XCTAssertEqual(try row(grok("", args + ["--sandbox", "strict"])).state, .unknown)
+        }
+    }
+
+    func testGrokSandboxDisabledIsCLIOnly() throws {
+        for args in [["--sandbox", "disabled"], ["--sandbox=disabled"], ["--sandbox", "off"]] {
+            XCTAssertEqual(try row(grok("ui.yolo=true\nsandbox.profile='strict'", args)).state, .high)
+        }
+        XCTAssertEqual(try row(grok("", ["--yolo"], env: ["GROK_SANDBOX":"disabled"])).state, .unknown)
+        XCTAssertEqual(try row(grok("ui.yolo=true\nsandbox.profile='disabled'")).state, .unknown)
+    }
+
+    func testGrokRuleAliasesAndToolFilter() throws {
+        for alias in ["--allowedTools", "--allowed-tools"] {
+            XCTAssertEqual(try row(grok("ui.permission_mode='ask'", [alias, "Bash"])).state, .attention)
+            XCTAssertEqual(Session.match(.grok, [alias + "=Bash"]), Session.match(.grok, ["--allow", "Bash"]))
+        }
+        XCTAssertEqual(try row(grok("", ["--yolo", "--disallowedTools=Read(*)"]), .cloudCredential).state, .unknown)
+        XCTAssertEqual(Session.match(.grok, ["--disallowedTools", "Read(*)"]), Session.match(.grok, ["--deny", "Read(*)"]))
+        XCTAssertNil(Session.match(.grok, ["--disallowed-tools", "Read"]))
     }
 
     func testGrokOtherModesAndInvalid() throws {
@@ -161,8 +188,19 @@ final class GrokAgyTests: XCTestCase {
         }
     }
 
+    func testGrokBypassCanExposePlaintextKeys() throws {
+        try official()
+        for ctx in [try grok("ui.yolo=true"), try grok("", ["--always-approve"])] {
+            XCTAssertEqual(row(ctx, .cloudCredential).state, .high)
+            XCTAssertEqual(row(ctx, .cloudCredential, false).state, .normal)
+        }
+        XCTAssertEqual(try row(grok("ui.yolo=true\npermission.deny=['Read(*)']"), .cloudCredential).state, .unknown)
+        XCTAssertEqual(try row(grok("ui.yolo=true\nsandbox.profile='strict'"), .cloudCredential).state, .unknown)
+        XCTAssertEqual(try row(grok("ui.permission_mode='ask'"), .cloudCredential).state, .attention)
+    }
+
     func testGrokReadsOutsideProject() throws {
-        let ctx = try grok("ui.yolo=true")
+        let ctx = try grok()
         let cloud = row(ctx, .cloudCredential)
         XCTAssertEqual(cloud.state, .attention)
         XCTAssertTrue(cloud.evidence.allSatisfy { $0.status == .observed(true) })
@@ -238,6 +276,16 @@ final class GrokAgyTests: XCTestCase {
         XCTAssertEqual(try row(grok("permission.rules=[{ action='allow', tool='read' }]"), .cloudCredential).state, .attention)
         XCTAssertEqual(try row(grok("permission.rules=[{ action='deny', tool='read' }]"), .cloudCredential).state, .unknown)
         XCTAssertEqual(try row(grok("ui.yolo=true\nsandbox.profile='strict'", ["--sandbox=off"])).state, .high)
+    }
+
+    func testAgySettingsAloneStayVisibleUntilRunning() async throws {
+        try write(".gemini/antigravity-cli/settings.json", "{}")
+        let idle = await AgentScan.review(files: files(), folders: [])
+        XCTAssertEqual(idle.uncheckedTools, [Agent.agy.rawValue])
+        XCTAssertTrue(idle.rows.isEmpty)
+        let running = await AgentScan.review(files: files(), folders: [], running: [.agy: [:]])
+        XCTAssertTrue(running.uncheckedTools.isEmpty)
+        XCTAssertEqual(Set(running.rows.map(\.agent)), [.agy])
     }
 
     func testAgyDetectedSeparatelyFromApp() async throws {

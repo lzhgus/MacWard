@@ -512,6 +512,60 @@ final class MoreAgentTests: XCTestCase {
         }
     }
 
+    func testRunningCommandLinkOutsideFixedBins() throws {
+        for agent in [Agent.pi, .gemini] {
+            let name = try XCTUnwrap(agent.packages.first)
+            let root = ".nvm/test/lib/node_modules/" + name
+            let bin = home.appendingPathComponent(".nvm/test/bin")
+            let path = bin.appendingPathComponent(agent.command).path
+            try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+            try write(root + "/cli.js")
+            try FileManager.default.createSymbolicLink(atPath: path, withDestinationPath: "../lib/node_modules/" + name + "/cli.js")
+            try write(root + "/package.json", #"{"name":"other","version":"1.0.0"}"#)
+            XCTAssertNil(files().packageVersion(agent, script: path))
+            try write(root + "/package.json", "{\"name\":\"\(name)\",\"version\":\"1.0.0\"}")
+            XCTAssertEqual(files().packageVersion(agent, script: path), "1.0.0")
+            XCTAssertNil(files().packageVersion(agent))
+            XCTAssertNil(files().packageVersion(agent, script: bin.path + "/../bin/" + agent.command))
+        }
+    }
+
+    func testRunningCommandLinkRejectsUnsafeMetadata() throws {
+        let name = try XCTUnwrap(Agent.gemini.packages.first)
+        let metadata = "{\"name\":\"\(name)\",\"version\":\"1.0.0\"}"
+        for kind in ["Downloads", "directory", "pipe", "oversize", "symlink"] {
+            let root = kind + "/node_modules/" + name
+            try write(root + "/cli.js")
+            let manifest = home.appendingPathComponent(root + "/package.json")
+            switch kind {
+            case "pipe": XCTAssertEqual(mkfifo(manifest.path, 0o600), 0)
+            case "directory": try FileManager.default.createDirectory(at: manifest, withIntermediateDirectories: false)
+            case "oversize": try write(root + "/package.json", metadata + String(repeating: " ", count: LocalFiles.limit))
+            case "symlink":
+                try write("outside.json", metadata)
+                try FileManager.default.createSymbolicLink(at: manifest, withDestinationURL: home.appendingPathComponent("outside.json"))
+            default: try write(root + "/package.json", metadata)
+            }
+            let bin = home.appendingPathComponent("bin-" + kind)
+            try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+            let path = bin.appendingPathComponent("gemini").path
+            try FileManager.default.createSymbolicLink(atPath: path, withDestinationPath: "../" + root + "/cli.js")
+            XCTAssertNil(files().packageVersion(.gemini, script: path))
+        }
+    }
+
+    func testPiExtensionKeepsShortWaitingPeriodReview() throws {
+        try install(.pi)
+        try write(".pi/agent/extensions/fixture")
+        let ctx = context(.pi)
+        for minutes in [1, 720, 1439, 1440] {
+            var source = Source(.configuration, .npmrc, field: .npmAge)
+            source.minutes = Double(minutes)
+            let wait = Evidence(.noWaitingPeriod, .user, .observed(false), source: source, target: "npm")
+            XCTAssertEqual(Finding(.freshPackage, ctx, facts: [wait]).state, minutes < 1440 ? .attention : .normal)
+        }
+    }
+
     func testPiExtensionReviewRequiresWarningOrMissingBash() throws {
         try install(.pi)
         try write(".pi/agent/extensions/fixture")
@@ -520,6 +574,25 @@ final class MoreAgentTests: XCTestCase {
             XCTAssertEqual(finding(risk, context(.pi)).state, .attention)
             XCTAssertEqual(finding(risk, context(.pi, ["-xt", "bash"]), local: false).state, .attention)
         }
+    }
+
+    func testPiBuiltinExclusionsAndPrecedence() throws {
+        try write(".pi/agent/mcp.json")
+        for entries in [["!builtin:mcp"], ["!builtin:*"], ["-builtin:mcp", "+builtin:mcp"], ["+builtin:mcp", "-builtin:mcp"]] {
+            let values = entries.joined(separator: "\",\"")
+            try write(".pi/agent/settings.json", "{\"extensions\":[\"\(values)\"]}")
+            XCTAssertEqual(finding(.administrator, context(.pi)).state, .high)
+        }
+        try write(".pi/agent/settings.json", #"{"defaultProjectTrust":"always","extensions":["+builtin:mcp","!builtin:mcp"]}"#)
+        XCTAssertEqual(finding(.administrator, context(.pi)).state, .attention)
+        func projectState() throws -> CheckState {
+            let local = try XCTUnwrap(ProjectReview(project, base: files(), agents: [.pi], installers: []).contexts.first)
+            return finding(.administrator, local).state
+        }
+        try write("project/.pi/settings.json", #"{"extensions":["+builtin:mcp","!builtin:mcp"]}"#)
+        XCTAssertEqual(try projectState(), .high)
+        try write("project/.pi/settings.json", #"{"extensions":["-builtin:mcp","+builtin:mcp"]}"#)
+        XCTAssertEqual(try projectState(), .attention)
     }
 
     func testBuiltinMCPDisabledAndProjectOverride() throws {

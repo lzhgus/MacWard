@@ -860,6 +860,8 @@ struct Finding {
         if uncertainSession || dependsOnRoot || limitation != nil { return .unknown }
         let states = assessments.map(\.state)
         if states.contains(.high) { return review == .extensions || review == .provisionalRead ? .attention : .high }
+        // A short wait is a local finding even if a Pi extension could block installation.
+        if risk == .freshPackage && states.contains(.attention) { return .attention }
         if review == .extensions && piWithBash {
             return assessments.isEmpty || assessments.contains { $0.conclusion == .unknown } ? .unknown : .normal
         }
@@ -1017,7 +1019,8 @@ enum AgentScan {
             return ($0.difference?.rawValue ?? 0) < ($1.difference?.rawValue ?? 0)
         }
         if managers.isEmpty { results.removeAll { $0.risk == .freshPackage && $0.state != .attention } }
-        return Results(rows: results + changes, projects: projects, uncheckedTools: files.uncheckedTools,
+        let unchecked = files.uncheckedTools.filter { name in !agents.contains { $0.rawValue == name } }
+        return Results(rows: results + changes, projects: projects, uncheckedTools: unchecked,
                        claudeVersionMissing: contexts.contains { $0.claudeVersionMissing })
     }
 }

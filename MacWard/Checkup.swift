@@ -778,8 +778,10 @@ extension Tool {
                     summary = "Pi can read files outside the project without asking you. We found no unencrypted cloud account keys in the two places we checked."
                 } else if item.agent == .gemini {
                     summary = "Gemini CLI can read both files without asking you. We found no unencrypted cloud account keys in either location."
-                } else {
+                } else if item.agent == .claude {
                     summary = "Claude Code can read both files without asking you. We found no unencrypted cloud account keys in either location."
+                } else {
+                    summary = "We found no unencrypted cloud account keys in the two places we checked."
                 }
             } else {
                 summary = "We found no unencrypted cloud account keys in the two places we checked."

@@ -302,9 +302,14 @@ final class LocalFiles {
         let candidates: [(path: String, name: String)]
         if let script {
             guard allowed(script) else { return nil }
+            var path = script
+            if (script as NSString).lastPathComponent == agent.command {
+                guard let target = linkChain(script).last, linkTarget(target) == nil else { return nil }
+                path = target
+            }
             candidates = agent.packages.compactMap { name in
-                guard let end = script.range(of: "/" + name + "/")?.upperBound else { return nil }
-                return (String(script[..<end]), name)
+                guard let end = path.range(of: "/" + name + "/")?.upperBound else { return nil }
+                return (String(path[..<end]), name)
             }
         } else {
             candidates = packages(agent)
@@ -348,6 +353,7 @@ final class LocalFiles {
 
     private static let unchecked: [(String, [String])] = [
         ("Antigravity App", ["/Applications/Antigravity.app"]),
+        (Agent.agy.rawValue, [Source.Path.agy.rawValue]),
         ("Grok Build", ["~/.grok"]),
         ("OpenCode", ["opencode", "~/.opencode/bin/opencode", "~/.config/opencode/opencode.json", "~/.config/opencode/opencode.jsonc"]),
         ("Copilot CLI", ["copilot", "~/.copilot/settings.json"]),
@@ -360,6 +366,7 @@ final class LocalFiles {
     var uncheckedTools: [String] {
         Self.unchecked.compactMap { name, paths in
             if name == Agent.grok.rawValue && installed(.grok) { return nil }
+            if name == Agent.agy.rawValue && installed(.agy) { return nil }
             return paths.contains { path in
                 if !path.contains("/") { return binaries(path).contains(where: executable) }
                 let full = path.hasPrefix("~") ? home + path.dropFirst() : (isolated ? home : "") + path
@@ -868,10 +875,10 @@ struct Session: Hashable {
             guard agent.packages.isEmpty || confirmed.contains(agent) else { return nil }
             tool = agent
         } else if let (script, index) = script(args) {
-            guard script.packages.isEmpty || confirmed.contains(script) ||
+            if !script.packages.isEmpty { packageVersion = files.packageVersion(script, script: args[index]) }
+            guard script.packages.isEmpty || confirmed.contains(script) || packageVersion != nil ||
                     script.packages.contains(where: { args[index].contains("/" + $0 + "/") }) else { return nil }
             tool = script
-            if !tool.packages.isEmpty { packageVersion = files.packageVersion(tool, script: args[index]) }
             args.removeFirst(index + 1)
         } else { return nil }
         var env: [String: String] = [:]

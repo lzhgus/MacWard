@@ -37,13 +37,23 @@ struct PiPolicy {
     private var extensions = false
     private var mcp = false
 
-    private static func builtinMCP(_ settings: Settings) -> Bool? {
+    private static func builtinMCP(_ settings: Settings, project: Bool = false) -> Bool? {
         guard let entries = settings["extensions"] as? [String] else { return nil }
-        for entry in entries.reversed() {
-            if entry == "-builtin:mcp" { return false }
-            if entry == "+builtin:mcp" { return true }
+        // User overrides have fixed priority. In a trusted project the last match wins.
+        var enabled: Bool?
+        for entry in entries {
+            if entry == "-builtin:mcp" {
+                if !project { return false }
+                enabled = false
+            } else if entry == "+builtin:mcp" {
+                enabled = true
+            } else if entry.first == "!", project || enabled == nil {
+                let pattern = String(entry.dropFirst())
+                if pattern.allSatisfy({ $0.isLetter || ":*?".contains($0) }),
+                   fnmatch(pattern, "builtin:mcp", 0) == 0 { enabled = false }
+            }
         }
-        return nil
+        return enabled
     }
     private var project: String?
     private var version: String?
@@ -129,7 +139,7 @@ struct PiPolicy {
             guard let list = entries as? [Any] else { throw invalid }
             for item in list {
                 if let name = item as? String {
-                    if name.hasPrefix("+builtin:") || name.hasPrefix("-builtin:") { continue }
+                    if name.hasPrefix("+builtin:") || name.hasPrefix("-builtin:") || (key == "extensions" && name.hasPrefix("!")) { continue }
                 } else if key != "packages" || (item as? Settings)?["source"] as? String == nil {
                     throw invalid
                 }
@@ -168,7 +178,7 @@ struct PiPolicy {
                 let local = try files.settings(.projectPi)
                 if let list = local["defaultTools"] { layer = .projectPi; names = list }
                 policy.extensions = try hasExtensions(local) || extensions || policy.extensions
-                mcpEnabled = builtinMCP(local) ?? mcpEnabled
+                mcpEnabled = builtinMCP(local, project: true) ?? mcpEnabled
                 policy.mcp = mcp || policy.mcp
             } else {
                 policy.needsTrust = try extensions || mcp || files.hasFile(.projectPi)
@@ -497,7 +507,7 @@ struct GrokPolicy {
     static func match(_ args: ArraySlice<String>, _ env: [String: String]) throws -> Session.Flag? {
         if redirects.contains(where: { env[$0] != nil }) { return .uncertain }
         var options = Options()
-        var agent = false
+        var agent = false, server = false
         var iterator = args.makeIterator()
         while let arg = iterator.next() {
             let parts = arg.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
@@ -507,17 +517,18 @@ struct GrokPolicy {
                 let next = try mode(parts[0] == "--permission-mode" ? value() : "always-approve")
                 if let old = options.mode, old != next { return .uncertain }
                 options.mode = next
-            case "--allow": options.allow = true
-            case "--deny", "--ask":
+            case "--allow", "--allowedTools", "--allowed-tools": options.allow = true
+            case "--deny", "--disallowedTools", "--ask":
                 let rule = value().lowercased()
                 if rule.contains("read") || rule == "*" { options.restrictsRead = true }
-            case "--sandbox": options.sandbox = value() != "off"
+            case "--sandbox": options.sandbox = !["off", "disabled"].contains(value())
             case "-p", "--print": options.headless = true
             case "agent": agent = true; options.headless = true
-            case "stdio", "serve": if agent { return .uncertain }
+            case "stdio", "serve", "headless": if agent { server = true }
             default: break
             }
         }
+        if server && options.mode != "always-approve" { return .uncertain }
         if options.sandbox == nil { options.sandbox = env["GROK_SANDBOX"].map { $0 != "off" } }
         return options == Options() ? nil : .grok(options)
     }
@@ -692,7 +703,7 @@ struct GrokPolicy {
         } else {
             result.add(.automaticRead, true, source)
             result.add(.coversCredentialFile, true, source)
-            result.reviews[.cloudCredential] = .provisionalRead
+            if !bypass { result.reviews[.cloudCredential] = .provisionalRead }
         }
         return result
     }
