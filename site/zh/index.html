@@ -4,103 +4,188 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MacWard — 看看 AI 能在你的 Mac 上做什么。</title>
-  <meta name="description" content="MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查最多 20 项 macOS 安全设置。">
-  <link rel="alternate" hreflang="x-default" href="https://macward.lzhgus.com/">
+  <meta name="description" content="免费开源的 Mac App，帮你查看 Claude Code 和 Codex 的权限，还会检查最多 20 项 macOS 安全设置。">
   <link rel="canonical" href="https://macward.lzhgus.com/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://macward.lzhgus.com/">
   <link rel="alternate" hreflang="en" href="https://macward.lzhgus.com/">
   <link rel="alternate" hreflang="zh-Hans" href="https://macward.lzhgus.com/zh/">
+  <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme:light)">
+  <meta name="theme-color" content="#1e1d1b" media="(prefers-color-scheme:dark)">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://macward.lzhgus.com/zh/">
   <meta property="og:title" content="MacWard — 看看 AI 能在你的 Mac 上做什么。">
-  <meta property="og:description" content="MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查最多 20 项 macOS 安全设置。">
-  <link rel="icon" href="/favicon-32.png">
-  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:description" content="免费开源的 Mac App，帮你查看 Claude Code 和 Codex 的权限，还会检查最多 20 项 macOS 安全设置。">
   <meta property="og:image" content="https://macward.lzhgus.com/og-zh.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css?v=0.2.0">
 </head>
 <body>
-<header>
-  <a class="brand" href="/zh/"><img src="/logo.png" width="44" height="44" alt="">MacWard</a>
-  <nav><a href="#privacy">隐私</a><a href="https://github.com/lzhgus/MacWard">GitHub ↗</a><a lang="en" href="/">English</a></nav>
+<a class="skip" href="#main">跳到正文</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/zh/"><img src="/logo.png" width="32" height="32" alt="">MacWard</a>
+    <nav class="links" aria-label="主导航"><a href="#risks">检查什么</a><a href="#features">功能</a><a href="#privacy">隐私</a><a href="#start">开始使用</a></nav>
+    <div class="side"><a class="lang" href="/" hreflang="en" lang="en">English</a><a class="btn small" href="https://github.com/lzhgus/MacWard"><svg class="icon" width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.550-.170.550-.380 0-.190-.010-.820-.010-1.490-2.010.370-2.530-.490-2.690-.940-.090-.230-.480-.940-.820-1.130-.280-.150-.680-.520-.010-.530.630-.010 1.080.580 1.230.820.720 1.210 1.870.870 2.330.660.070-.520.280-.870.510-1.070-1.780-.2-3.640-.890-3.640-3.950 0-.870.310-1.590.820-2.150-.080-.2-.360-1.020.080-2.120 0 0 .670-.210 2.200.820.640-.180 1.320-.270 2-.270s1.360.090 2 .270c1.530-1.040 2.200-.820 2.200-.820.440 1.100.160 1.920.080 2.120.510.560.820 1.270.820 2.150 0 3.070-1.870 3.750-3.650 3.950.290.250.540.730.540 1.480 0 1.070-.010 1.930-.010 2.200 0 .210.150.460.550.380A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></svg>GitHub</a></div>
+  </div>
 </header>
-<main>
-<div class="hero">
-  <div>
-    <h1>看看 AI 能在你的<br><em>Mac 上做什么。</em></h1>
-    <p>MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查最多 20 项 macOS 安全设置。哪些操作可以不问你就执行？体检能看出当前权限允许什么，无法判断 AI 实际做过什么。</p>
-    <div class="actions">
-      <a class="button" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>下载 Mac 版</a>
-      <a href="https://github.com/lzhgus/MacWard">查看源码 ↗</a>
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <p class="pill">免费开源，GPL-3.0 许可证</p>
+    <h1>看看 AI 能在你的<br><span class="hl">Mac 上做什么。</span></h1>
+    <p class="lede">每天都在让 AI 帮忙干活，你知道它现在能做到哪一步吗？MacWard 会列出 Claude Code 和 Codex 在当前权限下<strong>能做什么</strong>，也会检查最多 20 项 macOS 安全设置。</p>
+    <div class="actions"><a class="btn primary" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>下载 Mac 版</a><a class="btn" href="https://github.com/lzhgus/MacWard"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.5 7 .9-5.200 4.900L18.200 21.400 12 17.900l-6.200 3.500 1.400-7.100L2 9.400l7-.9z"/></svg>在 GitHub 点星</a></div>
+    <p class="meta">0.2.0 版，支持 macOS 14 及以上，Apple 芯片和 Intel 都能用，已通过 Apple 公证。<a href="#source">也可以自己构建</a></p>
+    <figure class="stage">
+      <video controls playsinline preload="none" width="1920" height="1080" poster="/media/poster-zh.webp?v=0.2.0" aria-label="MacWard 配音演示，示例数据">
+        <source src="/media/demo-zh.mp4?v=0.2.0" type="video/mp4">
+        <track kind="captions" src="/media/demo-zh.vtt?v=0.2.0" srclang="zh-Hans" label="简体中文">
+      </video>
+      <figcaption>一分钟看懂，有声音。画面为示例数据。</figcaption>
+    </figure>
+  </div>
+</section>
+<section id="risks">
+  <div class="wrap">
+    <h2>几个条件凑在一起，才会警告。</h2>
+    <p class="intro">单看一项权限，往往说明不了什么。MacWard 会看它们加在一起能做到什么，并把每条警告的依据列给你看。</p>
+    <div class="risks">
+      <article>
+        <h3>管理员权限</h3>
+        <ul><li>可以不问你就运行任意命令</li><li>可以调用管理员命令</li><li>有一条免密规则，root 权限范围很大</li></ul>
+        <p class="outcome"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3q2-3 4 0l9 17q1 2-2 2H3q-3 0-2-2z"/><path stroke="var(--panel)" stroke-width="2.200" stroke-linecap="round" d="M12 9v5m0 4v.1"/></svg><span>它可能以管理员身份改动你的 Mac。</span></p>
+      </article>
+      <article>
+        <h3>SSH 和 Git 登录</h3>
+        <ul><li>可以不问你就使用 SSH 或 Git</li><li>可以连接服务器</li><li>能读到没有密码保护的密钥</li></ul>
+        <p class="outcome"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3q2-3 4 0l9 17q1 2-2 2H3q-3 0-2-2z"/><path stroke="var(--panel)" stroke-width="2.200" stroke-linecap="round" d="M12 9v5m0 4v.1"/></svg><span>它可能用你的身份登录。</span></p>
+      </article>
+      <article>
+        <h3>安装软件包</h3>
+        <ul><li>可以不问你就安装软件包</li><li>可以下载并写入新版本</li><li>npm 或 pnpm 允许安装刚发布的版本</li></ul>
+        <p class="outcome"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3q2-3 4 0l9 17q1 2-2 2H3q-3 0-2-2z"/><path stroke="var(--panel)" stroke-width="2.200" stroke-linecap="round" d="M12 9v5m0 4v.1"/></svg><span>有问题的新版本，可能还没被发现就装上了。</span></p>
+      </article>
+      <article>
+        <h3>云账号密钥</h3>
+        <ul><li>可以不问你就读取文件</li><li>能读的范围包括密钥文件</li><li>密钥是明文保存的</li></ul>
+        <p class="outcome"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3q2-3 4 0l9 17q1 2-2 2H3q-3 0-2-2z"/><path stroke="var(--panel)" stroke-width="2.200" stroke-linecap="round" d="M12 9v5m0 4v.1"/></svg><span>它可能读到你的云账号密钥。</span></p>
+      </article>
     </div>
-    <small>免费 · macOS 14 及以上 · GPL-3.0 开源</small>
-    <p><small>检查在本机完成。除非你开启应用更新检查，否则不会联网。</small></p>
+    <figure class="shot">
+      <picture><source media="(prefers-color-scheme:dark)" srcset="/media/zh-Dark.webp?v=0.2.0"><img src="/media/zh-Light.webp?v=0.2.0" width="2200" height="1440" loading="lazy" alt="MacWard 列出管理员权限警告的三项条件"></picture>
+      <figcaption>“AI 权限”页面，示例数据</figcaption>
+    </figure>
+    <p class="note">MacWard 只能看出工具能做什么，无法判断它实际做过什么。</p>
   </div>
-  <figure class="access">
-    <a href="/media/zh-Light.webp" class="light"><img src="/media/zh-Light-access.webp" alt="AI 权限 · 管理员权限"></a>
-    <a href="/media/zh-Dark.webp" class="dark"><img src="/media/zh-Dark-access.webp" alt="AI 权限 · 管理员权限"></a>
-    <figcaption>AI 权限 · 管理员权限 · 示例数据 · <span>查看完整窗口 ↗</span></figcaption>
-  </figure>
-</div>
-<section>
-  <div><h2>它能不问你就<br>修改系统吗？</h2>
-    <p>这三项条件同时满足，MacWard 才会发出管理员权限警告。工具能不经询问运行任意命令，可以调用管理员命令，而且有一条免密规则授予了范围很广的 root 权限。</p>
-    <p>「AI 权限」还会检查另外三类风险，涉及 SSH 和 Git、安装软件包，以及云账号密钥。</p>
+</section>
+<section id="settings">
+  <div class="wrap split">
+    <div>
+      <h2>最多 20 项系统设置，<wbr>说得明明白白。</h2>
+      <p class="intro">每一项都会告诉你现在开没开、为什么值得留意、去哪里改。</p>
+      <dl class="groups">
+        <div><dt>登录和锁屏</dt><dd>自动登录、唤醒后是否需要密码</dd></div>
+        <div><dt>防火墙和共享</dt><dd>防火墙、隐身模式、远程登录、屏幕共享、文件共享、打印机共享、AirDrop、AirPlay 接收</dd></div>
+        <div><dt>macOS 更新</dt><dd>自动下载、自动安装 macOS、安全响应、App Store 自动更新</dd></div>
+        <div><dt>系统保护</dt><dd>FileVault、系统完整性保护、Gatekeeper</dd></div>
+        <div><dt>SSH，用到才检查</dt><dd>密钥强度、代理转发、主机校验</dd></div>
+      </dl>
+    </div>
+    <figure class="shot">
+      <picture><source media="(prefers-color-scheme:dark)" srcset="/media/zh-Dark-system.webp?v=0.2.0"><img src="/media/zh-Light-system.webp?v=0.2.0" width="2200" height="1440" loading="lazy" alt="MacWard 的系统安全页面"></picture>
+      <figcaption>“系统安全”页面，示例数据</figcaption>
+    </figure>
   </div>
-  <figure>
-    <video controls muted playsinline preload="none" width="1920" height="1080" poster="/media/poster-zh.webp" src="/media/demo-zh.mp4" aria-label="MacWard 示例体检"></video>
-    <figcaption>管理员权限 · 26 秒 · 示例数据</figcaption>
-  </figure>
 </section>
-<section class="pair">
-  <div><h2>换个项目，<wbr>权限也会变吗？</h2><p>点「检查项目文件夹」，对照默认设置，看看哪些权限放宽了，哪些收紧了。有些权限要等你信任项目才会生效。</p>
-  <p>正在运行的会话按启动选项单独检查。中途切换的模式、其他 App 如何代为审批，MacWard 都看不到。</p></div>
-  <figure class="project">
-    <img class="light" src="/media/zh-Light-difference.webp" alt="项目权限差异">
-    <img class="dark" src="/media/zh-Dark-difference.webp" alt="项目权限差异">
-    <figcaption>项目权限差异 · 示例数据</figcaption>
-  </figure>
-</section>
-<section class="pair">
-  <div><h2>一次体检，<br>最多看 20 项设置。</h2>
-  <p>第一次体检后，MacWard 开着时会每天自动检查一次。发现新问题，菜单栏图标上会出现一个小圆点。</p></div>
-  <figure class="settings">
-    <a href="/media/zh-Light-system.webp" class="light"><picture><source media="(max-width:560px)" srcset="/media/zh-Light-mobile.webp"><img src="/media/zh-Light-settings.webp" alt="系统安全 · 文件保险箱"></picture></a>
-    <a href="/media/zh-Dark-system.webp" class="dark"><picture><source media="(max-width:560px)" srcset="/media/zh-Dark-mobile.webp"><img src="/media/zh-Dark-settings.webp" alt="系统安全 · 文件保险箱"></picture></a>
-    <figcaption>系统安全 · 文件保险箱 · 示例数据 · <span>查看完整窗口 ↗</span></figcaption>
-  </figure>
-  <ul><li>自动登录</li><li>唤醒后是否需要密码</li><li>防火墙</li><li>隐身模式</li><li>远程登录</li><li>屏幕共享</li><li>文件共享</li><li>打印机共享</li><li>隔空投送</li><li>隔空播放接收</li><li>自动下载更新</li><li>自动安装 macOS 更新</li><li>安全响应与系统文件</li><li>App Store 自动更新</li><li>文件保险箱</li><li>系统完整性保护</li><li>Gatekeeper</li><li>SSH 密钥强度</li><li>SSH 代理转发</li><li>SSH 主机校验</li></ul>
-</section>
-<section class="pair">
-  <div><h2>哪些要提醒，<br>你说了算。</h2>
-    <p>了解并接受风险后，可以点「我知道了，不再提醒」。这只会关闭提醒。你可以随时恢复提醒，风险升高时也可能再次收到提示。</p>
+<section id="features">
+  <div class="wrap">
+    <h2>检查一次，<wbr>之后不用惦记。</h2>
+    <div class="features">
+      <article><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v4.500h-4.500"/><path d="M12 8v4l2.500 2"/></svg><h3>每天自动检查</h3><p>第一次体检后，MacWard 开着时会每天检查一次。也可以改成每 6 小时，或只手动检查。</p></article>
+      <article><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18"/><circle cx="17" cy="7" r=".6" fill="currentColor"/></svg><h3>待在菜单栏里</h3><p>不用打开窗口，就能看到哪些值得留意。图标上出现小圆点，说明有新问题。</p></article>
+      <article><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 9.500-4.900M18 11v5l1.500 2H8M10 21h4M4 4l16 16"/></svg><h3>你说不提醒，就不提醒</h3><p>有些权限本来就是你想开的，点“我知道了，不再提醒”就好。风险升高时，可能会再次提醒你。</p></article>
+      <article><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><h3>先给你看，再动手改</h3><p>有几项设置，MacWard 可以帮你改。改之前会列出文件和新值，改完也能撤销。</p></article>
+      <article><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/><path d="M9 13.500h6"/></svg><h3>对照项目文件夹</h3><p>选一个项目，看看它的设置比默认放宽了哪些，又收紧了哪些。</p></article>
+      <article><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg><h3>查看正在运行的会话</h3><p>有的会话用了不同的启动选项，会单独列出结果，临时开的权限也不容易漏掉。</p></article>
+    </div>
   </div>
-  <dl>
-    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path fill="currentColor" stroke="none" d="M10 3Q12 0 14 3L23 20Q24 22 21 22H3Q0 22 1 20Z"/><path stroke="var(--paper)" d="M12 9v5m0 4v.1"/></svg>警告</dt><dd>这项风险的条件都已满足。调整其中一项，就可能降低风险。</dd>
-    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M1 12Q12 -4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>建议查看</dt><dd>有一项具体情况值得留意，组合风险可能还无法确认。</dd>
-    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>无法确认</dt><dd>依据不足，点开详情可以看还缺什么。</dd>
-    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>正常</dt><dd>按这次检查的规则，没发现这项问题。正常不等于安全。</dd>
-  </dl>
 </section>
-<section class="pair" id="privacy">
-  <div><h2>检查在本机完成。</h2>
-  <p>无需账号，没有统计或上传服务。除非你开启应用更新检查，否则不会联网。</p>
-  <p>开启后，MacWard 每天最多从 formulae.brew.sh 下载一次公开的版本表，在你的 Mac 上比对。它不会发送已安装的 App 名称、版本或设备标识，但网站能看到你的 IP 地址。</p></div>
-  <div>
-    <details><summary>检查会读取什么？</summary><p>可能读取工具和软件包设置、安装信息、会话启动选项、所选项目配置、SSH 设置、系统信息，以及部分凭据文件或密钥文件头。MacWard 不保存密钥值。</p></details>
-    <details><summary>本机会保存什么？</summary><p>所选文件夹路径、提醒选择和相关判断摘要、窗口大小和位置、检查设置、上次检查的问题级别，以及撤销信息。</p></details>
-    <details><summary>体检会改设置吗？</summary><p>体检不会改设置。对于支持的修改，MacWard 会先列出文件和具体值，等你确认后再改，改完重新检查。撤销前会先核对当前值。</p></details>
-    <details><summary>哪些情况看不到？</summary><p>只检查 Claude Code 和 Codex，不分析项目脚本、钩子或 MCP 服务的行为。工具更新后，权限规则可能会变。</p></details>
-    <p><a href="https://github.com/lzhgus/MacWard/blob/main/README.zh-Hans.md">查看完整检查范围和版本说明 ↗</a></p>
+<section id="updates">
+  <div class="wrap split flip">
+    <div>
+      <h2>看看哪些 App <wbr>该更新了。</h2>
+      <p class="intro">开启应用更新检查后，MacWard 会对照一份公开的版本表，标出有较新版本的 App。对不上的，会直接告诉你无法确认。</p>
+      <p class="intro">这项功能默认关闭，也不会替你下载或安装更新。</p>
+    </div>
+    <figure class="shot">
+      <picture><source media="(prefers-color-scheme:dark)" srcset="/media/zh-Dark-updates.webp?v=0.2.0"><img src="/media/zh-Light-updates.webp?v=0.2.0" width="2200" height="1440" loading="lazy" alt="MacWard 的应用更新页面"></picture>
+      <figcaption>“应用更新”页面，示例数据</figcaption>
+    </figure>
+  </div>
+</section>
+<section id="results">
+  <div class="wrap">
+    <h2>四种结果，不打分。</h2>
+    <dl class="states">
+      <div><dt><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M10 3q2-3 4 0l9 17q1 2-2 2H3q-3 0-2-2z"/><path stroke="var(--paper)" d="M12 9v5m0 4v.1"/></svg>警告</dt><dd>这项风险的条件都已满足。调整其中一项，就可能降低风险。</dd></div>
+      <div><dt><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12q11-16 22 0-11 16-22 0Z"/><circle cx="12" cy="12" r="3"/></svg>建议查看</dt><dd>有一项具体情况值得留意，完整风险可能还无法确认。</dd></div>
+      <div><dt><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>无法确认</dt><dd>依据不足，详情里会写明还缺什么。</dd></div>
+      <div><dt><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>正常</dt><dd>按这次检查的规则，没发现这项问题。正常不等于安全。</dd></div>
+    </dl>
+  </div>
+</section>
+<section id="privacy">
+  <div class="wrap">
+    <div class="band">
+      <h2>你 Mac 上的信息，<wbr>留在你的 Mac 上。</h2>
+      <div class="promises">
+        <article><h3>不用账号，不上传</h3><p>检查在本机完成，没有使用统计。体检也不需要任何系统权限。</p></article>
+        <article><h3>要不要联网，由你决定</h3><p>只有开启应用更新检查后，MacWard 才会从 formulae.brew.sh 下载一份公开版本表，每天最多一次。它不会发送 App 名称、版本或设备标识，但网站能看到你的 IP 地址。</p></article>
+        <article><h3>不会擅自改动</h3><p>检查时只读取信息。不保存密钥，不启动 AI 会话，也不连接你的服务器。</p></article>
+      </div>
+      <details><summary>检查会读取什么？</summary><p>可能读取工具和软件包设置、安装信息、会话启动选项、所选项目配置、SSH 设置、系统信息，以及部分凭据文件或密钥文件头。MacWard 不保存密钥值。</p></details>
+      <details><summary>本机会保存什么？</summary><p>所选文件夹路径、提醒选择和相关判断摘要、窗口大小和位置、检查设置、上次检查的问题级别，以及撤销信息。</p></details>
+      <details><summary>哪些情况看不到？</summary><p>“AI 权限”只检查 Claude Code 和 Codex。MacWard 不是杀毒软件，也不分析项目脚本、钩子或 MCP 服务具体会做什么。工具更新后，权限规则可能会变。</p></details>
+      <p class="more"><a href="https://github.com/lzhgus/MacWard/blob/main/README.zh-Hans.md">查看完整检查范围和版本说明</a></p>
+    </div>
+  </div>
+</section>
+<section id="start">
+  <div class="wrap">
+    <h2>几秒钟，<wbr>做完第一次体检。</h2>
+    <div class="install">
+      <ol><li>下载 MacWard，打开磁盘映像。</li><li>把 MacWard 拖到“应用程序”，然后打开。</li><li>点<strong>开始体检</strong>，不用授予任何权限。</li></ol>
+      <a class="btn primary" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>下载 Mac 版</a>
+    </div>
+    <div class="source" id="source">
+      <div><h3>也可以自己构建</h3><p>需要 Xcode 和 <a href="https://github.com/yonaskolb/XcodeGen">XcodeGen</a>。App 不依赖第三方运行库。</p></div>
+      <pre tabindex="0" aria-label="从源码构建并测试"><code>git clone https://github.com/lzhgus/MacWard.git
+cd MacWard
+xcodegen generate
+xcodebuild -scheme MacWard \
+  -destination 'platform=macOS' \
+  -derivedDataPath build/local build test</code></pre>
+    </div>
+  </div>
+</section>
+<section class="closing">
+  <div class="wrap">
+    <img src="/logo.png" width="76" height="76" alt="" loading="lazy">
+    <h2>免费，代码也公开。</h2>
+    <p>你可以看每项检查是怎么做的，也可以反馈问题或提交修改。点颗星，能让更多人看到 MacWard。</p>
+    <div class="actions"><a class="btn primary" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>下载 Mac 版</a><a class="btn" href="https://github.com/lzhgus/MacWard"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.5 7 .9-5.200 4.900L18.200 21.400 12 17.900l-6.200 3.500 1.400-7.100L2 9.400l7-.9z"/></svg>在 GitHub 点星</a><a class="btn" href="https://github.com/lzhgus/MacWard/blob/main/README.zh-Hans.md">阅读说明文档</a></div>
   </div>
 </section>
 </main>
-<footer><div><div class="actions">
-      <a class="button" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>下载 Mac 版</a>
-      <a href="https://github.com/lzhgus/MacWard">查看源码 ↗</a>
-    </div>
-    <small>免费 · macOS 14 及以上 · GPL-3.0 开源</small></div><small>MacWard 与 Anthropic、OpenAI 均无关联。</small></footer>
+<footer>
+  <div class="wrap">
+    <p>MacWard 与 Anthropic、OpenAI 均无关联。</p>
+    <nav aria-label="页脚"><a href="https://github.com/lzhgus/MacWard">GitHub</a><a href="https://github.com/lzhgus/MacWard/blob/main/LICENSE">GPL-3.0 许可证</a><a href="/" hreflang="en" lang="en">English</a></nav>
+  </div>
+</footer>
 </body>
 </html>
