@@ -6,6 +6,8 @@ enum RuleReview {
     static let codex = "0.180.0"
     static let pi = "1.11.0"
     static let gemini = "0.74.1"
+    static let grok = "1.0.116"
+    static let agy = "1.6.2"
 
     static func parts(_ version: String?) -> [Int]? {
         guard let parts = version?.wholeMatch(of: #/([0-9]+)\.([0-9]+)\.([0-9]+)/#),
@@ -34,7 +36,8 @@ struct AgentContext {
     var evidence: [Evidence] = []
     var configured: Bool?
     var versionLimit: Finding.Limitation?
-    enum Review { case extensions, rules, edits, directories }
+    enum Review { case extensions, rules, edits, directories, classifier, provisionalRead }
+    var unverified = Set<Risk>()
     var reviews: [Risk: Review] = [:]
     var invalidSettings = false
     var claudeVersionMissing = false
@@ -76,11 +79,16 @@ struct AgentContext {
                 result = try PiPolicy.load(files).context(session)
             case .gemini:
                 result = try GeminiPolicy.load(files).context(session, inside: inside)
+            case .grok:
+                result = try GrokPolicy.load(files, session)
+            case .agy:
+                result = try AgyPolicy.load(files, session)
             }
         } catch {
             let path = files.reading ?? agent.settings
             let managed = [Source.Path.claudeManaged, .claudeFragments, .claudeProfile, .codexProfile,
-                           .codexManaged, .requirements, .geminiDefaults, .geminiSystem, .adminPolicies].contains(path)
+                           .codexManaged, .requirements, .geminiDefaults, .geminiSystem, .adminPolicies,
+                           .grokManaged, .systemGrok, .systemGrokLock].contains(path)
             let source = Source(managed ? .managed : .configuration, path)
             let status: SourceStatus
             switch error {
@@ -89,7 +97,7 @@ struct AgentContext {
             default: status = .unsupported
             }
             result.versionLimit = RuleReview.newerClaude(version) ? .version : nil
-            result.invalidSettings = agent == .pi || agent == .gemini
+            result.invalidSettings = agent != .claude && agent != .codex
             result.unresolved(status, source)
         }
         result.claudeVersionMissing = agent == .claude && version == nil
@@ -155,14 +163,18 @@ struct ClaudePolicy {
             for file in try files.directoryEntries(.claudeFragments) { managed.append((.claudeFragments, try json(.claudeFragments, file))) }
         }
         if !mdm.isEmpty { managed.append((.claudeProfile, mdm)) }
+        let local = try (files.project == nil ? [] : [Source.Path.projectClaude, .projectLocal]).map { ($0, try json($0)) }
+        // Capture only the access facts Grok can inherit, before Claude-specific overrides.
+        files.claudeGrants = ([(Source.Path.claude, user)] + local + managed).map { GrokPolicy.Grant($0.0, $0.1) }
         var policy = ClaudePolicy()
         policy.managed = managed.contains { !$0.1.isEmpty }
         let managedOnly = managed.contains { $0.1["allowManagedPermissionRulesOnly"] as? Bool == true }
         files.reading = .claude
         try policy.apply(user, .claude, ignoreRules: managedOnly)
         if files.project != nil {
-            for path in [Source.Path.projectClaude, .projectLocal] {
-                var layer = try json(path)
+            for (path, raw) in local {
+                files.reading = path
+                var layer = raw
                 if hasCommands(layer) { policy.projectCommands = true }
                 if var permissions = layer["permissions"] as? [String: Any] {
                     let mode = permissions["defaultMode"] as? String
@@ -490,7 +502,7 @@ struct CodexPolicy {
     }
 
     // Read dotted and quoted names up to the delimiter, never splitting inside quotes.
-    private static func name(_ text: inout Substring, until end: Character) throws -> [String] {
+    static func name(_ text: inout Substring, until end: Character) throws -> [String] {
         var parts: [String] = []
         func spaces() { while text.first?.isWhitespace == true { text.removeFirst() } }
         while parts.count < 96 {
@@ -520,7 +532,7 @@ struct CodexPolicy {
         throw LocalFiles.Failure.invalid
     }
 
-    private struct Names {
+    struct Names {
         var values = Set<[String]>()
         var tables = Set<[String]>()
         var implicit = Set<[String]>()
@@ -558,7 +570,7 @@ struct CodexPolicy {
     }
 
     // Only track the boundaries of an unrelated value. Its contents are never settings.
-    private struct SkippedValue {
+    struct SkippedValue {
         var closers: [Character] = []
         var inline: [Names] = []
         var wantsKey = false
@@ -832,7 +844,7 @@ struct Finding {
     let usesAuto: Bool
     let gitOnlySSH: Bool
 
-    enum Limitation { case version, missingVersion, options, settings }
+    enum Limitation { case version, missingVersion, options, settings, unverified }
     let review: AgentContext.Review?
     private let piWithBash: Bool
     private(set) var limitation: Limitation?
@@ -847,7 +859,7 @@ struct Finding {
     var state: CheckState {
         if uncertainSession || dependsOnRoot || limitation != nil { return .unknown }
         let states = assessments.map(\.state)
-        if states.contains(.high) { return review == .extensions ? .attention : .high }
+        if states.contains(.high) { return review == .extensions || review == .provisionalRead ? .attention : .high }
         if review == .extensions && piWithBash {
             return assessments.isEmpty || assessments.contains { $0.conclusion == .unknown } ? .unknown : .normal
         }
@@ -895,7 +907,9 @@ struct Finding {
             Assessment(risk, in: context.scope, tool: context.agent.rawValue, target: $0,
                        evidence: context.evidence + facts)
         }
-        if context.invalidSettings {
+        if context.unverified.contains(risk) || (review == .provisionalRead && !concerns.contains(.plaintextCloudSecret)) {
+            limitation = .unverified
+        } else if context.invalidSettings {
             limitation = .settings
         } else if state == .normal {
             limitation = context.versionLimit ?? (extraPermissions ? .options : nil)

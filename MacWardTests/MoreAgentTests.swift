@@ -210,12 +210,12 @@ final class MoreAgentTests: XCTestCase {
         let empty = await AgentScan.review(files: files(), folders: [])
         XCTAssertTrue(empty.rows.isEmpty)
         XCTAssertTrue(empty.uncheckedTools.isEmpty)
-        for path in [".gemini/antigravity-cli/settings.json", ".grok/bin/grok", ".config/opencode/opencode.json",
+        for path in ["Applications/Antigravity.app", ".grok/bin/grok", ".config/opencode/opencode.json",
                      ".copilot/settings.json", ".kimi-code/config.toml", "Applications/Zed.app", ".cline/data/globalState.json"] {
             try write(path, "not settings")
         }
         let result = await AgentScan.review(files: files(), folders: [])
-        XCTAssertEqual(result.uncheckedTools, ["Antigravity", "Grok Build", "OpenCode", "Copilot CLI", "Kimi Code", "Zed", "Cline"])
+        XCTAssertEqual(result.uncheckedTools, ["Antigravity App", "Grok Build", "OpenCode", "Copilot CLI", "Kimi Code", "Zed", "Cline"])
         XCTAssertTrue(result.rows.isEmpty)
         var baseline = IssueBaseline([:])
         XCTAssertEqual(baseline.compare(tools: result.rows.map(Tool.real), settings: [], allowed: AllowedRisks(version: 1, records: [])), 0)

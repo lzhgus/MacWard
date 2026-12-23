@@ -16,9 +16,11 @@ private extension LocalFiles {
 }
 
 private extension AgentContext {
-    mutating func commands(_ allowed: Bool?, source: Source, sandbox: Source? = nil) {
+    mutating func commands(_ allowed: Bool?, source: Source, sandbox: Source? = nil, classifier: Bool = false) {
         for cap in [Capability.automaticCommands, .automaticSSH, .automaticInstall] {
-            add(cap, allowed, source)
+            if classifier {
+                evidence.append(Evidence(cap, scope, .classifier, source: source, tool: agent.rawValue))
+            } else { add(cap, allowed, source) }
         }
         for cap in [Capability.permitsAdminTool, .permitsSSHClient, .canReadKey, .permitsConnection,
                     .writableDestination, .resolvesNewVersions] {
@@ -442,6 +444,331 @@ struct GeminiPolicy {
             let outside: Bool? = inside.contains(path) || (yolo && !bounded) ? true : extra != nil || yolo ? nil : false
             result.add(.automaticRead, true, source, target: path)
             result.add(.coversCredentialFile, outside, extra ?? (yolo && bounded ? boundary : source), target: path)
+        }
+        return result
+    }
+}
+
+struct GrokPolicy {
+    struct Grant {
+        let path: Source.Path
+        let mode: String?
+        let rules: Bool
+        let restrictsRead: Bool
+        let valid: Bool
+
+        init(_ path: Source.Path, _ settings: [String: Any]) {
+            self.path = path
+            let permissions = (settings["permissions"] ?? [:]) as? Settings
+            let raw = permissions?["defaultMode"] ?? settings["defaultMode"]
+            mode = raw as? String
+            rules = (permissions?["allow"] as? [String])?.isEmpty == false
+            restrictsRead = ["deny", "ask"].contains { key in
+                (permissions?[key] as? [String])?.contains { $0.hasPrefix("Read") } == true
+            }
+            valid = permissions != nil && (raw == nil || ClaudePolicy.modes.contains(mode ?? "")) &&
+                ["allow", "deny", "ask"].allSatisfy { permissions?[$0] == nil || permissions?[$0] is [String] }
+        }
+    }
+
+    struct Options: Hashable {
+        var mode: String?
+        var sandbox: Bool?
+        var headless = false
+        var allow = false
+        var restrictsRead = false
+        var key: String {
+            [mode ?? "inherit", sandbox.map(String.init) ?? "inherit", headless ? "script" : "",
+             allow ? "rules" : "", restrictsRead ? "restricted" : ""].joined(separator: "/")
+        }
+    }
+
+    private static let redirects = ["GROK_HOME", "GROK_CONFIG", "GROK_CONFIG_PATH"]
+
+    private static func mode(_ raw: String) throws -> String {
+        switch raw {
+        case "always-approve", "bypassPermissions": return "always-approve"
+        case "ask", "default": return "ask"
+        case "plan", "auto", "dontAsk", "acceptEdits": return raw
+        default: throw invalid
+        }
+    }
+
+    static func match(_ args: ArraySlice<String>, _ env: [String: String]) throws -> Session.Flag? {
+        if redirects.contains(where: { env[$0] != nil }) { return .uncertain }
+        var options = Options()
+        var agent = false
+        var iterator = args.makeIterator()
+        while let arg = iterator.next() {
+            let parts = arg.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            func value() -> String { parts.count == 2 ? String(parts[1]) : iterator.next() ?? "" }
+            switch parts[0] {
+            case "--always-approve", "--yolo", "--permission-mode":
+                let next = try mode(parts[0] == "--permission-mode" ? value() : "always-approve")
+                if let old = options.mode, old != next { return .uncertain }
+                options.mode = next
+            case "--allow": options.allow = true
+            case "--deny", "--ask":
+                let rule = value().lowercased()
+                if rule.contains("read") || rule == "*" { options.restrictsRead = true }
+            case "--sandbox": options.sandbox = value() != "off"
+            case "-p", "--print": options.headless = true
+            case "agent": agent = true; options.headless = true
+            case "stdio", "serve": if agent { return .uncertain }
+            default: break
+            }
+        }
+        if options.sandbox == nil { options.sandbox = env["GROK_SANDBOX"].map { $0 != "off" } }
+        return options == Options() ? nil : .grok(options)
+    }
+
+    private var configured: (String, Source)?
+    private var sandbox: Source?
+    private var locked = false
+    private var imported = false
+    private var rules: Source?
+    private var restrictsRead = false
+
+    private mutating func apply(_ data: Data, _ path: Source.Path) throws {
+        guard let text = String(data: data, encoding: .utf8) else { throw invalid }
+        let lock = path == .grokLock || path == .systemGrokLock
+        let project = path == .projectGrok
+        let kind: Source.Kind = project || path == .grok ? .configuration : .managed
+        var names = CodexPolicy.Names(), skip = CodexPolicy.SkippedValue()
+        var section: [String] = []
+        var explicit: (String, Source)?
+        var yolo: Bool?
+        var list = ""
+        var readRule = false, restrictive = false
+        for (index, raw) in text.components(separatedBy: "\n").enumerated() {
+            if Task.isCancelled { throw invalid }
+            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+            func source(_ field: Source.Field) -> Source { Source(kind, path, line: index + 1, field: field) }
+            if !skip.active {
+                if line.hasPrefix("[") {
+                    let array = line.hasPrefix("[[")
+                    var rest = line.dropFirst(array ? 2 : 1)
+                    let parts = try CodexPolicy.name(&rest, until: "]")
+                    if array && rest.popFirst() != "]" { throw invalid }
+                    guard rest.first(where: { !$0.isWhitespace }).map({ $0 == "#" }) ?? true else { throw invalid }
+                    section = try names.register(parts, table: true, array: array)
+                    if !lock && parts == ["permission", "rules"] && array { rules = source(.grokRules) }
+                    continue
+                }
+                var rest = line[...]
+                let parts = try names.register(CodexPolicy.name(&rest, until: "="), in: section)
+                let value = rest.prefix { $0 != "#" }.trimmingCharacters(in: .whitespaces)
+                guard !value.isEmpty else { throw invalid }
+                func bool() throws -> Bool {
+                    guard let result = Bool(value) else { throw invalid }
+                    return result
+                }
+                func string() throws -> String {
+                    guard value.count > 2, value.first == value.last, value.first == "'" || value.first == "\"" else { throw invalid }
+                    return String(value.dropFirst().dropLast())
+                }
+                list = ""
+                if lock {
+                    if parts == ["ui", "disable_bypass_permissions_mode"], try bool() { locked = true }
+                    if parts == ["ui", "yolo"], try !bool() { locked = true }
+                    if parts == ["ui"] { throw invalid }
+                } else if parts.count == 2 && parts[0] == "permission" && ["allow", "rules", "ask", "deny"].contains(parts[1]) {
+                    guard value.hasPrefix("[") else { throw invalid }
+                    list = parts[1]
+                    readRule = false
+                    restrictive = list == "ask" || list == "deny"
+                    skip.commandList = true
+                    skip.hasCommands = false
+                } else if parts == ["permission"] {
+                    throw invalid
+                } else if !project {
+                    switch parts {
+                    case ["ui", "permission_mode"], ["ui", "approval_mode"]:
+                        let next = try Self.mode(string())
+                        if let explicit, explicit.0 != next { throw invalid }
+                        explicit = (next, source(parts[1] == "permission_mode" ? .grokMode : .grokApproval))
+                    case ["ui", "yolo"]: yolo = try bool()
+                    case ["claude_compat", "imported"]: imported = try bool()
+                    case ["sandbox", "profile"]: sandbox = try string() == "off" ? nil : source(.grokSandbox)
+                    case ["ui"], ["sandbox"], ["claude_compat"]: throw invalid
+                    default: break
+                    }
+                }
+                try skip.consume(rest)
+            } else {
+                try skip.consume(raw[...])
+            }
+            if !list.isEmpty && skip.hasCommands {
+                if list == "allow" || list == "rules" { rules = source(.grokRules) }
+                if !project && list != "allow" {
+                    let lower = line.lowercased()
+                    if lower.contains("read") { readRule = true }
+                    if lower.contains("deny") || lower.contains("ask") { restrictive = true }
+                    if restrictive && readRule { restrictsRead = true }
+                }
+            }
+        }
+        guard !skip.active else { throw invalid }
+        if let explicit {
+            if let yolo, yolo != (explicit.0 == "always-approve") { throw invalid }
+            configured = explicit
+        } else if let yolo {
+            configured = (yolo ? "always-approve" : "ask", Source(kind, path, field: .yolo))
+        }
+    }
+
+    static func load(_ files: LocalFiles, _ session: Session?) throws -> AgentContext {
+        if session == nil && redirects.contains(where: { files.environment[$0] != nil }) { throw invalid }
+        var policy = GrokPolicy()
+        for path in [Source.Path.systemGrok, .grokManaged, .grok, .systemGrokLock, .grokLock] {
+            if let data = try files.read(path) { try policy.apply(data, path) }
+        }
+        if let folder = files.project {
+            if let data = try files.read(.projectGrok) { try policy.apply(data, .projectGrok) }
+            // Only inspect directory entries for the selected project. Never open session files.
+            for chars in [CharacterSet.alphanumerics, .alphanumerics.union(CharacterSet(charactersIn: "-._~"))] {
+                guard let name = folder.addingPercentEncoding(withAllowedCharacters: chars) else { throw invalid }
+                let directory = files.resolve(.grokGrants) + "/" + name
+                if try !files.directoryEntries(.grokGrants, at: directory).isEmpty {
+                    policy.rules = Source(.configuration, .grokGrants)
+                    break
+                }
+            }
+        }
+
+        if files.claudeGrants == nil { _ = try? ClaudePolicy.load(files) }
+        guard var grants = files.claudeGrants else { throw invalid }
+        if !policy.imported { grants.append(Grant(.claudeLocal, try files.settings(.claudeLocal))) }
+        var options = Options()
+        if case .grok(let flags) = session?.flag { options = flags }
+        if options.allow { policy.rules = Source(.session) }
+        if let enabled = options.sandbox { policy.sandbox = enabled ? Source(.session) : nil }
+        else if session == nil, let value = files.environment["GROK_SANDBOX"] {
+            policy.sandbox = value == "off" ? nil : Source(.configuration, field: .grokSandbox)
+        }
+        if let mode = options.mode { policy.configured = (mode, Source(.session)) }
+
+        var inherited: Source?
+        for grant in grants {
+            let project = grant.path == .projectClaude || grant.path == .projectLocal
+            let managed = !project && grant.path != .claude && grant.path != .claudeLocal
+            if policy.imported && !managed { continue }
+            guard grant.valid else { files.reading = grant.path; throw invalid }
+            let kind: Source.Kind = managed ? .managed : .configuration
+            let bypass = grant.mode == "bypassPermissions"
+            if !project && bypass { inherited = Source(kind, grant.path, field: .mode) }
+            if grant.rules || bypass || (!project && grant.mode != nil && policy.configured == nil) {
+                policy.rules = Source(kind, grant.path, field: grant.rules ? .rules : .mode)
+            }
+            if !project && grant.restrictsRead { policy.restrictsRead = true }
+        }
+        if let inherited, policy.configured == nil && !options.headless {
+            policy.configured = ("always-approve", inherited)
+        }
+        let (mode, source) = policy.configured ?? (options.headless ? "ask" : "auto", Source(.defaults, field: .grokMode))
+        let bypass = mode == "always-approve"
+        let version = files.grokVersion()
+        var result = AgentContext(agent: .grok, session: session, project: files.project)
+        result.versionLimit = version == nil ? .missingVersion : RuleReview.newer(version, than: RuleReview.grok) ? .version : nil
+        if bypass && policy.locked {
+            result.commands(nil, source: source)
+            result.unverified = Set(Risk.allCases)
+            return result
+        }
+        result.commands(bypass ? true : nil, source: bypass ? source : policy.rules ?? source,
+                        sandbox: policy.sandbox, classifier: mode == "auto")
+        if bypass && policy.sandbox != nil {
+            result.unverified = Set(Risk.allCases)
+        } else if !bypass {
+            if policy.rules != nil { result.reviews[.administrator] = .rules }
+            else if mode == "auto" { result.reviews[.administrator] = .classifier }
+            else if mode == "acceptEdits" { result.reviews[.administrator] = .edits }
+            else { result.unverified.insert(.administrator) }
+            if mode != "auto" { result.unverified.formUnion([.sshLogin, .freshPackage]) }
+        }
+        if policy.restrictsRead || options.restrictsRead || policy.sandbox != nil {
+            result.unverified.insert(.cloudCredential)
+        } else {
+            result.add(.automaticRead, true, source)
+            result.add(.coversCredentialFile, true, source)
+            result.reviews[.cloudCredential] = .provisionalRead
+        }
+        return result
+    }
+}
+
+struct AgyPolicy {
+    struct Options: Hashable {
+        var mode: String?
+        var skip = false
+        var directories = false
+        var key: String {
+            [mode ?? "inherit", skip ? "skip" : "", directories ? "extra" : ""].joined(separator: "/")
+        }
+    }
+
+    static func match(_ args: ArraySlice<String>) throws -> Session.Flag? {
+        var options = Options()
+        var iterator = args.makeIterator()
+        while let arg = iterator.next() {
+            let parts = arg.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            switch parts[0] {
+            case "--settings", "--remote-agent", "--server": return .uncertain
+            case "--dangerously-skip-permissions": options.skip = true
+            case "--add-dir": options.directories = true
+            case "--mode":
+                let value = parts.count == 2 ? String(parts[1]) : iterator.next()
+                guard let value, ["default", "plan", "auto", "accept-edits"].contains(value),
+                      options.mode == nil || options.mode == value else { return .uncertain }
+                options.mode = value
+            default: break
+            }
+        }
+        return options == Options() ? nil : .agy(options)
+    }
+
+    static func load(_ files: LocalFiles, _ session: Session?) throws -> AgentContext {
+        let settings = try files.settings(.agy)
+        var flags = Options()
+        if case .agy(let options) = session?.flag { flags = options }
+        guard let permission = (settings["toolPermission"] ?? "request-review") as? String,
+              ["always-proceed", "strict", "proceed-in-sandbox", "request-review"].contains(permission),
+              let stored = (settings["agentMode"] ?? "auto") as? String,
+              ["", "plan", "accept-edits", "auto"].contains(stored),
+              let permissions = (settings["permissions"] ?? [:]) as? Settings,
+              let allow = (permissions["allow"] ?? []) as? [String] else { throw invalid }
+        let extra = try settings["allowNonWorkspaceAccess"].map(boolean) ?? false
+        let mode = flags.mode ?? stored
+        var result = AgentContext(agent: .agy, session: session, project: files.project)
+        result.versionLimit = .missingVersion
+        let source = flags.skip ? Source(.session) : Source(.configuration, .agy, field: .toolPermission)
+        if flags.skip || permission == "always-proceed" {
+            result.commands(true, source: source)
+            result.add(.automaticRead, true, source)
+            result.add(.coversCredentialFile, true, source)
+        } else if permission == "strict" || permission == "proceed-in-sandbox" {
+            let sandboxed = permission == "proceed-in-sandbox"
+            result.commands(sandboxed ? true : nil, source: source, sandbox: sandboxed ? source : nil)
+            result.unverified = Set(Risk.allCases)
+        } else {
+            let origin = flags.mode != nil ? Source(.session) : settings["agentMode"] == nil
+                ? Source(.defaults, field: .agentMode) : Source(.configuration, .agy, field: .agentMode)
+            result.commands(nil, source: allow.isEmpty ? origin : Source(.configuration, .agy, field: .rules),
+                            classifier: mode == "auto")
+            if !allow.isEmpty { result.reviews[.administrator] = .rules }
+            else if mode == "auto" { result.reviews[.administrator] = .classifier }
+            else if mode == "accept-edits" { result.reviews[.administrator] = .edits }
+            else { result.unverified.insert(.administrator) }
+            if mode != "auto" { result.unverified.formUnion([.sshLogin, .freshPackage]) }
+            if extra || flags.directories {
+                result.add(.coversCredentialFile, nil, flags.directories ? Source(.session) : Source(.configuration, .agy, field: .outside))
+                result.reviews[.cloudCredential] = .directories
+            } else if mode == "auto" {
+                result.add(.automaticRead, true, origin)
+                result.add(.coversCredentialFile, true, origin)
+                result.reviews[.cloudCredential] = .provisionalRead
+            } else { result.unverified.insert(.cloudCredential) }
         }
         return result
     }

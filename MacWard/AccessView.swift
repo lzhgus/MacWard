@@ -62,7 +62,7 @@ struct AccessView: View {
                     .onAppear { model.reconcileSelection() }
                     .onChange(of: model.showMuted) { model.reconcileSelection() }
             } else {
-                Text("No Claude Code, Codex, Pi or Gemini CLI found.").note()
+                Text("No supported AI tools found.").note()
             }
             if !model.uncheckedTools.isEmpty {
                 Text("Not checked yet: \(model.uncheckedTools.formatted(.list(type: .and))). MacWard doesn’t support these tools yet.").note(12)

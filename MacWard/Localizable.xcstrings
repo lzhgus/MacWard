@@ -8081,38 +8081,6 @@
         }
       }
     },
-    "No Claude Code, Codex, Pi or Gemini CLI found.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Claude Code, Codex, Pi or Gemini CLI found."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未发现 Claude Code、Codex、Pi 或 Gemini CLI。"
-          }
-        }
-      }
-    },
-    "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacWard 目前检查 Claude Code、Codex、Pi 和 Gemini CLI。规则最近核对于 %@，对应 Claude Code %@、Codex %@、Pi %@ 和 Gemini CLI %@。更新版本的工具可能有所不同。写在终端配置里的自定义设置目录，只有在会话运行时才能发现。"
-          }
-        }
-      }
-    },
     "Not checked yet: %@. MacWard doesn’t support these tools yet.": {
       "localizations": {
         "en": {
@@ -8157,54 +8125,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pi 扩展或 MCP 工具可能拦截操作，也可能增加新能力。MacWard 无法确认哪些操作会被放行。"
-          }
-        }
-      }
-    },
-    "Gemini CLI has rules that may allow actions without asking you. Check what they allow.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini CLI has rules that may allow actions without asking you. Check what they allow."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini CLI 有些规则可能让它不问你就操作。建议看看这些规则放行了什么。"
-          }
-        }
-      }
-    },
-    "Gemini CLI can also read other folders. We can’t tell whether it can read your cloud account keys there.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini CLI can also read other folders. We can’t tell whether it can read your cloud account keys there."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini CLI 还可以读取其他文件夹。无法确认它能否从中读到云账号密钥。"
-          }
-        }
-      }
-    },
-    "Gemini CLI can edit files without asking you each time. That alone doesn’t give it administrator access.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini CLI can edit files without asking you each time. That alone doesn’t give it administrator access."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini CLI 修改文件时可以不逐次问你。单凭这一点，它还拿不到管理员权限。"
           }
         }
       }
@@ -8365,6 +8285,182 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gemini CLI 可以不问你就读取这两个文件。两个位置都没发现明文云账号密钥。"
+          }
+        }
+      }
+    },
+    "No supported AI tools found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No supported AI tools found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现 MacWard 能检查的 AI 工具。"
+          }
+        }
+      }
+    },
+    "Rules last checked %@ for Claude Code %@, Codex %@, Pi %@, Gemini CLI %@, Grok Build %@ and Antigravity CLI (agy) %@. Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules last checked %@ for Claude Code %@, Codex %@, Pi %@, Gemini CLI %@, Grok Build %@ and Antigravity CLI (agy) %@. Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近一次核对规则是在 %@，对应 Claude Code %@、Codex %@、Pi %@、Gemini CLI %@、Grok Build %@ 和 Antigravity CLI（agy）%@。新版本可能有所不同。终端里另设的配置目录，MacWard 只能在会话运行时发现。"
+          }
+        }
+      }
+    },
+    "For agy, MacWard can’t see cloud policies, whether your account has Auto, project or shared rules, or changes made with /permissions during a session.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For agy, MacWard can’t see cloud policies, whether your account has Auto, project or shared rules, or changes made with /permissions during a session."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对于 agy，MacWard 看不到云端管理设置、账号能否使用自动模式、项目或共享规则，也看不到会话里用 /permissions 做的改动。"
+          }
+        }
+      }
+    },
+    "We can’t confirm what %@ can do without asking under these settings. Check the permissions in the tool.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can’t confirm what %@ can do without asking under these settings. Check the permissions in the tool."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这些设置下，我们无法确认 %@ 能不经询问做哪些事。可以在工具里查看权限。"
+          }
+        }
+      }
+    },
+    "We found an unencrypted cloud account key. We haven’t confirmed whether %@ can read it without asking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found an unencrypted cloud account key. We haven’t confirmed whether %@ can read it without asking."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现了明文存放的云账号密钥。我们还不能确认 %@ 能否不问你就读到它。"
+          }
+        }
+      }
+    },
+    "Most personal accounts start in Auto. If it’s available, AI may approve requests without asking you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most personal accounts start in Auto. If it’s available, AI may approve requests without asking you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多数个人账号默认使用自动模式。如果能用，AI 可能不问你就批准请求。"
+          }
+        }
+      }
+    },
+    "AI may review requests first. We can’t tell whether it would allow changes to your Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI may review requests first. We can’t tell whether it would allow changes to your Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求可能先交给 AI 审核。我们无法确定它会不会允许修改系统。"
+          }
+        }
+      }
+    },
+    "%@ has rules that may allow actions without asking you. Check what they allow.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has rules that may allow actions without asking you. Check what they allow."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 有些规则可能让它不问你就能操作。可以看看放行了哪些操作。"
+          }
+        }
+      }
+    },
+    "%@ can also read other folders. We can’t tell whether it can read your cloud account keys there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can also read other folders. We can’t tell whether it can read your cloud account keys there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 还可以读取其他文件夹。我们无法确认它能否读到里面的云账号密钥。"
+          }
+        }
+      }
+    },
+    "%@ can edit files without asking you each time. That alone doesn’t give it administrator access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can edit files without asking you each time. That alone doesn’t give it administrator access."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 可以修改文件，不一定每次都问你。这本身不会赋予它管理员权限。"
+          }
+        }
+      }
+    },
+    "Review the permissions in %@ and remove any rules you don’t need.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the permissions in %@ and remove any rules you don’t need."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以在 %@ 里检查权限，去掉不需要的放行规则。"
           }
         }
       }

@@ -673,15 +673,22 @@ extension Tool {
             if item.agent == .claude { return "This version of Claude Code is newer than the rules in this version of MacWard." }
             return "This version of \(item.agent.rawValue) is newer than the rules in this version of MacWard."
         }
+        if item.limitation == .unverified { return "We can’t confirm what \(item.agent.rawValue) can do without asking under these settings. Check the permissions in the tool." }
         if item.limitation == .settings {
             return "We couldn’t verify which settings apply to \(item.agent.rawValue). Check the settings file and its location."
         }
         if item.state == .attention {
             switch item.review {
+            case .provisionalRead: return "We found an unencrypted cloud account key. We haven’t confirmed whether \(item.agent.rawValue) can read it without asking."
+            case .classifier:
+                if item.agent == .agy && item.evidence.contains(where: { $0.source.kind == .defaults }) {
+                    return "Most personal accounts start in Auto. If it’s available, AI may approve requests without asking you."
+                }
+                return "AI may review requests first. We can’t tell whether it would allow changes to your Mac."
             case .extensions: return "Pi extensions or MCP tools may block actions or add new capabilities. MacWard can’t tell which actions are allowed."
-            case .rules: return "Gemini CLI has rules that may allow actions without asking you. Check what they allow."
-            case .directories: return "Gemini CLI can also read other folders. We can’t tell whether it can read your cloud account keys there."
-            case .edits: return "Gemini CLI can edit files without asking you each time. That alone doesn’t give it administrator access."
+            case .rules: return "\(item.agent.rawValue) has rules that may allow actions without asking you. Check what they allow."
+            case .directories: return "\(item.agent.rawValue) can also read other folders. We can’t tell whether it can read your cloud account keys there."
+            case .edits: return "\(item.agent.rawValue) can edit files without asking you each time. That alone doesn’t give it administrator access."
             case nil: break
             }
         }
@@ -689,6 +696,9 @@ extension Tool {
     }
 
     private static func firstStep(_ item: Finding, _ fallback: LocalizedStringKey) -> LocalizedStringKey {
+        if (item.agent == .grok || item.agent == .agy) && item.review == .rules {
+            return "Review the permissions in \(item.agent.rawValue) and remove any rules you don’t need."
+        }
         if item.agent == .pi {
             if item.risk == .cloudCredential {
                 return "Pi can read files with read, grep or bash. Remove those tools or run Pi in an isolated environment."

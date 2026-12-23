@@ -31,7 +31,7 @@ struct Reminder: Codable {
 extension Session.Flag {
     var reminderMethod: String {
         switch self {
-        case .pi, .gemini: return key
+        case .pi, .gemini, .grok, .agy: return key
         case .bypass: return "skip"
         case .auto: return "review"
         case .claudeMode(let mode): return mode ?? "settings"
@@ -178,6 +178,8 @@ struct IssueBaseline {
             case .codex, nil: "2"
             case .pi: "3"
             case .gemini: "4"
+            case .grok: "5"
+            case .agy: "6"
             }
             let scope = tool.scope.folderID ?? (tool.currentProcess ? "session" : "user")
             let method = tool.finding?.sessionFlag?.reminderMethod ?? ""

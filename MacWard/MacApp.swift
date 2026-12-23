@@ -229,7 +229,10 @@ private struct MainView: View {
                 Color.rule.frame(height: 0.5)
                 if model.page == .access && model.accessEnabled && !model.isSample {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked \(RuleReview.date.formatted(date: .long, time: .omitted)), with Claude Code \(RuleReview.claude), Codex \(RuleReview.codex), Pi \(RuleReview.pi) and Gemini CLI \(RuleReview.gemini). Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running.").note(12)
+                        Text("Rules last checked \(RuleReview.date.formatted(date: .long, time: .omitted)) for Claude Code \(RuleReview.claude), Codex \(RuleReview.codex), Pi \(RuleReview.pi), Gemini CLI \(RuleReview.gemini), Grok Build \(RuleReview.grok) and Antigravity CLI (agy) \(RuleReview.agy). Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running.").note(12)
+                        if model.tools.contains(where: { $0.finding?.agent == .agy }) {
+                            Text("For agy, MacWard can’t see cloud policies, whether your account has Auto, project or shared rules, or changes made with /permissions during a session.").note(12)
+                        }
                         if model.claudeVersionMissing {
                             Text("We couldn’t read your version of Claude Code.").note(12)
                         }

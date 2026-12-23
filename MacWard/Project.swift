@@ -237,6 +237,14 @@ extension LocalFiles {
     fileprivate func projectContext(_ agent: Agent, _ folder: String, root: inout ProjectRoot,
                         notices: inout [ProjectNotice]) throws -> AgentContext {
         switch agent {
+        case .grok:
+            let context = try GrokPolicy.load(self, nil)
+            if [.projectGrok, .projectClaude, .projectLocal].contains(where: { present($0) == true }) {
+                notices.append(.trust(agent))
+            }
+            return context
+        case .agy:
+            return try AgyPolicy.load(self, nil)
         case .pi:
             let policy = try PiPolicy.load(self)
             if policy.needsTrust { notices.append(.trust(agent)) }

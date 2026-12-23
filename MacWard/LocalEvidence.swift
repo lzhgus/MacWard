@@ -37,6 +37,7 @@ final class LocalFiles {
     private var changed = false
     fileprivate(set) var sessionsChecked = false
     var reading: Source.Path?
+    var claudeGrants: [GrokPolicy.Grant]?
 
     func read(_ source: Source.Path, at path: String? = nil) throws -> Data? {
         reading = source
@@ -89,7 +90,7 @@ final class LocalFiles {
     func resolve(_ path: Source.Path) -> String {
         let raw = path.rawValue
         if let project, [.projectClaude, .projectLocal, .projectCodex, .projectRC, .workspace,
-                         .projectPi, .projectExtensions, .projectGemini].contains(path) {
+                         .projectPi, .projectExtensions, .projectGemini, .projectGrok].contains(path) {
             return project + "/" + raw
         }
         if raw.hasPrefix("~/") { return home + raw.dropFirst() }
@@ -151,9 +152,9 @@ final class LocalFiles {
         } catch { throw Failure.changed }
     }
 
-    func directoryEntries(_ source: Source.Path) throws -> [String] {
+    func directoryEntries(_ source: Source.Path, at directory: String? = nil) throws -> [String] {
         reading = source
-        let path = resolve(source)
+        let path = directory ?? resolve(source)
         guard let fd = try descriptor(path, directory: true) else {
             remember(path, stat())
             return []
@@ -169,6 +170,7 @@ final class LocalFiles {
             let name = withUnsafeBytes(of: entry.pointee.d_name) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
             if name == "." || name == ".." { continue }
             if source != .claudeFragments {
+                if source == .grokGrants && !(name.hasPrefix("permission") && name.hasSuffix(".toml")) { continue }
                 if source == .policies && !name.hasSuffix(".toml") { continue }
                 // For policies and extensions we only need to know whether a matching entry exists.
                 return [path + "/" + name]
@@ -185,7 +187,7 @@ final class LocalFiles {
         let directories = [Source.Path.claudeFragments, .ssh, .piExtensions, .projectExtensions, .policies, .adminPolicies].map(resolve)
         return !changed && versions.allSatisfy { path, version in
             do {
-                guard let fd = try descriptor(path, directory: directories.contains(path)) else {
+                guard let fd = try descriptor(path, directory: directories.contains(path) || path.hasPrefix(resolve(.grokGrants) + "/")) else {
                     return version == Version(stat())
                 }
                 defer { close(fd) }
@@ -203,6 +205,8 @@ final class LocalFiles {
 
     private func entries(_ agent: Agent) -> [String] {
         let root = isolated ? home : ""
+        if agent == .grok { return [home + "/.grok/bin/grok"] }
+        if agent == .agy { return [home + "/.local/bin/agy"] }
         var paths = binaries(agent.command)
         if agent == .codex { paths.append(root + "/Applications/Codex.app/Contents/Resources/codex") }
         return paths
@@ -325,9 +329,26 @@ final class LocalFiles {
         return fstatat(fd, url.lastPathComponent, &info, AT_SYMLINK_NOFOLLOW) == 0 ? info.st_mode : nil
     }
 
+    private var grokBinary: String? {
+        guard let target = linkTarget(home + "/.grok/bin/grok", raw: true) else { return nil }
+        for prefix in ["../downloads/", home + "/.grok/downloads/"] where target.hasPrefix(prefix) {
+            let name = String(target.dropFirst(prefix.count))
+            if name.wholeMatch(of: #/grok-([0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9_-]+|macos-(aarch64|x86_64))/#) != nil { return name }
+        }
+        return nil
+    }
+
+    func grokVersion() -> String? {
+        guard let name = grokBinary else { return nil }
+        if let match = name.firstMatch(of: #/grok-([0-9]+\.[0-9]+\.[0-9]+)-/#) { return String(match.1) }
+        guard let data = try? data(home + "/.grok/version.json"),
+              let json = try? ConfigEdit.jsonSettings(data) else { return nil }
+        return json["version"] as? String
+    }
+
     private static let unchecked: [(String, [String])] = [
-        ("Antigravity", ["/Applications/Antigravity.app", "~/.local/bin/agy", "~/.gemini/antigravity-cli/settings.json"]),
-        ("Grok Build", ["~/.grok/bin/grok", "~/.grok/config.toml"]),
+        ("Antigravity App", ["/Applications/Antigravity.app"]),
+        ("Grok Build", ["~/.grok"]),
         ("OpenCode", ["opencode", "~/.opencode/bin/opencode", "~/.config/opencode/opencode.json", "~/.config/opencode/opencode.jsonc"]),
         ("Copilot CLI", ["copilot", "~/.copilot/settings.json"]),
         ("Kimi Code", ["kimi", "~/.kimi-code/bin/kimi", "~/.kimi-code/config.toml"]),
@@ -338,7 +359,8 @@ final class LocalFiles {
 
     var uncheckedTools: [String] {
         Self.unchecked.compactMap { name, paths in
-            paths.contains { path in
+            if name == Agent.grok.rawValue && installed(.grok) { return nil }
+            return paths.contains { path in
                 if !path.contains("/") { return binaries(path).contains(where: executable) }
                 let full = path.hasPrefix("~") ? home + path.dropFirst() : (isolated ? home : "") + path
                 return mode(full) != nil
@@ -347,6 +369,8 @@ final class LocalFiles {
     }
 
     func installed(_ agent: Agent) -> Bool {
+        if agent == .grok { return grokBinary != nil }
+        if agent == .agy { return mode(home + "/.local/bin/agy") != nil }
         // Antigravity uses the same parent directory as Gemini CLI.
         let directory = (resolve(agent.settings) as NSString).deletingLastPathComponent
         if agent == .gemini && (mode(resolve(.gemini)) != nil || mode(resolve(.policies)) != nil) { return true }
@@ -496,6 +520,7 @@ enum SudoRule {
 
 enum Agent: String, CaseIterable {
     case claude = "Claude Code", codex = "Codex", pi = "Pi", gemini = "Gemini CLI"
+    case grok = "Grok Build", agy = "Antigravity CLI"
 
     var command: String {
         switch self {
@@ -503,6 +528,8 @@ enum Agent: String, CaseIterable {
         case .codex: "codex"
         case .pi: "pi"
         case .gemini: "gemini"
+        case .grok: "grok"
+        case .agy: "agy"
         }
     }
 
@@ -512,6 +539,8 @@ enum Agent: String, CaseIterable {
         case .codex: .codex
         case .pi: .pi
         case .gemini: .gemini
+        case .grok: .grok
+        case .agy: .agy
         }
     }
 
@@ -525,12 +554,13 @@ enum Agent: String, CaseIterable {
 
     static let environmentKeys = ["PI_CODING_AGENT_DIR", "GEMINI_CLI_HOME", "GEMINI_CLI_SYSTEM_SETTINGS_PATH",
                                   "GEMINI_CLI_SYSTEM_DEFAULTS_PATH", "GEMINI_CLI_TRUSTED_FOLDERS_PATH",
-                                  "GEMINI_SANDBOX", "GEMINI_CLI_TRUST_WORKSPACE"]
+                                  "GEMINI_SANDBOX", "GEMINI_CLI_TRUST_WORKSPACE",
+                                  "GROK_HOME", "GROK_CONFIG", "GROK_CONFIG_PATH", "GROK_SANDBOX"]
 
     static func settingsEnvironment() -> [String: String] {
         var result: [String: String] = [:]
         for key in environmentKeys {
-            if let value = getenv(key) { result[key] = String(cString: value) }
+            if let value = getenv(key) { result[key] = key == "GROK_CONFIG" ? "" : String(cString: value) }
         }
         return result
     }
@@ -540,6 +570,7 @@ struct Session: Hashable {
     enum Flag: Hashable {
         case bypass, auto, uncertain
         case pi(PiPolicy.Selection), gemini(GeminiPolicy.Options)
+        case grok(GrokPolicy.Options), agy(AgyPolicy.Options)
         case claudeMode(String?)
         case codex(sandbox: String?, approval: String?, reviewer: String?)
 
@@ -547,6 +578,8 @@ struct Session: Hashable {
             switch self {
             case .pi(let tools): return tools.key
             case .gemini(let options): return options.key
+            case .grok(let options): return options.key
+            case .agy(let options): return options.key
             case .bypass: return "bypass"
             case .auto: return "auto"
             case .claudeMode(let mode): return mode ?? ""
@@ -578,9 +611,16 @@ struct Session: Hashable {
         if args.count > 1 && args.prefix(limit).allSatisfy(\.isEmpty) { return unknown }
         let options = args.prefix(limit).prefix { $0 != "--" }
         if options.count == min(args.count, limit) && (truncated || args.count > limit) { return unknown }
-        if agent == .pi || agent == .gemini {
+        if agent != .claude && agent != .codex {
             do {
-                let flag = try agent == .pi ? PiPolicy.match(options, environment) : GeminiPolicy.match(options, environment)
+                let flag: Flag?
+                switch agent {
+                case .pi: flag = try PiPolicy.match(options, environment)
+                case .gemini: flag = try GeminiPolicy.match(options, environment)
+                case .grok: flag = try GrokPolicy.match(options, environment)
+                case .agy: flag = try AgyPolicy.match(options)
+                default: return nil
+                }
                 guard let flag else { return nil }
                 var session = Session(agent: agent, flag: flag)
                 if case .gemini(let options) = flag { session.extraPermissions = options.skipTrust }
@@ -716,7 +756,7 @@ struct Session: Hashable {
             }
             if ["-e", "--eval", "-p", "--print"].contains(arg) { return nil }
             if arg.hasPrefix("-") || (!arg.hasPrefix("/") && arg.contains(" ")) { continue }
-            if let agent = toolName((arg as NSString).lastPathComponent) { return (agent, index) }
+            if let agent = toolName((arg as NSString).lastPathComponent), agent != .grok && agent != .agy { return (agent, index) }
             if arg.contains("/@anthropic-ai/claude-code/") { return (.claude, index) }
             if arg.contains("/@openai/codex/") { return (.codex, index) }
             for agent in [Agent.pi, .gemini] where agent.packages.contains(where: { arg.contains("/" + $0 + "/") }) {
@@ -754,6 +794,7 @@ struct Session: Hashable {
             let native = runtime ? nil : nativeAgent(name, path: path, home: files.home, entries: entries)
             guard native != nil || runtime else { continue }
             guard let (agent, session) = flags(pid, native, confirmed, files) else { continue }
+            if agent == .grok && !files.installed(.grok) { continue }
             if found[agent] == nil { found[agent] = [:] }
             guard let session else { continue }
             if session.flag == .uncertain { files.sessionsChecked = false }
@@ -834,12 +875,12 @@ struct Session: Hashable {
             args.removeFirst(index + 1)
         } else { return nil }
         var env: [String: String] = [:]
-        if (tool == .pi || tool == .gemini) && argc <= limit + 1 {
+        if (tool == .pi || tool == .gemini || tool == .grok) && argc <= limit + 1 {
             while let end = rest.firstIndex(of: 0), end > rest.startIndex {
                 let entry = rest[..<end]
                 if let equal = entry.firstIndex(of: 61),
                    let key = Agent.environmentKeys.first(where: { entry[..<equal].elementsEqual($0.utf8) }) {
-                    env[key] = String(decoding: entry[(equal + 1)...], as: UTF8.self)
+                    env[key] = key == "GROK_CONFIG" ? "" : String(decoding: entry[(equal + 1)...], as: UTF8.self)
                 }
                 rest = rest[(end + 1)...]
             }

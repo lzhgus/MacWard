@@ -76,6 +76,11 @@ struct Source: Hashable {
         case geminiDefaults = "/Library/Application Support/GeminiCli/system-defaults.json"
         case geminiSystem = "/Library/Application Support/GeminiCli/settings.json"
         case adminPolicies = "/Library/Application Support/GeminiCli/policies"
+        case grok = "~/.grok/config.toml", projectGrok = ".grok/config.toml"
+        case grokManaged = "~/.grok/managed_config.toml", systemGrok = "/etc/grok/managed_config.toml"
+        case grokLock = "~/.grok/requirements.toml", systemGrokLock = "/etc/grok/requirements.toml"
+        case grokGrants = "~/.grok/sessions", claudeLocal = "~/.claude/settings.local.json"
+        case agy = "~/.gemini/antigravity-cli/settings.json"
         case ssh = "~/.ssh"
         case npm = "npm", pnpm = "pnpm"
         case npmrc = "~/.npmrc", pnpmrc = "~/Library/Preferences/pnpm/rc"
@@ -92,6 +97,9 @@ struct Source: Hashable {
     var minutes: Double?
 
     enum Field: String {
+        case grokMode = "ui.permission_mode", grokApproval = "ui.approval_mode", yolo = "ui.yolo"
+        case grokRules = "permission", grokSandbox = "sandbox.profile"
+        case agentMode = "agentMode", toolPermission = "toolPermission", outside = "allowNonWorkspaceAccess"
         case tools = "defaultTools", geminiMode = "general.defaultApprovalMode"
         case allowedTools = "tools.allowed", includeDirectories = "context.includeDirectories"
         case geminiSandbox = "tools.sandbox", mcpTrust = "mcpServers.*.trust"

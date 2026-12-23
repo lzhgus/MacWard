@@ -790,7 +790,7 @@ final class AgentTests: XCTestCase {
     func testConfigAloneCountsAsInstalled() throws {
         try fixture { root, _ in
             let files = LocalFiles(home: root.path, isolated: true)
-            for agent in Agent.allCases {
+            for agent in [Agent.claude, .codex, .pi, .gemini] {
                 let file = URL(fileURLWithPath: files.resolve(agent.settings))
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try Data().write(to: file)
