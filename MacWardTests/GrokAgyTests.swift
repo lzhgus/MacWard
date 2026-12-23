@@ -332,7 +332,7 @@ final class GrokAgyTests: XCTestCase {
         XCTAssertEqual(row(try XCTUnwrap(review.contexts.first), .administrator, false).state, .normal)
     }
 
-    func testGrokUnreadableOrExcessiveSessionDirectories() throws {
+    func testGrokUnreadableSessionDirectory() throws {
         try official()
         let ask = "ui.permission_mode='ask'"
         let dir = home.appendingPathComponent(".grok/sessions/0")
@@ -340,8 +340,32 @@ final class GrokAgyTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: dir.path)
         XCTAssertEqual(try row(grok(ask), .administrator, false).state, .unknown)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
-        for n in 1...64 { try write(".grok/sessions/\(n)/session.json", "") }
-        XCTAssertEqual(try row(grok(ask), .administrator, false).state, .unknown)
+    }
+
+    func testGrokSessionDirectoryLimitAndFirstGrant() throws {
+        try official()
+        let root = home.appendingPathComponent(".grok/sessions")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        func addDirectories(_ range: Range<Int>) throws {
+            for n in range {
+                try FileManager.default.createDirectory(at: root.appendingPathComponent(String(n)), withIntermediateDirectories: false)
+            }
+        }
+
+        try addDirectories(0..<65)
+        XCTAssertEqual(try row(grok("ui.permission_mode='ask'"), .administrator, false).state, .normal)
+
+        try addDirectories(65..<4096)
+        try write(".grok/sessions/0/permission.toml", "")
+        let local = files()
+        XCTAssertEqual(row(AgentContext.load(.grok, files: local), .administrator, false).state, .attention)
+        try write(".grok/sessions/1/session.json", "")
+        XCTAssertTrue(local.unchanged()) // The scan stopped at the first grant.
+        try FileManager.default.removeItem(at: root.appendingPathComponent("0/permission.toml"))
+        XCTAssertFalse(local.unchanged())
+
+        try addDirectories(4096..<4097)
+        XCTAssertEqual(row(AgentContext.load(.grok, files: files()), .administrator, false).state, .unknown)
     }
 
     func testGrokOtherProjectGrantsDoNotMakeThisProjectWider() async throws {

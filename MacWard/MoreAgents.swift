@@ -693,6 +693,7 @@ struct GrokPolicy {
                 for directory in try files.directoryEntries(.grokGrants) {
                     if try !files.directoryEntries(.grokGrants, at: directory).isEmpty {
                         policy.rules = Source(.configuration, .grokGrants)
+                        break
                     }
                 }
             } catch { grantsUnavailable = true }
