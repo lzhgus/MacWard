@@ -208,16 +208,21 @@ struct SystemItem: Identifiable, Equatable {
 }
 
 enum MacPosture {
-    static func scan() async -> ([SystemItem], [SystemInfo]) {
-        async let information = SystemInfo.read()
+    static func scan(enabled: Set<SystemCheck> = Set(SystemCheck.allCases),
+                     reader: @escaping @Sendable (SystemCheck) async -> SystemItem = { await read($0) },
+                     information: @escaping @Sendable () async -> [SystemInfo] = { await SystemInfo.read() }) async -> ([SystemItem], [SystemInfo]) {
+        guard !enabled.isEmpty else { return ([], []) }
+        async let reference = information()
         let items = await withTaskGroup(of: [SystemItem].self) { group in
-            group.addTask { LocalFiles.current().sshChecks() }
-            group.addTask { readUpdates() }
-            for check in SystemCheck.allCases where check.updateKeys.isEmpty &&
+            if !enabled.isDisjoint(with: SystemCheck.Group.developer.checks) {
+                group.addTask { LocalFiles.current().sshChecks(enabled: enabled) }
+            }
+            group.addTask { readUpdates(enabled) }
+            for check in enabled where check.updateKeys.isEmpty &&
                 !SystemCheck.Group.developer.checks.contains(check) && check != .stealth {
                 group.addTask {
-                    let item = await read(check)
-                    if item.checkStealth { return [item, await read(.stealth)] }
+                    let item = await reader(check)
+                    if item.checkStealth && enabled.contains(.stealth) { return [item, await reader(.stealth)] }
                     return [item]
                 }
             }
@@ -231,15 +236,17 @@ enum MacPosture {
            let apps = SystemInfo.firewall(result) {
             extra.append(apps)
         }
-        return (items, extra + (await information))
+        return (items, extra + (await reference))
     }
 
     private static func forced(_ domain: String, _ keys: [String]) -> Bool {
         keys.contains { CFPreferencesAppValueIsForced($0 as CFString, domain as CFString) }
     }
 
-    private static func readUpdates() -> [SystemItem] {
+    private static func readUpdates(_ enabled: Set<SystemCheck>) -> [SystemItem] {
         func readDomain(_ name: String, _ checks: [SystemCheck]) -> [SystemItem] {
+            let checks = checks.filter(enabled.contains)
+            guard !checks.isEmpty else { return [] }
             let domain = name as CFString
             let keys = checks.flatMap(\.updateReadKeys)
             guard CFPreferencesSynchronize(domain, kCFPreferencesAnyUser, kCFPreferencesAnyHost),
@@ -259,7 +266,7 @@ enum MacPosture {
             + readDomain("com.apple.commerce", [.store])
     }
 
-    private static func read(_ check: SystemCheck) async -> SystemItem {
+    static func read(_ check: SystemCheck) async -> SystemItem {
         switch check {
         case .firewall, .stealth:
             let stealth = check == .stealth
@@ -389,7 +396,7 @@ func runCheckCommand(_ path: String, _ arguments: [String], timeout: TimeInterva
 #if DEBUG
 extension SystemItem {
     static let samples = [
-        SystemItem(.firewall, .off, .attention), SystemItem(.screen, .unavailable, .unknown),
+        SystemItem(.firewall, .on, .normal), SystemItem(.stealth, .off, .attention), SystemItem(.screen, .unavailable, .unknown),
         SystemItem(.disk, .on, .normal), SystemItem(.printing, .off, .normal),
         SystemItem(.download, .on, .normal), SystemItem(.install, .on, .normal),
         SystemItem(.security, .on, .normal), SystemItem(.store, .on, .normal),
@@ -402,10 +409,10 @@ extension SystemItem {
     ].sorted { $0.check.impactOrder < $1.check.impactOrder }
     static let normalSamples: [SystemItem] = samples.map { item in
         switch item.check {
-        case .firewall: return SystemItem(.firewall, .on, .normal)
+        case .stealth: return SystemItem(.stealth, .on, .normal)
         case .screen: return SystemItem(.screen, .off, .normal)
         default: return item
         }
-    } + [SystemItem(.stealth, .on, .normal)]
+    }
 }
 #endif

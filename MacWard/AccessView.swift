@@ -11,6 +11,7 @@ struct AccessView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !model.isSample {
+                if !model.projectFolders.isEmpty { model.projectTime.note(12) }
                 ForEach(model.projectFolders, id: \.self) { folder in
                     let name = displayPath((folder as NSString).lastPathComponent)
                     let notices = model.projectNotices[folder, default: []]
@@ -26,7 +27,7 @@ struct AccessView: View {
                                 } label: {
                                     Label("View differences", systemImage: "chevron.right").note(12)
                                 }
-                            } else if notices.isEmpty && !model.incompleteRoots.contains(folder) {
+                            } else if model.projectNotices[folder] != nil && notices.isEmpty && !model.incompleteRoots.contains(folder) {
                                 Text("We found no differences from the defaults for the risks we checked.").note(12)
                             }
                         }
@@ -64,6 +65,8 @@ struct AccessView: View {
                 Text("No Claude Code or Codex found.").note()
             }
         }
+        .onChange(of: pending != nil) { model.previewing = pending != nil }
+        .onDisappear { model.previewing = false }
         .alert(Text(pending?.undo == true ? "Undo this change?" : "Make this change?"),
                isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
                presenting: pending) { plan in
@@ -128,6 +131,7 @@ struct AccessView: View {
     private func projectIssues(_ tool: Tool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: tool.folderName ?? "").fontWeight(.semibold).lineLimit(1)
+            model.projectTime.note(12)
             Status(state: .unknown)
             ForEach(tool.issues.indices, id: \.self) { i in
                 Text(tool.issues[i].message).fixedSize(horizontal: false, vertical: true)
@@ -166,6 +170,7 @@ struct AccessView: View {
                 }
             }
         }
+        .id(tool.id)
         .accessibilityIdentifier("tool-\(index)")
         .accessibilityAddTraits(index == selected ? .isSelected : [])
     }
@@ -182,6 +187,7 @@ struct AccessView: View {
                     if model.reminderState(tool.reminder) == .changed { Text("Things have changed").note(12) }
                     Status(state: tool.state)
                 }
+                if tool.scope.folder != nil { model.projectTime.note(12) }
                 Text(tool.title).font(.system(size: 20, weight: .semibold))
             }
             if let item = tool.finding, let difference = item.difference, let baseline = item.baseline {

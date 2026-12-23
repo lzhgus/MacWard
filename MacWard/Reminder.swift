@@ -137,3 +137,49 @@ struct AllowedRisks: Codable {
         }
     }
 }
+
+// Only the risk category, scope and severity survive a restart. An unreadable
+// result cannot establish recovery. Muted and paused results still advance the baseline.
+struct IssueBaseline {
+    private(set) var levels: [String: Int]?
+    init(_ saved: [String: Int]? = nil) {
+        if let saved, saved.values.allSatisfy({ $0 == 1 || $0 == 2 }) { levels = saved }
+    }
+
+    mutating func compare(tools: [Tool], settings: [SystemItem], allowed: AllowedRisks,
+                          checkedProjects: Set<String> = [], sessionsChecked: Bool = false) -> Int {
+        let previous = levels
+        var next = previous ?? [:]
+        var count = 0
+        func record(_ key: String, _ state: CheckState, _ reminder: Reminder?) {
+            if state == .unknown || state == .unchecked {
+                next[key] = previous?[key]
+            } else if let reminder {
+                let level = reminder.warning ? 2 : 1
+                if let previous, level > previous[key, default: 0], allowed.state(reminder) != .allowed {
+                    count += 1
+                }
+                next[key] = level
+            } else {
+                next.removeValue(forKey: key)
+            }
+        }
+        // Project scans only return differences. A complete scan with no
+        // difference clears an earlier finding for that folder.
+        if sessionsChecked { next = next.filter { !$0.key.hasPrefix("session|") } }
+        for folder in checkedProjects {
+            next = next.filter { !$0.key.hasPrefix(folder + "|") }
+        }
+        for tool in tools where tool.finding != nil {
+            let agent = tool.finding?.agent == .claude ? "1" : "2"
+            let scope = tool.scope.folderID ?? (tool.currentProcess ? "session" : "user")
+            let method = tool.finding?.sessionFlag?.reminderMethod ?? ""
+            record("\(scope)|\(agent)|\(tool.risk.rawValue)|\(method)", tool.state, tool.reminder)
+        }
+        for item in settings {
+            record(item.id, item.state, item.reminder)
+        }
+        levels = next
+        return count
+    }
+}

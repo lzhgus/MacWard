@@ -27,7 +27,11 @@ struct Overview: View {
                     }
                     model.headline.font(.system(size: 26, weight: .semibold))
                     if !model.isSample {
-                        if model.projectFolders.isEmpty {
+                        if !model.accessChecked {
+                            Text("AI Access · Not checked").note()
+                        } else if model.lastWasAutomatic && !model.projectFolders.isEmpty {
+                            model.projectTime.note()
+                        } else if model.projectFolders.isEmpty {
                             Text("We checked the default settings and running sessions of Claude Code and Codex. Individual projects may differ.").note()
                         } else {
                             Text("We compared the folders you selected with the default settings of Claude Code and Codex. Running sessions were checked separately.").note()

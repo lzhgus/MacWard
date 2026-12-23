@@ -1,0 +1,72 @@
+import SwiftUI
+import ServiceManagement
+
+struct SettingsView: View {
+    @Bindable var model: Checkup
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        Form {
+            Section("Checkups") {
+                Picker(selection: $model.frequency) {
+                    ForEach(Frequency.allCases, id: \.self) { Text($0.title).tag($0) }
+                } label: {
+                    Text("Automatic checks")
+                    Text("After your first check, MacWard checks while open. Project folders are skipped.")
+                }.pickerStyle(.menu)
+            }
+            Section("Reminders") {
+                Toggle(isOn: Binding(get: { model.notifications }, set: { value in
+                    Task { await model.setNotifications(value) }
+                })) {
+                    Text("Notify me about new issues")
+                    Text("Notifications show only a count, without file locations or app names.")
+                }.disabled(model.requesting || model.denied)
+                if model.denied {
+                    Text("Notifications aren’t allowed. You can turn them on for MacWard in System Settings.")
+                    Button("View System Settings") {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
+                    }
+                }
+                Toggle(isOn: Binding(get: { model.login == .enabled }, set: model.setLogin)) {
+                    Text("Open MacWard at login")
+                    Text("Starts in the menu bar without opening a window.")
+                }
+                if model.login == .requiresApproval || model.loginFailed {
+                    Text("Check MacWard under Login Items in System Settings.")
+                    Button("View System Settings") { SMAppService.openSystemSettingsLoginItems() }
+                }
+            }.disabled(model.isSample || model.isolated)
+            Section {
+                Toggle("AI Access", isOn: Binding(get: { model.accessEnabled }, set: { model.setEnabled($0) }))
+                ForEach(SystemCheck.Group.allCases, id: \.self) { group in
+                    DisclosureGroup {
+                        ForEach(group.checks, id: \.self) { check in
+                            let blocked = check == .stealth && !model.enabledChecks.contains(.firewall)
+                            Toggle(check.name, isOn: Binding(get: { !blocked && model.enabledChecks.contains(check) },
+                                                            set: { model.setEnabled($0, checks: [check]) }))
+                                .disabled(blocked)
+                        }
+                    } label: {
+                        let count = group.checks.filter {
+                            model.enabledChecks.contains($0) && ($0 != .stealth || model.enabledChecks.contains(.firewall))
+                        }.count
+                        Toggle(isOn: Binding(get: { count > 0 }, set: { model.setEnabled($0, checks: group.checks) })) {
+                            Text(group.title)
+                            Text("\(count) of \(group.checks.count) enabled")
+                        }
+                    }
+                }
+            } header: {
+                Text("What to check")
+            } footer: {
+                Text("Checks you turn off are marked “Not checked” and don’t count as normal.")
+            }.disabled(model.isChecking || model.isSample)
+        }
+        .formStyle(.grouped).toggleStyle(.switch).tint(.gold)
+        .frame(width: 540, height: 620)
+        .task(id: phase) {
+            if !model.isSample && !model.isolated { await model.refreshControls() }
+        }
+    }
+}

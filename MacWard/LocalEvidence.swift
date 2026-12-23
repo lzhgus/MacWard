@@ -34,6 +34,7 @@ final class LocalFiles {
     private let mounts: [String]
     private var versions: [String: Version] = [:]
     private var changed = false
+    fileprivate(set) var sessionsChecked = false
     var reading: Source.Path?
 
     func read(_ source: Source.Path, at path: String? = nil) throws -> Data? {
@@ -599,11 +600,18 @@ struct Session: Hashable {
         let entries = files.executablePaths()
         var found: [Agent: [String: Group]] = [:]
         var matches: [pid_t: (session: Session, parent: pid_t, wrapper: Bool, inside: Set<Source.Path>)] = [:]
-        for pid in pids ?? processIDs(uid) where pid > 0 {
+        let ids = pids ?? processIDs(uid)
+        // Absence means recovery only after a successful process listing.
+        files.sessionsChecked = pids != nil || !ids.isEmpty
+        for pid in ids where pid > 0 {
             if Task.isCancelled { break }
             var info = proc_bsdinfo()
             let size = Int32(MemoryLayout.size(ofValue: info))
-            guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size, info.pbi_uid == uid else { continue }
+            guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else {
+                if errno != ESRCH { files.sessionsChecked = false }
+                continue
+            }
+            guard info.pbi_uid == uid else { continue }
             let name = withUnsafeBytes(of: info.pbi_comm) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
             var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
             let path = proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : ""
@@ -613,6 +621,7 @@ struct Session: Hashable {
             guard let (agent, session) = flags(pid, native) else { continue }
             if found[agent] == nil { found[agent] = [:] }
             guard let session else { continue }
+            if session.flag == .uncertain { files.sessionsChecked = false }
             // Compare paths in memory only. No working directory is opened or retained.
             var vnode = proc_vnodepathinfo()
             let length = Int32(MemoryLayout.size(ofValue: vnode))

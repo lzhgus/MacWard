@@ -1,4 +1,6 @@
 import SwiftUI
+import ServiceManagement
+import UserNotifications
 
 enum Page: CaseIterable {
     case overview, access, system
@@ -20,14 +22,174 @@ enum Page: CaseIterable {
     }
 }
 
+extension SystemItem {
+    var wakeReason: LocalizedStringKey {
+        if value == .immediate { return "A password is required immediately after waking." }
+        return state == .normal ? "A password is required within one minute of waking."
+            : "Require a password within one minute of waking."
+    }
+}
+
+enum Frequency: Int, CaseIterable {
+    case daily = 24, sixHours = 6, manual = 0
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .daily: "Daily"
+        case .sixHours: "Every 6 hours"
+        case .manual: "Manual only"
+        }
+    }
+}
+
+@MainActor
+struct SystemControls {
+    var loginStatus: () -> SMAppService.Status
+    var setLogin: (Bool) throws -> Void
+    var authorization: () async -> UNAuthorizationStatus
+    var request: () async throws -> Bool
+    var send: (Int) async -> Void = { _ in }
+
+    static let live = Self(
+        loginStatus: { SMAppService.mainApp.status },
+        setLogin: { enabled in
+            if enabled { try SMAppService.mainApp.register() }
+            else { try SMAppService.mainApp.unregister() }
+        },
+        authorization: { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus },
+        request: { try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) },
+        send: { count in
+            let center = UNUserNotificationCenter.current()
+            guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+            let content = UNMutableNotificationContent()
+            content.body = count == 1 ? String(localized: "1 new issue to review") :
+                String(localized: "\(count) new issues to review")
+            try? await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        }
+    )
+}
+
 @MainActor
 @Observable
 final class Checkup {
+    private let controls: SystemControls
+    let now: () -> Date
+    var frequency: Frequency {
+        didSet {
+            guard !isSample else { return }
+            defaults.set(frequency.rawValue, forKey: "frequency")
+            if defaults.bool(forKey: "manualCheckCompleted") { schedule(from: checkedAt ?? now()) }
+        }
+    }
+    private(set) var pausedUntil: Date?
+    private(set) var login = SMAppService.Status.notRegistered
+    private(set) var loginFailed = false
+    private(set) var notifications: Bool
+    private(set) var denied = false
+    private(set) var requesting = false
+    private(set) var disabled: Set<String>
+    private(set) var accessChecked = false
+    var accessEnabled: Bool { !disabled.contains("access") }
+    var enabledChecks: Set<SystemCheck> {
+        Set(SystemCheck.allCases.filter { !disabled.contains($0.rawValue) })
+    }
+
+    func pause(hours: Int) {
+        clearBadge()
+        pausedUntil = hours > 0 ? now().addingTimeInterval(TimeInterval(hours * 3600)) : nil
+        if !isSample { defaults.set(pausedUntil, forKey: "pausedUntil") }
+    }
+
+    var pauseActive: Bool { pausedUntil.map { $0 > now() } ?? false }
+
+    func refreshControls() async {
+        login = controls.loginStatus()
+        denied = await controls.authorization() == .denied
+        if denied && notifications { await setNotifications(false) }
+    }
+
+    func setLogin(_ enabled: Bool) {
+        loginFailed = false
+        do { try controls.setLogin(enabled) } catch { loginFailed = true }
+        login = controls.loginStatus()
+    }
+
+    func setNotifications(_ enabled: Bool) async {
+        guard !requesting else { return }
+        requesting = true
+        defer { requesting = false }
+        if enabled {
+            let status = await controls.authorization()
+            if status == .notDetermined {
+                notifications = (try? await controls.request()) == true
+            } else {
+                notifications = status == .authorized || status == .provisional
+            }
+            denied = !notifications
+        } else {
+            notifications = false
+        }
+        defaults.set(notifications, forKey: "notify")
+    }
+
+    func setEnabled(_ enabled: Bool, checks: [SystemCheck]? = nil) {
+        guard !isChecking else { return }
+        let ids = checks?.map(\.rawValue) ?? ["access"]
+        if enabled { disabled.subtract(ids) } else { disabled.formUnion(ids) }
+        if !isSample { defaults.set(Array(disabled), forKey: "disabledChecks") }
+        if !accessEnabled {
+            accessChecked = false
+            tools = []
+            projectCheckedAt = nil
+            projectNotices = [:]
+            incompleteRoots = []
+            claudeVersionMissing = false
+        }
+        if !enabledChecks.contains(.firewall) { information.removeAll { $0.id == .firewall } }
+        if enabledChecks.isEmpty { information = [] }
+        applySettings(settings)
+    }
+
+    private func applySettings(_ results: [SystemItem]) {
+        let selected = setting.flatMap { settings.indices.contains($0) ? settings[$0].check : nil }
+        let enabled = enabledChecks
+        settings = SystemCheck.allCases.compactMap { check in
+            if !enabled.contains(check) || (check == .stealth && !enabled.contains(.firewall)) {
+                return SystemItem(check, .unavailable, .unchecked)
+            }
+            return results.first { $0.check == check }
+        }
+        if checkedAt != nil { setting = settings.firstIndex { $0.check == selected } }
+    }
+
+    func menuItems(_ page: Page) -> [Priority] {
+        guard checkedAt != nil else { return [] }
+        let items = priorities.filter { ($0.order == 0) == (page == .access) }
+        return [CheckState.high, .attention, .unknown].flatMap { state in items.filter { $0.state == state } }
+    }
+
+    private(set) var jump: (id: String, token: UUID)?
+    func locate(_ id: String, on page: Page) {
+        self.page = page
+        guard menuItems(page).contains(where: { $0.id == id }) else { return }
+        if page == .access, let index = tools.firstIndex(where: { $0.id == id }) { tool = index }
+        if page == .system { setting = settings.firstIndex { $0.id == id } }
+        jump = (id, UUID())
+    }
+
     var page = Page.overview
     var checkedAt: Date?
     var tool = 0
     var showMuted = false
     var setting: Int? = 0
+    var selectedSettingID: String? {
+        setting.flatMap { settings.indices.contains($0) ? settings[$0].id : nil }
+    }
+
+    var projectTime: Text {
+        guard let date = projectCheckedAt else { return Text("Project folders haven’t been checked yet.") }
+        return Text("Project folders last checked \(date.formatted(date: .abbreviated, time: .shortened))")
+    }
     var tools: [Tool] = []
     private(set) var projectFolders: [String] = []
     private(set) var projectNotices: [String: [ProjectNotice]] = [:]
@@ -46,12 +208,19 @@ final class Checkup {
     private let defaults: UserDefaults
     private var allowed: AllowedRisks
 
-    init(defaults: UserDefaults? = nil) {
+    init(defaults: UserDefaults? = nil, controls: SystemControls? = nil, now: @escaping () -> Date = Date.init) {
+        self.now = now
+        self.controls = controls ?? .live
         let files = LocalFiles.current()
         isolated = files.isolated
         let defaults = defaults ?? files.preferences
         self.defaults = defaults
+        disabled = Set(defaults.stringArray(forKey: "disabledChecks") ?? [])
+        frequency = Frequency(rawValue: defaults.object(forKey: "frequency") as? Int ?? 24) ?? .daily
+        pausedUntil = defaults.object(forKey: "pausedUntil") as? Date
+        notifications = defaults.bool(forKey: "notify")
         allowed = AllowedRisks.load(defaults)
+        baseline = IssueBaseline(defaults.dictionary(forKey: "issueBaseline") as? [String: Int])
         projectFolders = defaults.stringArray(forKey: "projectFolders") ?? []
         #if DEBUG
         let args = CommandLine.arguments
@@ -66,13 +235,23 @@ final class Checkup {
             tools = [claude, codex]
             settings = SystemItem.normalSamples
         }
-        if isSample { allowed.records = [] }
+        if isSample {
+            allowed.records = []
+            disabled = []
+            notifications = false
+            pausedUntil = nil
+            information = [SystemInfo.toggle(.guest, false), SystemInfo.account((0, "20 80")),
+                           SystemInfo.toggle(.terminal, true)].compactMap { $0 }
+        }
         #endif
+        if !isSample && frequency != .manual && defaults.bool(forKey: "manualCheckCompleted") {
+            nextCheck = now().addingTimeInterval(15)
+        }
     }
 
     @discardableResult
     func changeProjects(adding paths: [String] = [], removing removed: String? = nil) -> Task<Void, Never> {
-        guard !isSample, !applying else { return Task {} }
+        guard accessEnabled, !isSample, !applying else { return Task {} }
         projectFolders.removeAll { $0 == removed }
         for path in paths where !projectFolders.contains(path) { projectFolders.append(path) }
         defaults.set(projectFolders, forKey: "projectFolders")
@@ -99,43 +278,129 @@ final class Checkup {
         }
     }
 
+    private(set) var nextCheck: Date?
+    private(set) var projectCheckedAt: Date?
+    private(set) var lastWasAutomatic = false
+    private(set) var timedOut = false
+    private(set) var newIssues = false
+    var previewing = false
+    private var asleep = false
+    private var baseline: IssueBaseline
+    private var watchdog: Task<Void, Never>?
+    var timeout: Duration = .seconds(15)
+
+    func clearBadge() { newIssues = false }
+
+    private func schedule(from date: Date) {
+        nextCheck = frequency == .manual || isSample ? nil :
+            date.addingTimeInterval(TimeInterval(frequency.rawValue * 3600))
+    }
+
+    func willSleep() { asleep = true }
+
+    func didWake() {
+        asleep = false
+        if let due = nextCheck { nextCheck = max(due, now().addingTimeInterval(180)) }
+    }
+
     @discardableResult
-    func scan(read: (@Sendable () async -> [SystemItem])? = nil) -> Task<Void, Never> {
+    func checkIfDue() -> Task<Void, Never>? {
+        guard !asleep, let due = nextCheck, now() >= due,
+              !isChecking, !previewing, accessEnabled || !enabledChecks.isEmpty else { return nil }
+        schedule(from: now())
+        return scan(automatic: true)
+    }
+
+    private func publishChanges(automatic: Bool, sessionsChecked: Bool) async {
+        let complete = automatic || !accessChecked ? [] : projectFolders.compactMap { folder -> String? in
+            guard projectNotices[folder] != nil, !incompleteRoots.contains(folder),
+                  !tools.contains(where: { !$0.issues.isEmpty && $0.scope.folder == folder }) else { return nil }
+            return Scope.project(folder).folderID
+        }
+        let freshTools = automatic ? tools.filter { $0.scope.folder == nil } : tools
+        let count = baseline.compare(tools: freshTools, settings: settings, allowed: allowed, checkedProjects: Set(complete),
+                                     sessionsChecked: sessionsChecked)
+        defaults.set(baseline.levels, forKey: "issueBaseline")
+        guard count > 0, !pauseActive else { return }
+        newIssues = true
+        if notifications && !isolated { await controls.send(count) }
+    }
+
+    @ObservationIgnored var readAccess: @Sendable (LocalFiles, [String]) async -> AgentScan.Results = {
+        await AgentScan.review(files: $0, folders: $1)
+    }
+
+    @discardableResult
+    func scan(automatic: Bool = false, read: (@Sendable () async -> [SystemItem])? = nil) -> Task<Void, Never> {
         guard !applying else { return Task {} }
-        fixNotice = nil
+        if !automatic { fixNotice = nil }
+        timedOut = false
         scanTask?.cancel()
+        watchdog?.cancel()
+        // Never wait for a cancelled reader to cooperate before releasing the UI.
+        watchdog = Task { [weak self, timeout] in
+            do { try await Task.sleep(for: timeout) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            scanTask?.cancel()
+            scanTask = nil
+            timedOut = true
+        }
         let task = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
+            var sessionsChecked = false
             if !isSample {
                 let skipSystem = isolated
+                let enabled = enabledChecks
                 let readSystem: @Sendable () async -> ([SystemItem], [SystemInfo]) = {
+                    guard !enabled.isEmpty else { return ([], []) }
                     if let read { return (await read(), []) }
-                    return skipSystem ? ([], []) : await MacPosture.scan()
+                    return skipSystem ? ([], []) : await MacPosture.scan(enabled: enabled)
                 }
                 async let system = readSystem()
                 let files = LocalFiles.current()
-                let folders = projectFolders
-                async let access = read == nil ? AgentScan.review(files: files, folders: folders) : AgentScan.Results()
+                let folders = automatic ? [] : projectFolders
+                let inspect = accessEnabled && read == nil
+                let review = readAccess
+                async let access = inspect ? review(files, folders) : AgentScan.Results()
                 let (items, findings) = await (system, access)
                 guard !Task.isCancelled else { return }
-                (settings, information) = items
-                updateTools(findings, files: files)
+                applySettings(items.0)
+                information = items.1
+                if inspect {
+                    sessionsChecked = files.sessionsChecked
+                    updateTools(findings, files: files, automatic: automatic)
+                }
             }
+            watchdog?.cancel()
+            accessChecked = accessEnabled
             reconcileSelection()
-            checkedAt = .now
+            lastWasAutomatic = automatic
+            checkedAt = now()
             scanTask = nil
+            if !isSample && read == nil {
+                if !automatic && (accessEnabled || !enabledChecks.isEmpty) {
+                    defaults.set(true, forKey: "manualCheckCompleted")
+                }
+                guard defaults.bool(forKey: "manualCheckCompleted") else { return }
+                schedule(from: now())
+                await publishChanges(automatic: automatic, sessionsChecked: sessionsChecked)
+            }
         }
         scanTask = task
         return task
     }
 
-    private func updateTools(_ results: AgentScan.Results, files: LocalFiles) {
+    private func updateTools(_ results: AgentScan.Results, files: LocalFiles, automatic: Bool = false) {
         undoable = FixEditor(files: files, defaults: defaults).availableUndos()
         let previous = selectedToolIndex(tool, in: tools.indices).map { tools[$0].id }
-        projectNotices = Dictionary(results.projects.map { ($0.folder, $0.notices) }, uniquingKeysWith: { first, _ in first })
-        incompleteRoots = Set(results.projects.filter { $0.root.incomplete }.map(\.folder))
+        let retained = automatic ? tools.filter { $0.scope.folder != nil } : []
+        if !automatic {
+            projectCheckedAt = now()
+            projectNotices = Dictionary(results.projects.map { ($0.folder, $0.notices) }, uniquingKeysWith: { first, _ in first })
+            incompleteRoots = Set(results.projects.filter { $0.root.incomplete }.map(\.folder))
+        }
         claudeVersionMissing = results.claudeVersionMissing
-        tools = results.rows.map(Tool.real)
+        tools = results.rows.map(Tool.real) + retained
         for project in results.projects where !project.issues.isEmpty {
             tools.append(Tool(name: "", state: .unknown, title: "Project folder",
                               summary: project.issues[0].message, impact: "", steps: [], sources: "",
@@ -154,7 +419,7 @@ final class Checkup {
     }
 
     func confirm(_ plan: FixPlan) async {
-        guard !isSample, !isChecking else { return }
+        guard accessEnabled, !isSample, !isChecking else { return }
         applying = true
         defer { applying = false }
         let files = LocalFiles.current()
@@ -171,6 +436,7 @@ final class Checkup {
             let after = results.rows.filter { $0.scope.folder == nil }
             updateTools(results, files: fresh)
             reconcileSelection()
+            await publishChanges(automatic: false, sessionsChecked: fresh.sessionsChecked)
             let checked = try? FixEditor.preview(plan.fix, files: fresh)
             if plan.undo {
                 let restored = checked != nil && checked?.record.previous == plan.record.previous
@@ -215,7 +481,7 @@ final class Checkup {
 
     var priorities: [Priority] {
         let access = tools.filter { $0.finding?.difference != .stricter && reminderState($0.reminder) != .allowed }
-        let system = settings.filter { reminderState($0.reminder) != .allowed }
+        let system = settings.filter { !disabled.contains($0.id) && ($0.check != .stealth || !disabled.contains("firewall")) && reminderState($0.reminder) != .allowed }
         return access.map { Priority($0.id, $0.state, currentProcess: $0.currentProcess, scope: $0.scope) }
             + system.map { Priority($0.id, $0.state, order: $0.check.impactOrder) }
     }
@@ -245,7 +511,7 @@ final class Checkup {
     }
 
     var headline: Text {
-        if state == .unchecked { return Text("Not checked yet") }
+        if state == .unchecked { return checkedAt == nil ? Text("Not checked yet") : Text("Not checked") }
         if pending == 1 { return Text("1 item to review") }
         if pending > 1 { return Text("\(pending) items to review") }
         if state == .unknown { return Text("Some items couldn’t be verified") }

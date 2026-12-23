@@ -12,9 +12,9 @@ extension SystemCheck.Group {
     }
 }
 
-extension SystemItem {
+extension SystemCheck {
     var name: LocalizedStringKey {
-        switch check {
+        switch self {
         case .firewall: "Firewall"
         case .screen: "Screen Sharing"
         case .disk: "FileVault"
@@ -37,6 +37,10 @@ extension SystemItem {
         case .sip: "System Integrity Protection"
         }
     }
+}
+
+extension SystemItem {
+    var name: LocalizedStringKey { check.name }
 
     var displayValue: LocalizedStringKey {
         switch value {
@@ -152,8 +156,7 @@ extension SystemItem {
             return state == .normal ? "Automatic login is off."
                 : "Turn off automatic login to require authentication at startup."
         case .wake:
-            return state == .normal ? "A password is required within one minute of waking."
-                : "Require a password within one minute of waking."
+            return wakeReason
         case .remote:
             return state == .normal ? "Remote Login is off."
                 : "Turn off Remote Login when you don’t need remote terminal access."
@@ -282,7 +285,16 @@ struct SystemView: View {
         VStack(spacing: 0) {
             ForEach(indices, id: \.self) { index in
                 if index != indices.first { Divider() }
-                section(model.settings[index], index: index).id(model.settings[index].id)
+                let item = model.settings[index]
+                if item.state == .unchecked {
+                    HStack {
+                        Text(item.name)
+                        Spacer()
+                        Text("Not checked").note(12)
+                    }.frame(minHeight: 41).padding(.horizontal, 16)
+                } else {
+                    section(item, index: index).id(item.id)
+                }
             }
         }.card()
     }

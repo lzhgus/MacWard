@@ -8,17 +8,23 @@ struct MacWardApp: App {
         MenuBarExtra {
             MenuPanel(model: delegate.model, show: delegate.show)
         } label: {
-            Image("MenuBarIcon", label: Text(verbatim: "MacWard"))
-                .accessibilityLabel(Text(verbatim: "MacWard"))
+            if delegate.model.newIssues {
+                Image(systemName: "bell.badge.fill").accessibilityLabel(Text("MacWard, new issues"))
+            } else {
+                Image("MenuBarIcon", label: Text(verbatim: "MacWard"))
+                    .accessibilityLabel(Text(verbatim: "MacWard"))
+            }
         }
         .menuBarExtraStyle(.window)
+
+        Settings { SettingsView(model: delegate.model) }
     }
 }
 
 private let minimumWindowSize = NSSize(width: 960, height: 640)
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = Checkup()
     private let window = NSWindow(
         contentRect: NSRect(origin: .zero, size: minimumWindowSize),
@@ -27,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        window.delegate = self
         window.title = "MacWard"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -44,8 +51,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let frameName = "MacWardMain"
         if model.isolated || !window.setFrameUsingName(frameName) { window.center() }
         if !model.isolated { window.setFrameAutosaveName(frameName) }
-        window.makeKeyAndOrderFront(nil)
+        let launch = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !atLogin { window.makeKeyAndOrderFront(nil) }
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
+        Timer.scheduledTimer(timeInterval: 15, target: self, selector: #selector(tick),
+                             userInfo: nil, repeats: true).tolerance = 3
     }
+
+    @objc private func sleeping(_ notification: Notification) { model.willSleep() }
+    @objc private func woke(_ notification: Notification) { model.didWake() }
+    @objc private func tick(_ timer: Timer) { model.checkIfDue() }
+
+    func windowDidBecomeKey(_ notification: Notification) { model.clearBadge() }
 
     func show(_ page: Page) {
         model.page = page
@@ -172,7 +192,7 @@ private struct MainView: View {
                     if model.isSample {
                         Text("Sample data").note(12)
                     }
-                    if model.page == .access && !model.isSample {
+                    if model.page == .access && model.accessEnabled && !model.isSample {
                         Button {
                             let panel = NSOpenPanel()
                             panel.canChooseDirectories = true
@@ -187,11 +207,12 @@ private struct MainView: View {
                             Label("Check project folder", systemImage: "folder.badge.plus").actionStyle()
                         }.disabled(model.isChecking)
                     }
+                    if model.timedOut { Text("Check timed out. Results weren’t updated.").note(12) }
                     headerButton
                 }
                 .padding(.horizontal, 30).frame(height: 58)
                 Color.rule.frame(height: 0.5)
-                if model.page == .access && !model.isSample {
+                if model.page == .access && model.accessEnabled && !model.isSample {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("MacWard currently checks Claude Code and Codex. Other AI tools aren’t checked. Rules last checked \(RuleReview.date.formatted(date: .long, time: .omitted)), with Claude Code \(RuleReview.claude) and Codex \(RuleReview.codex). Newer versions of Codex may work differently.").note(12)
                         if model.claudeVersionMissing {
@@ -205,9 +226,12 @@ private struct MainView: View {
                             .padding(.horizontal, 32).padding(.vertical, 24)
                     }
                     .id(model.page)
-                    .onChange(of: model.setting) { _, index in
-                        guard model.page == .system, let index, model.settings.indices.contains(index) else { return }
-                        let id = model.settings[index].id
+                    .onChange(of: model.jump?.token) {
+                        guard let jump = model.jump else { return }
+                        DispatchQueue.main.async { proxy.scrollTo(jump.id, anchor: .center) }
+                    }
+                    .onChange(of: model.selectedSettingID) { _, id in
+                        guard model.page == .system, let id else { return }
                         // Wait for the expanded row to acquire its new height.
                         DispatchQueue.main.async {
                             proxy.scrollTo(id, anchor: .center)
@@ -301,7 +325,9 @@ private struct MainView: View {
         } else {
             switch model.page {
             case .overview: Overview(model: model)
-            case .access: AccessView(model: model)
+            case .access:
+                if model.accessChecked { AccessView(model: model) }
+                else { Text("Not checked").note() }
             case .system: SystemView(model: model)
             }
         }
@@ -311,53 +337,183 @@ private struct MainView: View {
 private struct MenuPanel: View {
     let model: Checkup
     let show: (Page) -> Void
-    @Environment(\.dismiss) private var dismiss
+    @State private var anchor = NSView()
+    @Environment(\.openSettings) private var openSettings
+    @State private var collapsed: Set<Page> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            VStack(alignment: .leading, spacing: 7) {
-                Label { model.headline.bold() } icon: {
-                    if model.priorities.contains(where: { $0.state == .high }) {
-                        Image(systemName: CheckState.high.symbol).foregroundStyle(Color.warning)
-                    } else if model.state == .normal && model.allowedCount > 0 {
-                        Image(systemName: "bell.slash")
-                    } else {
-                        Image(systemName: model.state.symbol)
-                    }
+            VStack(alignment: .leading, spacing: 5) {
+                let warning = model.priorities.contains { $0.state == .high }
+                Label {
+                    if model.isChecking { Text("Checking…") } else { model.headline.bold() }
+                } icon: {
+                    Image(systemName: warning ? CheckState.high.symbol : model.state.symbol)
+                        .foregroundStyle(warning ? Color.warning : .ink)
                 }
-                if let date = model.checkedAt {
-                    HStack {
-                        Text(date, style: .time).note(12)
-                        if model.unknown > 0 { Status(state: .unknown, count: model.unknown) }
-                        if model.allowedCount > 0 { Text("Reminders off (\(model.allowedCount))").note(12) }
+                HStack(spacing: 5) {
+                    if let date = model.checkedAt {
+                        Text("Checked \(date.formatted(date: .abbreviated, time: .shortened))")
+                        Text(verbatim: "·")
                     }
+                    Text(model.frequency.title)
+                }.note(12)
+                if model.lastWasAutomatic && model.accessChecked && !model.projectFolders.isEmpty {
+                    model.projectTime.note(12)
                 }
-            }.padding(10)
+                if model.timedOut { Text("Check timed out. Results weren’t updated.").note(12) }
+                if model.isSample { Text("Sample data").note(12) }
+            }.padding(8)
             Divider()
-            entry(.overview, "View overview")
-            entry(.access, "View AI access")
+            let height = [Page.access, .system].reduce(CGFloat(62)) { total, page in
+                total + (collapsed.contains(page) ? 0 : CGFloat(model.menuItems(page).count) * (page == .access ? 48 : 32))
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    group(.access)
+                    group(.system)
+                }
+            }.frame(height: min(244, height))
+            Divider()
+            Button { model.scan() } label: {
+                line("Check now", "arrow.clockwise", "⌘R")
+            }.keyboardShortcut("r").disabled(model.isChecking)
+            TimelineView(.explicit([Date.now, model.pausedUntil].compactMap { $0 }.sorted())) { _ in
+                if let until = model.pausedUntil, model.pauseActive {
+                    Button { model.pause(hours: 0) } label: {
+                        line("Resume reminders", "bell", String(localized: "Paused until \(until.formatted(date: .abbreviated, time: .shortened))"))
+                    }.keyboardShortcut("p", modifiers: [.command, .option])
+                        .accessibilityHint(Text("Paused until \(until.formatted(date: .abbreviated, time: .shortened))"))
+                } else {
+                    Menu {
+                        Button("1 hour") { model.pause(hours: 1) }
+                        Button("1 day") { model.pause(hours: 24) }
+                        Button("1 week") { model.pause(hours: 168) }
+                    } label: {
+                        line("Pause reminders", "moon", "⌥⌘P")
+                    }.menuStyle(.borderlessButton).keyboardShortcut("p", modifiers: [.command, .option])
+                }
+            }
+            Divider()
+            Button { dismiss(); show(.overview) } label: {
+                line("Open MacWard", "macwindow", "⌘1")
+            }.keyboardShortcut("1")
+            Button {
+                dismiss()
+                NSApp.activate()
+                openSettings()
+            } label: {
+                line("Settings…", "gearshape", "⌘,")
+            }.keyboardShortcut(",")
+            Button { open("blob/main/README.md") } label: {
+                line("User guide", "questionmark.circle", "⌘?")
+            }.keyboardShortcut("/", modifiers: [.command, .shift])
+            Button { open("issues") } label: {
+                line("Report a problem", "bubble.left", "⇧⌘F")
+            }.keyboardShortcut("f", modifiers: [.command, .shift])
             Divider()
             Button { NSApp.terminate(nil) } label: {
-                menuLabel("Quit MacWard", icon: "power")
-            }.buttonStyle(.plain).keyboardShortcut("q")
-            Text(model.isSample ? "Sample data · Only while MacWard is open" : "On this Mac only").note(12).padding(8)
+                line("Quit MacWard", "power", "⌘Q")
+            }.keyboardShortcut("q")
         }
-        .padding(10).frame(width: 300).background(Color.paper).foregroundStyle(Color.ink)
+        .buttonStyle(PanelButtonStyle()).padding(10).frame(width: 356)
+        .onMoveCommand { direction in
+            switch direction {
+            case .down: NSApp.keyWindow?.selectNextKeyView(nil)
+            case .up: NSApp.keyWindow?.selectPreviousKeyView(nil)
+            default: break
+            }
+        }
+        .background(Color.paper).foregroundStyle(Color.ink).tint(.gold)
+        .background(PanelAnchor(view: anchor))
+        .onAppear { model.clearBadge() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            if let panel = anchor.window, note.object as? NSWindow === panel { model.clearBadge() }
+        }
+        .onExitCommand { dismiss() }
     }
 
-    private func entry(_ page: Page, _ title: LocalizedStringKey) -> some View {
-        Button {
-            dismiss()
-            show(page)
-        } label: {
-            menuLabel(title, icon: page.icon)
-        }.buttonStyle(.plain)
+    private struct PanelAnchor: NSViewRepresentable {
+        let view: NSView
+        func makeNSView(context: Context) -> NSView { view }
+        func updateNSView(_ nsView: NSView, context: Context) {}
     }
 
-    private func menuLabel(_ title: LocalizedStringKey, icon: String) -> some View {
+    private func dismiss() { anchor.window?.orderOut(nil) }
+
+    private func open(_ path: String) {
+        dismiss()
+        NSWorkspace.shared.open(URL(string: "https://github.com/lzhgus/MacWard/" + path)!)
+    }
+
+    private func group(_ page: Page) -> some View {
+        let rows = model.menuItems(page)
+        let closed = collapsed.contains(page)
+        return VStack(spacing: 0) {
+            Button {
+                if closed { collapsed.remove(page) } else { collapsed.insert(page) }
+            } label: {
+                HStack {
+                    Image(systemName: closed ? "chevron.right" : "chevron.down").font(.caption)
+                    Label(page.title, systemImage: page.icon).bold()
+                    Spacer()
+                    Text(verbatim: "\(rows.count)").monospacedDigit()
+                }.padding(.horizontal, 8).frame(height: 31).contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(page.title) + Text(verbatim: " \(rows.count)"))
+            .accessibilityValue(closed ? Text("Collapsed") : Text("Expanded"))
+            .onKeyPress(.leftArrow) { collapsed.insert(page); return .handled }
+            .onKeyPress(.rightArrow) { collapsed.remove(page); return .handled }
+            if !closed {
+                ForEach(rows, id: \.id) { row in
+                    Button {
+                        dismiss()
+                        model.locate(row.id, on: page)
+                        show(page)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Status(state: row.state).fixedSize()
+                            if let tool = model.tools.first(where: { $0.id == row.id }) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(tool.title)
+                                    HStack(spacing: 5) {
+                                        if !tool.name.isEmpty { Text(verbatim: tool.name) }
+                                        if let name = tool.folderName { Text(verbatim: name).truncationMode(.middle) }
+                                        else if tool.currentProcess { Text("Running session") }
+                                    }.note(11)
+                                }
+                            } else if let item = model.settings.first(where: { $0.id == row.id }) {
+                                Text(item.name)
+                                Spacer(minLength: 0)
+                                Text(item.displayValue).note(11)
+                            }
+                            Spacer(minLength: 0)
+                        }.lineLimit(1).padding(.leading, 17).padding(.trailing, 6)
+                            .frame(height: page == .access ? 48 : 32).contentShape(Rectangle())
+                    }
+                }
+            }
+        }
+    }
+
+    private func line(_ title: LocalizedStringKey, _ icon: String, _ keys: String) -> some View {
         HStack(spacing: 9) {
-            Image(systemName: icon).frame(width: 20).accessibilityHidden(true)
+            Image(systemName: icon).frame(width: 18).accessibilityHidden(true)
             Text(title)
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(9).contentShape(Rectangle())
+            Spacer()
+            Text(verbatim: keys).note(12).accessibilityHidden(true)
+        }.padding(.horizontal, 8).frame(height: 28).contentShape(Rectangle())
+    }
+}
+
+private struct PanelButtonStyle: PrimitiveButtonStyle {
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(configuration).buttonStyle(.plain)
+            .background(hovered ? Color.wash : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .onHover { hovered = $0 }
+            .focusable()
+            .onKeyPress(.return) { configuration.trigger(); return .handled }
     }
 }

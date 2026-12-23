@@ -283,9 +283,9 @@ extension LocalFiles {
 
 extension LocalFiles {
     // Inspect public keys only. A private key name is evidence of use, not of its strength.
-    func sshChecks() -> [SystemItem] {
+    func sshChecks(enabled: Set<SystemCheck> = Set(SystemCheck.Group.developer.checks)) -> [SystemItem] {
         let path = resolve(.ssh)
-        let unknown = SystemCheck.Group.developer.checks.map { SystemItem($0, .unavailable, .unknown) }
+        let unknown = SystemCheck.Group.developer.checks.filter(enabled.contains).map { SystemItem($0, .unavailable, .unknown) }
         do {
             guard let fd = try descriptor(path, directory: true) else { return [] }
             guard let dir = fdopendir(fd) else { close(fd); throw Failure.blocked }
@@ -315,6 +315,7 @@ extension LocalFiles {
                 }
                 guard name.hasSuffix(".pub") else { continue }
                 used = true
+                guard enabled.contains(.strength) else { continue }
                 do {
                     guard let bytes = try data(path + "/" + name), let weakKey = Self.weakPublicKey(bytes)
                     else { throw Failure.invalid }
@@ -330,8 +331,11 @@ extension LocalFiles {
             else if linked { items.append(.init(.strength, .symlink, .unknown)) }
             else if incomplete || (hasPrivate && strong == 0) { items.append(.init(.strength, .unavailable, .unknown)) }
             else if strong > 0 { items.append(.init(.strength, .strong, .normal)) }
-            var settings = SSHSettings(self)
-            items += settings.checks()
+            if enabled.contains(.forwarding) || enabled.contains(.hostCheck) {
+                var settings = SSHSettings(self)
+                items += settings.checks()
+            }
+            items.removeAll { !enabled.contains($0.check) }
             return unchanged() ? items : items.map { .init($0.check, .unavailable, .unknown) }
         } catch Failure.symlink {
             return unknown.map { .init($0.check, .symlink, .unknown) }
