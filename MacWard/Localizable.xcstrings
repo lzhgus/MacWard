@@ -8464,6 +8464,22 @@
           }
         }
       }
+    },
+    "These details follow the rules we checked. Your version may behave differently.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These details follow the rules we checked. Your version may behave differently."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以下内容按我们核对过的规则推断，你的版本可能不一样。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

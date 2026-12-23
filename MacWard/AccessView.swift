@@ -331,6 +331,10 @@ struct AccessView: View {
             DisclosureGroup("Technical details", isExpanded: $expanded) {
                 VStack(alignment: .leading, spacing: 6) {
                     if let finding = tool.finding {
+                        let versionUnverified = finding.limitation == .version || finding.limitation == .missingVersion
+                        if versionUnverified {
+                            Text("These details follow the rules we checked. Your version may behave differently.").fixedSize(horizontal: false, vertical: true)
+                        }
                         if finding.risk == .sshLogin {
                             Text("Only files directly in ~/.ssh were checked. Keys elsewhere weren’t checked.")
                             Text("Password-protected keys may still work through ssh-agent or Keychain. We didn’t check those or try to connect.")
@@ -360,7 +364,7 @@ struct AccessView: View {
                                     Text(label(fact.capability)).fontWeight(.semibold)
                                     if fact.status == .limitedRule {
                                         Text("Only some actions are password-free (restricted rule)")
-                                    } else if fact.status == .skipped && !finding.missing.contains(fact.capability) {
+                                    } else if fact.status == .skipped && !versionUnverified && !finding.missing.contains(fact.capability) {
                                         Text(gap(fact.capability, [fact], finding)).fixedSize(horizontal: false, vertical: true)
                                     } else {
                                         Text(status(fact))
