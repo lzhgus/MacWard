@@ -49,6 +49,8 @@ enum ProjectChange: Int {
         }
         if current.deltas.isEmpty && !unknown {
             if current.review != base.review {
+                // The user-wide reminder may come from a different Grok project.
+                if base.evidence.contains(where: { $0.source.path == .grokGrants }) { return nil }
                 if current.review == .extensions || base.review == .extensions {
                     return current.state == base.state ? nil : .uncertain
                 }

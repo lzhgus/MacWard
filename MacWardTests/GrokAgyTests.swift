@@ -69,6 +69,7 @@ final class GrokAgyTests: XCTestCase {
     }
 
     func testGrokAlwaysApproveFromFlagAndConfig() throws {
+        try official()
         for args in [["--yolo"], ["--always-approve"], ["--permission-mode", "bypassPermissions"],
                      ["--permission-mode=always-approve"]] {
             let ctx = try grok("[ui]\npermission_mode='ask'", args)
@@ -81,7 +82,7 @@ final class GrokAgyTests: XCTestCase {
         try write("etc/grok/managed_config.toml", "ui.yolo=true")
         try write(".grok/managed_config.toml", "")
         XCTAssertEqual(try row(grok()).state, .high)
-        XCTAssertEqual(try row(grok("ui.permission_mode='ask'"), .administrator, false).state, .unknown)
+        XCTAssertEqual(try row(grok("ui.permission_mode='ask'"), .administrator, false).state, .normal)
     }
 
     func testGrokLockedBypassIsUnknown() throws {
@@ -144,6 +145,18 @@ final class GrokAgyTests: XCTestCase {
             XCTAssertEqual(try row(grok(base + "\n[permission]\nallow=['x']"), .administrator, false).state, .attention)
             XCTAssertEqual(try row(grok(base + "\n[permission]\nrules=[\n{action='allow',tool='bash'}\n]"), .administrator, false).state, .attention)
         }
+    }
+
+    func testGrokLegacyApprovalModeDoesNotConfirmInteractiveAsk() throws {
+        try official()
+        for mode in ["ask", "default"] {
+            let ctx = try grok("[ui]\napproval_mode='\(mode)'")
+            for risk in [Risk.administrator, .sshLogin, .freshPackage] {
+                XCTAssertEqual(row(ctx, risk, false).state, .unknown)
+            }
+            XCTAssertEqual(row(ctx, .cloudCredential).state, .attention)
+        }
+        XCTAssertEqual(try row(grok("[ui]\napproval_mode='always-approve'")).state, .high)
     }
 
     func testGrokAskScanAndVersionLimits() async throws {
@@ -211,12 +224,13 @@ final class GrokAgyTests: XCTestCase {
     }
 
     func testGrokOtherModesAndInvalid() throws {
+        try official()
         XCTAssertEqual(try row(grok("ui.permission_mode='acceptEdits'")).state, .attention)
         for invalid in ["ui.permission_mode='unknown'", "ui.yolo='true'", "[ui]\nyolo=true\npermission_mode='ask'",
                         "ui.yolo=false\nui.yolo=true", "[ui", "permission.allow=123", "sandbox.profile=1"] {
             XCTAssertEqual(try row(grok(invalid)).state, .unknown)
         }
-        XCTAssertEqual(try row(grok("x=\"\"\"\nui.yolo=true\n\"\"\"\nui.permission_mode='ask'"), .administrator, false).state, .unknown)
+        XCTAssertEqual(try row(grok("x=\"\"\"\nui.yolo=true\n\"\"\"\nui.permission_mode='ask'"), .administrator, false).state, .normal)
     }
 
     func testGrokOtherClaudeModesReview() throws {
@@ -280,12 +294,62 @@ final class GrokAgyTests: XCTestCase {
     }
 
     func testGrokRememberedGrants() throws {
+        try official()
         let encoded = project.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
         try write(".grok/config.toml", "ui.permission_mode='ask'")
         try write(".grok/sessions/\(encoded)/permission_client.toml", "not TOML")
         let review = ProjectReview(project, base: files(), agents: [.grok], installers: [])
         XCTAssertEqual(row(try XCTUnwrap(review.contexts.first), .administrator, false).state, .attention)
-        XCTAssertEqual(row(AgentContext.load(.grok, files: files()), .administrator, false).state, .unknown)
+        XCTAssertEqual(row(AgentContext.load(.grok, files: files()), .administrator, false).state, .attention)
+    }
+
+    func testGrokListsGrantsWithoutReadingSessionFiles() throws {
+        try official()
+        let ask = "ui.permission_mode='ask'"
+        let folder = ".grok/sessions/synthetic-repo/"
+        XCTAssertEqual(try row(grok(ask), .administrator, false).state, .normal)
+        try write(folder + "session.json", "synthetic")
+        XCTAssertEqual(try row(grok(ask), .administrator, false).state, .normal)
+        try write(".grok/sessions/another/session.json", "")
+        try write(folder + "permission.toml", "synthetic")
+        let local = files()
+        for session in [nil, Session.match(.grok, ["--permission-mode", "ask"])] {
+            let ctx = AgentContext.load(.grok, files: local, session: session)
+            let finding = row(ctx, .administrator, false)
+            XCTAssertEqual(finding.state, .attention)
+            XCTAssertEqual(finding.review, .rules)
+            XCTAssertEqual(finding.evidence.first { $0.capability == .automaticCommands }?.source.path, .grokGrants)
+            XCTAssertFalse(String(describing: finding).contains("synthetic-repo"))
+        }
+        // In-place content changes must not invalidate a directory-only scan.
+        for name in ["session.json", "permission.toml"] {
+            let handle = try FileHandle(forWritingTo: home.appendingPathComponent(folder + name))
+            try handle.write(contentsOf: Data("changed".utf8))
+            try handle.close()
+        }
+        XCTAssertTrue(local.unchanged())
+        let review = ProjectReview(project, base: files(), agents: [.grok], installers: [])
+        XCTAssertEqual(row(try XCTUnwrap(review.contexts.first), .administrator, false).state, .normal)
+    }
+
+    func testGrokUnreadableOrExcessiveSessionDirectories() throws {
+        try official()
+        let ask = "ui.permission_mode='ask'"
+        let dir = home.appendingPathComponent(".grok/sessions/0")
+        try write(".grok/sessions/0/session.json", "")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: dir.path)
+        XCTAssertEqual(try row(grok(ask), .administrator, false).state, .unknown)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        for n in 1...64 { try write(".grok/sessions/\(n)/session.json", "") }
+        XCTAssertEqual(try row(grok(ask), .administrator, false).state, .unknown)
+    }
+
+    func testGrokOtherProjectGrantsDoNotMakeThisProjectWider() async throws {
+        try official()
+        try write(".grok/sessions/other/permission_client.toml", "")
+        let scan = await AgentScan.review(files: files(), folders: [project])
+        XCTAssertTrue(scan.rows.contains { $0.scope == .user && $0.review == .rules })
+        XCTAssertFalse(scan.rows.contains { $0.difference == .wider })
     }
 
     func testTerminalSessionsKeepSeparateRemindersWithoutArguments() async throws {
@@ -388,6 +452,11 @@ final class GrokAgyTests: XCTestCase {
     }
 
     func testAgyNonWorkspaceAccess() throws {
+        for ctx in [try agy(#"{"agentMode":"auto","allowNonWorkspaceAccess":true}"#),
+                    try agy("{}", ["--mode", "auto", "--add-dir", "synthetic"])] {
+            XCTAssertEqual(row(ctx, .cloudCredential).state, .high)
+            XCTAssertEqual(row(ctx, .cloudCredential, false).state, .attention)
+        }
         XCTAssertEqual(try row(agy(#"{"allowNonWorkspaceAccess":true}"#), .cloudCredential).state, .attention)
     }
 

@@ -169,13 +169,18 @@ final class LocalFiles {
         while let entry = readdir(dir) {
             let name = withUnsafeBytes(of: entry.pointee.d_name) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
             if name == "." || name == ".." { continue }
-            if source != .claudeFragments {
+            if source == .grokGrants && directory == nil {
+                guard fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else { throw Failure.blocked }
+                if info.st_mode & S_IFMT == S_IFLNK { throw Failure.symlink }
+                if info.st_mode & S_IFMT == S_IFDIR { paths.append(path + "/" + name) }
+            } else if source != .claudeFragments {
                 if source == .grokGrants && !(name.hasPrefix("permission") && name.hasSuffix(".toml")) { continue }
                 if source == .policies && !name.hasSuffix(".toml") { continue }
                 // For policies and extensions we only need to know whether a matching entry exists.
                 return [path + "/" + name]
+            } else if name.hasSuffix(".json") && !name.hasPrefix(".") {
+                paths.append(path + "/" + name)
             }
-            if name.hasSuffix(".json") && !name.hasPrefix(".") { paths.append(path + "/" + name) }
             if paths.count > 64 || Task.isCancelled { throw Failure.blocked }
             errno = 0
         }
@@ -184,7 +189,7 @@ final class LocalFiles {
     }
 
     func unchanged() -> Bool {
-        let directories = [Source.Path.claudeFragments, .ssh, .piExtensions, .projectExtensions, .policies, .adminPolicies].map(resolve)
+        let directories = [Source.Path.claudeFragments, .ssh, .piExtensions, .projectExtensions, .policies, .adminPolicies, .grokGrants].map(resolve)
         return !changed && versions.allSatisfy { path, version in
             do {
                 guard let fd = try descriptor(path, directory: directories.contains(path) || path.hasPrefix(resolve(.grokGrants) + "/")) else {

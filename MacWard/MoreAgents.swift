@@ -687,14 +687,25 @@ struct GrokPolicy {
             result.unverified = Set(Risk.allCases)
             return result
         }
-        let interactiveAsk = mode == "ask" && !options.headless && source.field != .yolo
-        let asks = interactiveAsk && policy.rules == nil
+        var grantsUnavailable = false
+        if files.project == nil && !bypass {
+            do {
+                for directory in try files.directoryEntries(.grokGrants) {
+                    if try !files.directoryEntries(.grokGrants, at: directory).isEmpty {
+                        policy.rules = Source(.configuration, .grokGrants)
+                    }
+                }
+            } catch { grantsUnavailable = true }
+        }
+        let interactiveAsk = mode == "ask" && !options.headless && (source.field == .grokMode || source.kind == .session)
+        let asks = interactiveAsk && policy.rules == nil && !grantsUnavailable
         result.commands(bypass ? true : asks ? false : nil, source: bypass ? source : policy.rules ?? source,
                         sandbox: policy.sandbox, classifier: mode == "auto")
         if bypass && policy.sandbox != nil {
             result.unverified = Set(Risk.allCases)
         } else if !bypass && !asks {
-            if policy.rules != nil { result.reviews[.administrator] = .rules }
+            if grantsUnavailable { result.unverified.insert(.administrator) }
+            else if policy.rules != nil { result.reviews[.administrator] = .rules }
             else if mode == "auto" { result.reviews[.administrator] = .classifier }
             else if mode == "acceptEdits" { result.reviews[.administrator] = .edits }
             else { result.unverified.insert(.administrator) }
@@ -777,7 +788,10 @@ struct AgyPolicy {
             else { result.unverified.insert(.administrator) }
             if mode != "auto" { result.unverified.formUnion([.sshLogin, .freshPackage]) }
             if extra || flags.directories {
-                result.add(.coversCredentialFile, nil, flags.directories ? Source(.session) : Source(.configuration, .agy, field: .outside))
+                let explicitAuto = mode == "auto" && origin.kind != .defaults
+                if explicitAuto { result.add(.automaticRead, true, origin) }
+                result.add(.coversCredentialFile, explicitAuto ? true : nil,
+                           flags.directories ? Source(.session) : Source(.configuration, .agy, field: .outside))
                 result.reviews[.cloudCredential] = .directories
             } else if mode == "auto" {
                 result.add(.automaticRead, true, origin)
