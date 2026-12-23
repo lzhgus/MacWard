@@ -202,39 +202,31 @@ extension SystemItem {
 
 struct SystemView: View {
     @Bindable var model: Checkup
-    @State private var showAllowed = false
     @State private var expandedInfo: SystemInfo.Kind?
 
     var body: some View {
-        let active = model.settings.indices.filter { model.reminderState(model.settings[$0].reminder) != .allowed }
-        let allowed = model.settings.indices.filter { model.reminderState(model.settings[$0].reminder) == .allowed }
+        let total = model.systemRows().summary
         VStack(spacing: 12) {
             HStack(spacing: 14) {
-                ForEach([CheckState.attention, .unknown, .normal], id: \.self) { state in
-                    Status(state: state, count: active.filter { model.settings[$0].state == state }.count)
-                }
+                Status(state: .attention, count: total.pending)
+                Status(state: .unknown, count: total.unknown)
+                Status(state: .normal, count: total.normal)
                 Spacer()
                 if let date = model.checkedAt {
                     Text("Checked \(date.formatted(date: .abbreviated, time: .shortened))").note(12)
                 }
             }
             ForEach(SystemCheck.Group.allCases, id: \.self) { group in
-                let indices = group.checks.compactMap { check in active.first { model.settings[$0].check == check } }
+                let (indices, summary) = model.systemRows(in: group)
                 if !indices.isEmpty {
                     HStack {
                         Text(group.title).fontWeight(.semibold)
                         Spacer()
-                        let summary = CheckupSummary(indices.map { model.settings[$0].state })
                         if summary.pending > 0 { Text("\(summary.pending) to review").note(12) }
                         if summary.unknown > 0 { Text("\(summary.unknown) unverified").note(12) }
                         if summary.state == .normal { Text("\(summary.normal) normal").note(12) }
                     }.padding(.top, 8)
                     rows(indices)
-                }
-            }
-            if !allowed.isEmpty {
-                DisclosureGroup("Reminders off (\(allowed.count))", isExpanded: $showAllowed) {
-                    rows(allowed)
                 }
             }
             if !model.information.isEmpty {
@@ -251,11 +243,6 @@ struct SystemView: View {
                 }.card()
             }
         }
-        #if DEBUG
-        .onChange(of: allowed, initial: true) {
-            if model.isSample && !allowed.isEmpty { showAllowed = true }
-        }
-        #endif
     }
 
     private func informationRow(_ item: SystemInfo) -> some View {
@@ -306,16 +293,22 @@ struct SystemView: View {
 
     private func section(_ item: SystemItem, index: Int) -> some View {
         let open = model.setting == index
+        let reminder = model.reminderState(item.reminder)
         return VStack(alignment: .leading, spacing: 6) {
             Button {
                 model.setting = open ? nil : index
             } label: {
                 HStack(spacing: 14) {
                     Text(item.name).fontWeight(.semibold)
+                        .foregroundStyle(reminder == .allowed ? Color.muted : .ink)
                     Spacer()
                     Text(item.displayValue).note()
-                    if model.reminderState(item.reminder) == .changed { Text("Things have changed").note(12) }
-                    Status(state: item.state)
+                    if reminder == .allowed {
+                        Label("Reminders off", systemImage: "bell.slash").note(12)
+                    } else {
+                        if reminder == .changed { Text("Things have changed").note(12) }
+                        Status(state: item.state)
+                    }
                     Image(systemName: open ? "chevron.down" : "chevron.right")
                         .font(.caption).frame(width: 16).accessibilityHidden(true)
                 }.frame(minHeight: 41).contentShape(Rectangle())

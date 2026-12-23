@@ -190,6 +190,17 @@ final class Checkup {
         if checkedAt != nil { setting = settings.firstIndex { $0.check == selected } }
     }
 
+    func systemRows(in group: SystemCheck.Group? = nil) -> (indices: [Int], summary: CheckupSummary) {
+        let indices = group?.checks.compactMap { check in
+            settings.firstIndex { $0.check == check }
+        } ?? Array(settings.indices)
+        let states = indices.compactMap { index in
+            let item = settings[index]
+            return reminderState(item.reminder) == .allowed ? nil : item.state
+        }
+        return (indices, CheckupSummary(states))
+    }
+
     func menuItems(_ page: Page) -> [Priority] {
         guard checkedAt != nil, page == .access || page == .system else { return [] }
         let items = priorities.filter { ($0.order == 0) == (page == .access) }

@@ -77,7 +77,7 @@ struct UpdateView: View {
             }
         }
         if let items = groups[.newer] {
-            section("Newer version in the list", items)
+            section("Newer versions available", items)
         }
         if let items = groups[.possible] {
             section("Possible updates — check in the app", items)

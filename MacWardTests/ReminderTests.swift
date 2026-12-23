@@ -61,6 +61,55 @@ final class ReminderTests: XCTestCase {
         }
     }
 
+    func testMutedStealthStaysExpandedInPlaceButDoesNotCount() throws {
+        try isolated { defaults in
+            let model = Checkup(defaults: defaults)
+            let stealth = SystemItem(.stealth, .off, .attention)
+            let reminder = try XCTUnwrap(stealth.reminder)
+            model.checkedAt = .now
+            model.settings = [SystemItem(.printing, .unavailable, .unknown), stealth,
+                              SystemItem(.firewall, .on, .normal), SystemItem(.login, .off, .normal)]
+            model.locate(stealth.id, on: .system)
+            let before = model.systemRows(in: .sharing)
+            XCTAssertEqual(before.indices, [2, 1, 0])
+            XCTAssertEqual(before.summary.pending, 1)
+            XCTAssertEqual(model.selectedSettingID, stealth.id)
+
+            model.toggleReminder(reminder)
+            let after = model.systemRows(in: .sharing)
+            XCTAssertEqual(after.indices, before.indices)
+            XCTAssertEqual(model.selectedSettingID, stealth.id)
+            XCTAssertEqual(model.reminderState(reminder), .allowed)
+            XCTAssertEqual([after.summary.pending, after.summary.normal, after.summary.unknown], [0, 1, 1])
+            let top = model.systemRows().summary
+            XCTAssertEqual([top.pending, top.normal, top.unknown], [0, 2, 1])
+            XCTAssertEqual([model.pending, model.normal, model.unknown], [0, 2, 1])
+            XCTAssertEqual(model.count(.system), 0)
+            XCTAssertTrue(Priority.topThree(model.priorities).isEmpty)
+            XCTAssertEqual(model.menuItems(.system).map(\.id), [SystemCheck.printing.rawValue])
+
+            model.toggleReminder(reminder)
+            XCTAssertEqual(model.systemRows(in: .sharing).indices, before.indices)
+            XCTAssertEqual(model.selectedSettingID, stealth.id)
+            XCTAssertEqual(model.systemRows(in: .sharing).summary.pending, 1)
+            XCTAssertEqual(model.count(.system), 1)
+            XCTAssertEqual(model.menuItems(.system).first?.id, stealth.id)
+        }
+    }
+
+    func testFullyMutedSystemGroupKeepsRowsWithoutNormalSubtotal() throws {
+        try isolated { defaults in
+            let model = Checkup(defaults: defaults)
+            let item = SystemItem(.forwarding, .on, .attention)
+            model.settings = [item]
+            model.toggleReminder(try XCTUnwrap(item.reminder))
+            let group = model.systemRows(in: .developer)
+            XCTAssertEqual(group.indices, [0])
+            XCTAssertEqual([group.summary.pending, group.summary.unknown, group.summary.normal], [0, 0, 0])
+            XCTAssertNotEqual(group.summary.state, .normal)
+        }
+    }
+
     func testBypassReminderSurvivesExtraOptions() throws {
         try isolated { defaults in
             let old = try login(5)

@@ -7745,18 +7745,18 @@
         }
       }
     },
-    "Newer version in the list": {
+    "Newer versions available": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Newer version in the list"
+            "value": "Newer versions available"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "有较新的版本"
+            "value": "有较新版本"
           }
         }
       }
