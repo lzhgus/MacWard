@@ -392,6 +392,8 @@ private struct MenuPanel: View {
     let model: Checkup
     let show: (Page) -> Void
     @State private var anchor = NSView()
+    // Closing the window directly leaves the menu bar item thinking it is open, so the next click does nothing.
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
     @State private var collapsed: Set<Page> = []
 
@@ -457,7 +459,8 @@ private struct MenuPanel: View {
                         Button("1 week") { model.pause(hours: 168) }
                     } label: {
                         line("Pause reminders", "moon", "⌥⌘P")
-                    }.menuStyle(.borderlessButton).keyboardShortcut("p", modifiers: [.command, .option])
+                    }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                        .keyboardShortcut("p", modifiers: [.command, .option])
                 }
             }
             Divider()
@@ -504,8 +507,6 @@ private struct MenuPanel: View {
         func makeNSView(context: Context) -> NSView { view }
         func updateNSView(_ nsView: NSView, context: Context) {}
     }
-
-    private func dismiss() { anchor.window?.close() }
 
     private func open(_ path: String) {
         dismiss()
