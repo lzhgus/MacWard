@@ -770,24 +770,26 @@ struct AgyPolicy {
         var result = AgentContext(agent: .agy, session: session, project: files.project)
         result.versionLimit = .missingVersion
         let source = flags.skip ? Source(.session) : Source(.configuration, .agy, field: .toolPermission)
+        // Confirmed for an empty mode only. Reading outside the project wasn't tested.
+        let asks = mode.isEmpty && allow.isEmpty && ["strict", "request-review"].contains(permission)
         if flags.skip || permission == "always-proceed" {
             result.commands(true, source: source)
             result.add(.automaticRead, true, source)
             result.add(.coversCredentialFile, true, source)
         } else if permission == "strict" || permission == "proceed-in-sandbox" {
             let sandboxed = permission == "proceed-in-sandbox"
-            result.commands(sandboxed ? true : nil, source: source, sandbox: sandboxed ? source : nil)
-            result.unverified = Set(Risk.allCases)
+            result.commands(sandboxed ? true : asks ? false : nil, source: source, sandbox: sandboxed ? source : nil)
+            result.unverified = asks ? [.cloudCredential] : Set(Risk.allCases)
         } else {
             let origin = flags.mode != nil ? Source(.session) : settings["agentMode"] == nil
                 ? Source(.defaults, field: .agentMode) : Source(.configuration, .agy, field: .agentMode)
-            result.commands(nil, source: allow.isEmpty ? origin : Source(.configuration, .agy, field: .rules),
+            result.commands(asks ? false : nil, source: allow.isEmpty ? origin : Source(.configuration, .agy, field: .rules),
                             classifier: mode == "auto")
             if !allow.isEmpty { result.reviews[.administrator] = .rules }
             else if mode == "auto" { result.reviews[.administrator] = .classifier }
             else if mode == "accept-edits" { result.reviews[.administrator] = .edits }
-            else { result.unverified.insert(.administrator) }
-            if mode != "auto" { result.unverified.formUnion([.sshLogin, .freshPackage]) }
+            else if !asks { result.unverified.insert(.administrator) }
+            if mode != "auto" && !asks { result.unverified.formUnion([.sshLogin, .freshPackage]) }
             if extra || flags.directories {
                 let explicitAuto = mode == "auto" && origin.kind != .defaults
                 if explicitAuto { result.add(.automaticRead, true, origin) }

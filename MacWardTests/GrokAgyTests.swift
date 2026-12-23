@@ -446,6 +446,20 @@ final class GrokAgyTests: XCTestCase {
         for risk in Risk.allCases { XCTAssertEqual(row(ctx, risk).state, .unknown) }
     }
 
+    func testAgyAskingModesBlameTheMissingVersion() throws {
+        for data in [#"{"agentMode":""}"#, #"{"agentMode":"","toolPermission":"strict"}"#] {
+            let ctx = try agy(data)
+            for risk in Risk.allCases {
+                let item = row(ctx, risk, false)
+                XCTAssertEqual(item.state, .unknown)
+                XCTAssertEqual(item.limitation, risk == .cloudCredential ? .unverified : .missingVersion)
+            }
+        }
+        for data in [#"{"agentMode":"plan"}"#, #"{"agentMode":"","permissions":{"allow":["fixture"]},"toolPermission":"strict"}"#] {
+            XCTAssertEqual(try row(agy(data), .sshLogin, false).limitation, .unverified)
+        }
+    }
+
     func testAgySandboxProceed() throws {
         let ctx = try agy(#"{"toolPermission":"proceed-in-sandbox"}"#)
         for risk in Risk.allCases { XCTAssertEqual(row(ctx, risk).state, .unknown) }
@@ -454,7 +468,8 @@ final class GrokAgyTests: XCTestCase {
     func testAgyModesMatrix() throws {
         for mode in ["", "default", "plan", "auto", "accept-edits", "other"] {
             let ctx = try agy("{\"agentMode\":\"\(mode)\"}")
-            XCTAssertEqual(row(ctx).state, ["auto", "accept-edits"].contains(mode) ? .attention : .unknown)
+            // An empty mode asks first, but a confirmed broad sudo rule still matters.
+            XCTAssertEqual(row(ctx).state, ["", "auto", "accept-edits"].contains(mode) ? .attention : .unknown)
         }
         XCTAssertEqual(RuleReview.agy, "1.6.3")
         for ctx in [try agy(#"{"agentMode":"auto"}"#), try agy("{}", ["--mode", "auto"]),
