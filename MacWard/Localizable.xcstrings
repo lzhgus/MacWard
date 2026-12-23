@@ -8097,18 +8097,18 @@
         }
       }
     },
-    "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions of Codex may work differently.": {
+    "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions of Codex may work differently."
+            "value": "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions may work differently. MacWard can only detect custom settings folders set in your shell while a session is running."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MacWard 目前检查 Claude Code、Codex、Pi 和 Gemini CLI。规则最近核对于 %@，对应 Claude Code %@、Codex %@、Pi %@ 和 Gemini CLI %@。更新版本的 Codex 可能有所不同。"
+            "value": "MacWard 目前检查 Claude Code、Codex、Pi 和 Gemini CLI。规则最近核对于 %@，对应 Claude Code %@、Codex %@、Pi %@ 和 Gemini CLI %@。更新版本的工具可能有所不同。写在终端配置里的自定义设置目录，只有在会话运行时才能发现。"
           }
         }
       }
@@ -8145,18 +8145,18 @@
         }
       }
     },
-    "A Pi extension may block this action. MacWard can’t tell whether it will.": {
+    "Pi extensions or MCP tools may block actions or add new capabilities. MacWard can’t tell which actions are allowed.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Pi extension may block this action. MacWard can’t tell whether it will."
+            "value": "Pi extensions or MCP tools may block actions or add new capabilities. MacWard can’t tell which actions are allowed."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pi 的扩展可能会拦截这项操作，MacWard 无法确认。"
+            "value": "Pi 扩展或 MCP 工具可能拦截操作，也可能增加新能力。MacWard 无法确认哪些操作会被放行。"
           }
         }
       }
@@ -8177,12 +8177,12 @@
         }
       }
     },
-    "Gemini CLI can also check other folders. We can’t tell whether it can read your cloud account keys there.": {
+    "Gemini CLI can also read other folders. We can’t tell whether it can read your cloud account keys there.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemini CLI can also check other folders. We can’t tell whether it can read your cloud account keys there."
+            "value": "Gemini CLI can also read other folders. We can’t tell whether it can read your cloud account keys there."
           }
         },
         "zh-Hans": {
@@ -8317,6 +8317,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个版本的 Claude Code 比 MacWard 当前的规则更新。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify the version of %@, so we can’t tell whether these rules apply.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify the version of %@, so we can’t tell whether these rules apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认 %@ 的版本，所以不知道这些规则是否适用。"
+          }
+        }
+      }
+    },
+    "Pi can read files with read, grep or bash. Remove those tools or run Pi in an isolated environment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pi can read files with read, grep or bash. Remove those tools or run Pi in an isolated environment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pi 可以用 read、grep 或 bash 读取文件。可以去掉这些工具，或在隔离环境里使用 Pi。"
+          }
+        }
+      }
+    },
+    "Gemini CLI can read both files without asking you. We found no unencrypted cloud account keys in either location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI can read both files without asking you. We found no unencrypted cloud account keys in either location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI 可以不问你就读取这两个文件。两个位置都没发现明文云账号密钥。"
           }
         }
       }

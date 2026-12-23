@@ -4,8 +4,8 @@ enum RuleReview {
     static let date = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 23).date!
     static let claude = "2.1.357"
     static let codex = "0.180.0"
-    static let pi = "1.10.0"
-    static let gemini = "0.72.0"
+    static let pi = "1.11.0"
+    static let gemini = "0.74.1"
 
     static func parts(_ version: String?) -> [Int]? {
         guard let parts = version?.wholeMatch(of: #/([0-9]+)\.([0-9]+)\.([0-9]+)/#),
@@ -33,7 +33,7 @@ struct AgentContext {
     var scope: Scope { project.map(Scope.project) ?? session.map { .session($0.key) } ?? .user }
     var evidence: [Evidence] = []
     var configured: Bool?
-    var newerVersion = false
+    var versionLimit: Finding.Limitation?
     enum Review { case extensions, rules, edits, directories }
     var reviews: [Risk: Review] = [:]
     var invalidSettings = false
@@ -79,14 +79,16 @@ struct AgentContext {
             }
         } catch {
             let path = files.reading ?? agent.settings
-            let source = Source(path == agent.settings || path == .system || path == .policies || path == .piExtensions ? .configuration : .managed, path)
+            let managed = [Source.Path.claudeManaged, .claudeFragments, .claudeProfile, .codexProfile,
+                           .codexManaged, .requirements, .geminiDefaults, .geminiSystem, .adminPolicies].contains(path)
+            let source = Source(managed ? .managed : .configuration, path)
             let status: SourceStatus
             switch error {
             case LocalFiles.Failure.symlink: status = .symlink
             case LocalFiles.Failure.blocked: status = .unreadable
             default: status = .unsupported
             }
-            result.newerVersion = RuleReview.newerClaude(version)
+            result.versionLimit = RuleReview.newerClaude(version) ? .version : nil
             result.invalidSettings = agent == .pi || agent == .gemini
             result.unresolved(status, source)
         }
@@ -256,7 +258,7 @@ struct ClaudePolicy {
     func context(home: String, version: String? = nil, session: Session? = nil,
                  inside: Set<Source.Path> = [], project: String? = nil) -> AgentContext {
         var result = AgentContext(agent: .claude, session: session, project: project)
-        result.newerVersion = RuleReview.newerClaude(version)
+        result.versionLimit = RuleReview.newerClaude(version) ? .version : nil
         let effective = startingMode(version: version, session: session)
         result.usesAuto = effective == "auto"
         let bypass = effective == "bypassPermissions" && !disabled
@@ -830,7 +832,7 @@ struct Finding {
     let usesAuto: Bool
     let gitOnlySSH: Bool
 
-    enum Limitation { case version, options, settings }
+    enum Limitation { case version, missingVersion, options, settings }
     let review: AgentContext.Review?
     private(set) var limitation: Limitation?
     let uncertainSession: Bool
@@ -841,13 +843,11 @@ struct Finding {
         extraPermissions && (state == .high || state == .attention)
     }
 
-    private var needsReview: Bool { review != nil && (review != .extensions || risk == .administrator) }
-
     var state: CheckState {
         if uncertainSession || dependsOnRoot || limitation != nil { return .unknown }
         let states = assessments.map(\.state)
         if states.contains(.high) { return review == .extensions ? .attention : .high }
-        if needsReview { return .attention }
+        if review != nil { return .attention }
         if states.contains(.attention) { return .attention }
         return states.isEmpty || states.contains(.unknown) ? .unknown : .normal
     }
@@ -892,8 +892,8 @@ struct Finding {
         }
         if context.invalidSettings {
             limitation = .settings
-        } else if !needsReview && !assessments.isEmpty && assessments.allSatisfy({ $0.state == .normal }) {
-            limitation = context.newerVersion ? .version : extraPermissions ? .options : nil
+        } else if review == nil && !assessments.isEmpty && assessments.allSatisfy({ $0.state == .normal }) {
+            limitation = context.versionLimit ?? (extraPermissions ? .options : nil)
         } else {
             limitation = nil
         }
@@ -953,7 +953,8 @@ enum AgentScan {
             var items = [Finding(.administrator, context, facts: [sudo]),
                          Finding(.cloudCredential, context, facts: credentials),
                          Finding(.sshLogin, context, facts: [stable ? key : invalidate(key)])]
-            if !managers.isEmpty {
+            // Pi extensions may add installers. Keep a baseline for project-only extensions too.
+            if !managers.isEmpty || context.agent == .pi {
                 items.append(Finding(.freshPackage, context, facts: stable ? managers : managers.map(invalidate)))
             }
             return items
@@ -987,6 +988,7 @@ enum AgentScan {
             if $0.state != $1.state { return order.firstIndex(of: $0.state)! < order.firstIndex(of: $1.state)! }
             return ($0.difference?.rawValue ?? 0) < ($1.difference?.rawValue ?? 0)
         }
+        if managers.isEmpty { results.removeAll { $0.risk == .freshPackage && $0.review == nil } }
         return Results(rows: results + changes, projects: projects, uncheckedTools: files.uncheckedTools,
                        claudeVersionMissing: contexts.contains { $0.claudeVersionMissing })
     }

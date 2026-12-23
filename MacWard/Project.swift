@@ -222,17 +222,18 @@ extension LocalFiles {
         return true
     }
 
+    // Check only the directory entry. Never open an MCP or hooks file.
+    func exists(_ directory: String, _ name: String) throws -> Bool {
+        guard let fd = try descriptor(directory, directory: true) else { return false }
+        defer { close(fd) }
+        var info = stat()
+        if fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0 { return true }
+        guard errno == ENOENT else { throw Failure.blocked }
+        return false
+    }
+
     fileprivate func projectContext(_ agent: Agent, _ folder: String, root: inout ProjectRoot,
                         notices: inout [ProjectNotice]) throws -> AgentContext {
-        // Check only the directory entry. Never open an MCP or hooks file.
-        func exists(_ directory: String, _ name: String) throws -> Bool {
-            guard let fd = try descriptor(directory, directory: true) else { return false }
-            defer { close(fd) }
-            var info = stat()
-            if fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0 { return true }
-            guard errno == ENOENT else { throw Failure.blocked }
-            return false
-        }
         switch agent {
         case .pi:
             let policy = try PiPolicy.load(self)

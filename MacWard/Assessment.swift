@@ -94,7 +94,7 @@ struct Source: Hashable {
     enum Field: String {
         case tools = "defaultTools", geminiMode = "general.defaultApprovalMode"
         case allowedTools = "tools.allowed", includeDirectories = "context.includeDirectories"
-        case geminiSandbox = "tools.sandbox"
+        case geminiSandbox = "tools.sandbox", mcpTrust = "mcpServers.*.trust"
         case autoLock = "disableAutoMode", permissionAutoLock = "permissions.disableAutoMode"
         case mode = "permissions.defaultMode", rules = "permissions", sandbox = "sandbox.enabled"
         case approval = "approval_policy", reviewer = "approvals_reviewer"

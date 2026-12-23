@@ -666,6 +666,9 @@ extension Tool {
         if item.uncertainSession || item.limitation == .options {
             return "We can’t tell what this session is allowed to do from the startup information. Check the current permissions in the AI tool."
         }
+        if item.limitation == .missingVersion {
+            return "We couldn’t verify the version of \(item.agent.rawValue), so we can’t tell whether these rules apply."
+        }
         if item.limitation == .version {
             if item.agent == .claude { return "This version of Claude Code is newer than the rules in this version of MacWard." }
             return "This version of \(item.agent.rawValue) is newer than the rules in this version of MacWard."
@@ -675,9 +678,9 @@ extension Tool {
         }
         if item.state == .attention {
             switch item.review {
-            case .extensions: return "A Pi extension may block this action. MacWard can’t tell whether it will."
+            case .extensions: return "Pi extensions or MCP tools may block actions or add new capabilities. MacWard can’t tell which actions are allowed."
             case .rules: return "Gemini CLI has rules that may allow actions without asking you. Check what they allow."
-            case .directories: return "Gemini CLI can also check other folders. We can’t tell whether it can read your cloud account keys there."
+            case .directories: return "Gemini CLI can also read other folders. We can’t tell whether it can read your cloud account keys there."
             case .edits: return "Gemini CLI can edit files without asking you each time. That alone doesn’t give it administrator access."
             case nil: break
             }
@@ -687,6 +690,9 @@ extension Tool {
 
     private static func firstStep(_ item: Finding, _ fallback: LocalizedStringKey) -> LocalizedStringKey {
         if item.agent == .pi {
+            if item.risk == .cloudCredential {
+                return "Pi can read files with read, grep or bash. Remove those tools or run Pi in an isolated environment."
+            }
             return "Pi has no built-in option to ask each time. Remove bash from its tools or run Pi in an isolated environment."
         }
         if item.agent == .gemini {
@@ -760,6 +766,8 @@ extension Tool {
                     summary = "Codex can read files outside the current project folder without asking you. We found no unencrypted cloud account keys in the two places we checked."
                 } else if item.agent == .pi {
                     summary = "Pi can read files outside the project without asking you. We found no unencrypted cloud account keys in the two places we checked."
+                } else if item.agent == .gemini {
+                    summary = "Gemini CLI can read both files without asking you. We found no unencrypted cloud account keys in either location."
                 } else {
                     summary = "Claude Code can read both files without asking you. We found no unencrypted cloud account keys in either location."
                 }

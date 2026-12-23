@@ -33,17 +33,21 @@ struct PiPolicy {
     private var tools: Set<String> = ["read", "bash", "edit", "write"]
     private var source = Source(.defaults, field: .tools)
     private var extensions = false
+    private var mcp = false
     private var project: String?
-    private var newer = false
+    private var version: String?
     private(set) var needsTrust = false
 
     struct Selection: Hashable {
         var replace = false
+        var extensionFlag = false
+        var noMCP = false
         var add = Set<String>()
         var remove = Set<String>()
 
         var key: String {
             (replace ? "only:" : "add:") + add.sorted().joined(separator: ",") + "-" + remove.sorted().joined(separator: ",")
+                + (extensionFlag ? "/extension" : "") + (noMCP ? "/no-mcp" : "")
         }
 
         func apply(_ tools: Set<String>) -> Set<String> {
@@ -87,6 +91,10 @@ struct PiPolicy {
             let value = pair.count == 2 ? String(pair[1]) : args.dropFirst(i + 1).first ?? ""
             switch pair[0] {
             case "--agent-dir": throw invalid
+            case "-e", "--extension": selection.extensionFlag = true
+            case "--no-mcp":
+                guard pair.count == 1 else { throw invalid }
+                selection.noMCP = true
             case "-nt", "--no-tools", "-nbt", "--no-builtin-tools":
                 guard pair.count == 1, !supplied else { throw invalid }
                 supplied = true
@@ -101,7 +109,23 @@ struct PiPolicy {
             }
         }
         selection.remove.formUnion(excluded)
-        return supplied || !excluded.isEmpty ? .pi(selection) : nil
+        return selection == Selection() ? nil : .pi(selection)
+    }
+
+    private static func hasExtensions(_ settings: Settings) throws -> Bool {
+        for key in ["extensions", "packages"] {
+            guard let entries = settings[key] else { continue }
+            guard let list = entries as? [Any] else { throw invalid }
+            for item in list {
+                if let name = item as? String {
+                    if name.hasPrefix("+builtin:") || name.hasPrefix("-builtin:") { continue }
+                } else if key != "packages" || (item as? Settings)?["source"] as? String == nil {
+                    throw invalid
+                }
+                return true
+            }
+        }
+        return false
     }
 
     static func load(_ files: LocalFiles) throws -> PiPolicy {
@@ -109,13 +133,14 @@ struct PiPolicy {
         guard files.environment["PI_CODING_AGENT_DIR"] == nil else { throw invalid }
         var policy = PiPolicy()
         policy.project = files.project
-        policy.newer = RuleReview.newer(files.packageVersion(.pi), than: RuleReview.pi)
+        policy.version = files.packageVersion(.pi)
         let user = try files.settings(.pi)
         var layer: Source.Path = .pi
         var names = user["defaultTools"]
         guard let fallback = (user["defaultProjectTrust"] ?? "ask") as? String,
               ["always", "never", "ask"].contains(fallback) else { throw invalid }
-        policy.extensions = try !files.directoryEntries(.piExtensions).isEmpty
+        policy.extensions = try hasExtensions(user) || !files.directoryEntries(.piExtensions).isEmpty
+        policy.mcp = try files.exists(files.home + "/.pi/agent", "mcp.json")
         if let folder = files.project {
             let trust = try files.settings(.piTrust)
             var trusted = fallback == "always"
@@ -126,11 +151,14 @@ struct PiPolicy {
                 break
             }
             let extensions = try !files.directoryEntries(.projectExtensions).isEmpty
+            let mcp = try files.exists(folder + "/.pi", "mcp.json")
             if trusted {
-                if let local = try files.settings(.projectPi)["defaultTools"] { layer = .projectPi; names = local }
-                if extensions { policy.extensions = true }
+                let local = try files.settings(.projectPi)
+                if let list = local["defaultTools"] { layer = .projectPi; names = list }
+                policy.extensions = try hasExtensions(local) || extensions || policy.extensions
+                policy.mcp = mcp || policy.mcp
             } else {
-                policy.needsTrust = try extensions || files.hasFile(.projectPi)
+                policy.needsTrust = try extensions || mcp || files.hasFile(.projectPi)
             }
         }
         if let names {
@@ -146,18 +174,20 @@ struct PiPolicy {
 
     func context(_ session: Session?) -> AgentContext {
         var result = AgentContext(agent: .pi, session: session, project: project)
-        result.newerVersion = newer
+        result.versionLimit = version == nil ? .missingVersion : RuleReview.newer(version, than: RuleReview.pi) ? .version : nil
         var active = tools, origin = source
+        var extraTools = extensions || mcp
         if case .pi(let selection) = session?.flag {
+            extraTools = extensions || selection.extensionFlag || (mcp && !selection.noMCP)
             active = selection.apply(active)
-            origin = Source(.session)
+            if selection.replace || !selection.add.isEmpty || !selection.remove.isEmpty { origin = Source(.session) }
         }
         let commands = active.contains("bash")
         let reads = commands || active.contains("read") || active.contains("grep")
         result.commands(commands, source: origin)
         result.add(.automaticRead, reads, origin)
         result.add(.coversCredentialFile, reads, origin)
-        if extensions {
+        if extraTools {
             for risk in Risk.allCases { result.reviews[risk] = .extensions }
         }
         return result
@@ -169,24 +199,27 @@ struct GeminiPolicy {
     private var mode = "default"
     private var origin = Source(.defaults, field: .geminiMode)
     private var sandbox: Bool?
+    private var environmentOverride: Bool?
     private var sandboxSource = Source(.defaults, field: .geminiSandbox)
     private var allowed: Source?
+    private var trustedServers: [String: Source] = [:]
     private var directories: Source?
     private var disableYolo = false
     private var secure = false
     private var folderTrust = true
     private var project: String?
-    private var newer = false
+    private var version: String?
     private(set) var needsTrust = false
 
     struct Options: Hashable {
         var mode: String?
         var sandbox: Bool?
+        var environmentOverride: Bool?
         var rules = false
         var directories = false
 
         var key: String {
-            [mode ?? "default", sandbox.map(String.init) ?? "inherit", rules ? "rules" : "", directories ? "extra" : ""]
+            [mode ?? "default", (environmentOverride ?? sandbox).map(String.init) ?? "inherit", rules ? "rules" : "", directories ? "extra" : ""]
                 .joined(separator: "/")
         }
     }
@@ -195,6 +228,13 @@ struct GeminiPolicy {
         if env.keys.contains(where: { $0 == "GEMINI_CLI_HOME" || ($0.hasPrefix("GEMINI_CLI_") && $0.hasSuffix("_PATH")) }) {
             throw invalid
         }
+    }
+
+    private static func environmentSandbox(_ env: [String: String]) throws -> Bool? {
+        guard let value = env["GEMINI_SANDBOX"]?.lowercased().trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty else { return nil }
+        if value == "0" || value == "1" { return value == "1" }
+        return try sandboxEnabled(value)
     }
 
     private static func sandboxEnabled(_ value: Any) throws -> Bool {
@@ -215,25 +255,51 @@ struct GeminiPolicy {
     static func match(_ args: ArraySlice<String>, _ env: [String: String]) throws -> Session.Flag? {
         try checkPaths(env)
         var options = Options()
+        func approval(_ mode: String) throws {
+            guard modes.contains(mode) || mode == "yolo", options.mode == nil || options.mode == mode else { throw invalid }
+            options.mode = mode
+        }
+        func sandbox(_ enabled: Bool) throws {
+            guard options.sandbox == nil || options.sandbox == enabled else { throw invalid }
+            options.sandbox = enabled
+        }
         for (i, arg) in args.enumerated() {
             let pair = arg.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
             let value = pair.count == 2 ? String(pair[1]) : args.dropFirst(i + 1).first ?? ""
+            if arg.hasPrefix("-"), !arg.hasPrefix("--") {
+                // A value-taking option ends a short group. Never parse prompt text as switches.
+                let flags = pair[0].dropFirst()
+                for index in flags.indices {
+                    let last = flags.index(after: index) == flags.endIndex
+                    let flag = flags[index]
+                    if "pimwero".contains(flag) { break }
+                    if last && pair.count == 2 && Bool(value) == nil { throw invalid }
+                    switch flag {
+                    case "y": if !last || value != "false" { try approval("yolo") }
+                    case "s": try sandbox(!last || value != "false")
+                    case "d", "l": break
+                    default: if flags.contains("y") || flags.contains("s") { throw invalid }
+                    }
+                }
+                continue
+            }
             switch pair[0] {
-            case "--approval-mode", "-y", "--yolo":
-                let mode = pair[0] == "--approval-mode" ? value : "yolo"
-                guard (pair[0] == "--approval-mode" || pair.count == 1),
-                      modes.contains(mode) || mode == "yolo", options.mode == nil || options.mode == mode else { throw invalid }
-                options.mode = mode
-            case "--sandbox", "-s", "--no-sandbox":
-                let enabled = try pair.count == 2 ? sandboxEnabled(value) : arg != "--no-sandbox"
-                guard options.sandbox == nil || options.sandbox == enabled else { throw invalid }
-                options.sandbox = enabled
+            case "--approval-mode", "--approvalMode": try approval(value)
+            case "--yolo":
+                guard pair.count == 1 || Bool(value) != nil else { throw invalid }
+                if value != "false" { try approval("yolo") }
+            case "--sandbox":
+                guard pair.count == 1 || Bool(value) != nil else { throw invalid }
+                try sandbox(value != "false")
+            case "--no-sandbox":
+                guard pair.count == 1 else { throw invalid }
+                try sandbox(false)
             case "--allowed-tools", "--policy", "--admin-policy": options.rules = true
             case "--include-directories": options.directories = true
             default: break
             }
         }
-        if options.sandbox == nil, let value = env["GEMINI_SANDBOX"] { options.sandbox = try sandboxEnabled(value) }
+        options.environmentOverride = try environmentSandbox(env)
         return options == Options() ? nil : .gemini(options)
     }
 
@@ -260,6 +326,15 @@ struct GeminiPolicy {
         if let value = try field("tools.allowed") {
             guard let list = value as? [String] else { throw invalid }
             allowed = list.isEmpty ? nil : Source(kind, path, field: .allowedTools)
+        }
+        if let value = data["mcpServers"] {
+            guard let servers = value as? Settings else { throw invalid }
+            for (name, entry) in servers {
+                guard let server = entry as? Settings else { throw invalid }
+                if let trust = server["trust"] {
+                    trustedServers[name] = try boolean(trust) ? Source(kind, path, field: .mcpTrust) : nil
+                }
+            }
         }
         if let value = try field("context.includeDirectories") {
             guard let list = value as? [String] else { throw invalid }
@@ -291,7 +366,7 @@ struct GeminiPolicy {
         try checkPaths(files.environment)
         var policy = GeminiPolicy()
         policy.project = files.project
-        policy.newer = RuleReview.newer(files.packageVersion(.gemini), than: RuleReview.gemini)
+        policy.version = files.packageVersion(.gemini)
         for path in [Source.Path.geminiDefaults, .gemini] {
             try policy.apply(files.settings(path), path)
         }
@@ -309,11 +384,9 @@ struct GeminiPolicy {
         }
         files.reading = .geminiSystem
         try policy.apply(system, .geminiSystem)
-        if let value = files.environment["GEMINI_SANDBOX"] {
-            policy.sandbox = try sandboxEnabled(value)
-            policy.sandboxSource = Source(.configuration, field: .geminiSandbox)
-        }
+        policy.environmentOverride = try environmentSandbox(files.environment)
         if trusted {
+            if policy.allowed == nil { policy.allowed = policy.trustedServers.values.first }
             if try !files.directoryEntries(.policies).isEmpty { policy.allowed = Source(.configuration, .policies) }
             if try !files.directoryEntries(.adminPolicies).isEmpty { policy.allowed = Source(.managed, .adminPolicies) }
         } else {
@@ -326,7 +399,7 @@ struct GeminiPolicy {
 
     func context(_ session: Session?, inside: Set<Source.Path>) throws -> AgentContext {
         var result = AgentContext(agent: .gemini, session: session, project: project)
-        result.newerVersion = newer
+        result.versionLimit = version == nil ? .missingVersion : RuleReview.newer(version, than: RuleReview.gemini) ? .version : nil
         var options = Options()
         if case .gemini(let flags) = session?.flag { options = flags }
         let effective = options.mode ?? mode
@@ -336,8 +409,12 @@ struct GeminiPolicy {
         let extra = options.directories ? Source(.session) : directories
         let source = options.mode == nil ? origin : Source(.session)
         // Only explicit, unsandboxed YOLO establishes unrestricted command access.
-        let bounded = (options.sandbox ?? sandbox) ?? yolo
-        let boundary = options.sandbox == nil ? sandboxSource : Source(.session)
+        let override = options.environmentOverride ?? environmentOverride
+        let bounded = override ?? options.sandbox ?? sandbox ?? false
+        let boundary: Source
+        if options.environmentOverride != nil { boundary = Source(.session) }
+        else if environmentOverride != nil { boundary = Source(.configuration, field: .geminiSandbox) }
+        else { boundary = options.sandbox == nil ? sandboxSource : Source(.session) }
         result.commands(yolo ? true : rules == nil ? false : nil, source: yolo ? source : rules ?? source,
                         sandbox: bounded ? boundary : nil)
         if rules != nil { result.reviews[.administrator] = .rules }

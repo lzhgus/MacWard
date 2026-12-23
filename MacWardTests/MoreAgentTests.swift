@@ -23,8 +23,23 @@ final class MoreAgentTests: XCTestCase {
         try Data(text.utf8).write(to: url)
     }
 
+    private func install(_ agent: Agent, hops: Int = 1) throws {
+        let package = try XCTUnwrap(agent.packages.first)
+        let version = agent == .pi ? RuleReview.pi : RuleReview.gemini
+        let dir = ".local/lib/node_modules/\(package)"
+        try write(dir + "/package.json", "{\"name\":\"\(package)\",\"version\":\"\(version)\"}")
+        try write(dir + "/index.js")
+        let bin = home.appendingPathComponent(".local/bin")
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        for i in 0..<hops {
+            let link = bin.appendingPathComponent(i == 0 ? agent.command : "\(agent.command)-\(i)")
+            let target = i == hops - 1 ? "../lib/node_modules/\(package)/index.js" : "\(agent.command)-\(i + 1)"
+            try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: target)
+        }
+    }
+
     private func context(_ agent: Agent, _ args: [String] = [], env: [String: String] = [:]) -> AgentContext {
-        .load(agent, files: files(env), session: Session.match(agent, args))
+        .load(agent, files: files(env), session: Session.match(agent, args, environment: env))
     }
 
     private func fact(_ ctx: AgentContext, _ cap: Capability) -> SourceStatus? {
@@ -120,6 +135,7 @@ final class MoreAgentTests: XCTestCase {
     }
 
     func testGeminiApprovalModesAndSandbox() throws {
+        try install(.gemini)
         for mode in ["default", "auto_edit", "plan"] {
             try write(".gemini/settings.json", "{\"general\":{\"defaultApprovalMode\":\"\(mode)\"}}")
             let ctx = context(.gemini)
@@ -131,7 +147,7 @@ final class MoreAgentTests: XCTestCase {
         for args in [["--yolo"], ["-y"], ["--approval-mode", "yolo"], ["--approval-mode=yolo"]] {
             let ctx = context(.gemini, args)
             XCTAssertEqual(fact(ctx, .automaticCommands), .observed(true))
-            for risk in Risk.allCases { XCTAssertNotEqual(finding(risk, ctx).state, .high) }
+            for risk in Risk.allCases { XCTAssertEqual(finding(risk, ctx).state, .high) }
             let open = context(.gemini, args + ["--no-sandbox"])
             for risk in Risk.allCases { XCTAssertEqual(finding(risk, open).state, .high) }
         }
@@ -164,6 +180,7 @@ final class MoreAgentTests: XCTestCase {
     }
 
     func testGeminiTrustAndLayerOrder() throws {
+        try install(.gemini)
         let base = "Library/Application Support/GeminiCli/"
         try write(base + "system-defaults.json", #"{"general":{"defaultApprovalMode":"auto_edit"}}"#)
         try write(".gemini/settings.json", #"{"general":{"defaultApprovalMode":"plan"}}"#)
@@ -186,7 +203,7 @@ final class MoreAgentTests: XCTestCase {
         try write(base + "settings.json", #"{"tools":{"sandbox":false}}"#)
         XCTAssertEqual(finding(.administrator, context(.gemini, ["-y"])).state, .high)
         XCTAssertNotEqual(finding(.administrator, context(.gemini, ["-y"], env: ["GEMINI_SANDBOX":"true"])).state, .high)
-        XCTAssertNotEqual(finding(.administrator, context(.gemini, ["-y", "-s"], env: ["GEMINI_SANDBOX":"false"])).state, .high)
+        XCTAssertEqual(finding(.administrator, context(.gemini, ["-y", "-s"], env: ["GEMINI_SANDBOX":"false"])).state, .high)
     }
 
     func testUnsupportedToolsAreInformationalAndDoNotImplyGemini() async throws {
@@ -206,9 +223,13 @@ final class MoreAgentTests: XCTestCase {
     }
 
     func testVersionsAndScriptEntryPoints() throws {
+        XCTAssertEqual(RuleReview.pi, "1.11.0")
+        XCTAssertEqual(RuleReview.gemini, "0.74.1")
+        XCTAssertEqual(Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: RuleReview.date),
+                       DateComponents(year: 2026, month: 12, day: 23))
         for (agent, package, reviewed, later) in [
-            (Agent.pi, "@earendil-works/pi-coding-agent", "1.10.0", "1.11.0"),
-            (.gemini, "@google/gemini-cli", "0.72.0", "0.73.0")
+            (Agent.pi, "@earendil-works/pi-coding-agent", "1.11.0", "1.12.0"),
+            (.gemini, "@google/gemini-cli", "0.74.1", "0.75.0")
         ] {
             let root = ".local/lib/node_modules/\(package)"
             try write(root + "/index.js")
@@ -266,6 +287,7 @@ final class MoreAgentTests: XCTestCase {
     }
 
     func testGeminiFolderTrustAndRules() async throws {
+        try install(.gemini)
         try write(".gemini/settings.json", #"{"security":{"folderTrust":{"enabled":false}}}"#)
         try write("project/.gemini/settings.json", #"{"context":{"includeDirectories":["x"]}}"#)
         let result = await AgentScan.review(files: files(), folders: [project])
@@ -296,6 +318,7 @@ final class MoreAgentTests: XCTestCase {
     }
 
     func testGeminiUntrustedFolderDoesNotAutoApprove() throws {
+        try install(.gemini)
         try write(".gemini/settings.json", #"{"tools":{"allowed":["all"]},"general":{"defaultApprovalMode":"auto_edit"}}"#)
         try write(".gemini/trustedFolders.json", "{\"\(home.path)\":\"TRUST_FOLDER\",\"\(project)\":\"DO_NOT_TRUST\"}")
         try write("project/.gemini/settings.json", #"{"tools":{"allowed":["all"]}}"#)
@@ -311,7 +334,151 @@ final class MoreAgentTests: XCTestCase {
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: home.appendingPathComponent(file).path)
         }
         let result = await AgentScan.review(files: files(), folders: [])
-        XCTAssertEqual(Set(result.rows.map(\.agent)), [.pi, .gemini])
+        XCTAssertTrue(result.rows.isEmpty)
+        try write(".pi/agent/settings.json")
+        try write(".gemini/settings.json")
+        XCTAssertTrue(files().installed(.pi))
+        XCTAssertTrue(files().installed(.gemini))
         XCTAssertEqual(result.uncheckedTools, ["OpenCode", "Copilot CLI", "Kimi Code", "Cline"])
+    }
+
+    func testGeminiAliasesAndSandboxPrecedence() throws {
+        for args in [["-yp", "example"], ["--approvalMode=yolo"], ["--approvalMode", "yolo"],
+                     ["--sandbox", "false", "-y"], ["-ys", "false"], ["-y", "--sandbox=false"]] {
+            XCTAssertEqual(finding(.administrator, context(.gemini, args)).state, .high, "\(args)")
+        }
+        for args in [["-ys"], ["-sy"], ["-y", "--sandbox", "true"], ["-y", "-s"]] {
+            let bounded = context(.gemini, args)
+            XCTAssertEqual(fact(bounded, .automaticCommands), .observed(true))
+            for risk in Risk.allCases { XCTAssertNotEqual(finding(risk, bounded).state, .high) }
+            XCTAssertEqual(finding(.administrator, context(.gemini, args, env: ["GEMINI_SANDBOX":"false"])).state, .high)
+        }
+        for args in [["-yz"], ["--approvalMode=unknown"], ["--sandbox=unknown", "-y"], ["-ys", "--no-sandbox"]] {
+            XCTAssertEqual(Session.match(.gemini, args)?.flag, .uncertain)
+        }
+        try write(".gemini/settings.json", #"{"tools":{"sandbox":true}}"#)
+        XCTAssertNotEqual(finding(.administrator, context(.gemini, ["--yolo"])).state, .high)
+        XCTAssertEqual(finding(.administrator, context(.gemini, ["-y", "-s"], env: ["GEMINI_SANDBOX":"0"])).state, .high)
+        XCTAssertNotEqual(finding(.administrator, context(.gemini, ["-y", "--no-sandbox"], env: ["GEMINI_SANDBOX":"true"])).state, .high)
+    }
+
+    func testPiExtensionsFromSettingsAndSession() throws {
+        for key in ["extensions", "packages"] {
+            let config = "{\"defaultTools\":[],\"\(key)\":[\"synthetic\"]}"
+            try write(".pi/agent/settings.json", config)
+            for risk in Risk.allCases { XCTAssertEqual(finding(risk, context(.pi), local: false).state, .attention) }
+            try write(".pi/agent/settings.json")
+            try write("project/.pi/settings.json", config)
+            for trusted in [false, true] {
+                try write(".pi/agent/trust.json", "{\"\(project)\":\(trusted)}")
+                let review = ProjectReview(project, base: files(), agents: [.pi], installers: [])
+                let ctx = try XCTUnwrap(review.contexts.first)
+                XCTAssertEqual(finding(.administrator, ctx).state, trusted ? .attention : .high)
+            }
+        }
+        try write(".pi/agent/settings.json", #"{"extensions":["-builtin:mcp","+builtin:tool-search"]}"#)
+        XCTAssertEqual(finding(.administrator, context(.pi)).state, .high)
+        try write(".pi/agent/settings.json", #"{"packages":[{"source":"npm:synthetic"}]}"#)
+        XCTAssertEqual(finding(.administrator, context(.pi)).state, .attention)
+        try write(".pi/agent/settings.json")
+        for args in [["-e", "synthetic"], ["--extension=synthetic"], ["--extension", "synthetic", "-t", "read"]] {
+            let session = context(.pi, args)
+            XCTAssertFalse(String(reflecting: session).contains("synthetic"))
+            for risk in Risk.allCases { XCTAssertEqual(finding(risk, session).state, .attention) }
+        }
+    }
+
+    func testPiMCPIsPresenceOnlyAndScoped() throws {
+        try install(.pi)
+        try write("project/.pi/mcp.json", "deliberately not JSON")
+        for trusted in [false, true] {
+            try write(".pi/agent/trust.json", "{\"\(project)\":\(trusted)}")
+            let review = ProjectReview(project, base: files(), agents: [.pi], installers: [])
+            let ctx = try XCTUnwrap(review.contexts.first)
+            for risk in Risk.allCases { XCTAssertEqual(finding(risk, ctx).state, trusted ? .attention : .high) }
+        }
+        try write(".pi/agent/mcp.json", "not JSON")
+        let local = files()
+        let ctx = AgentContext.load(.pi, files: local)
+        try write(".pi/agent/mcp.json", "different")
+        XCTAssertTrue(local.unchanged())
+        for risk in Risk.allCases {
+            XCTAssertEqual(finding(risk, ctx, local: false).state, .attention)
+            XCTAssertEqual(finding(risk, context(.pi, ["--no-mcp"])).state, .high)
+            XCTAssertEqual(finding(risk, context(.pi, ["--no-mcp", "-e", "extra"])).state, .attention)
+        }
+    }
+
+    func testMissingVersionAndLinkDepth() throws {
+        for agent in [Agent.pi, .gemini] {
+            let args = agent == .pi ? ["-nt"] : ["--approval-mode", "plan"]
+            for ctx in [context(agent), context(agent, args)] {
+                XCTAssertEqual(finding(.cloudCredential, ctx, local: false).state, .unknown)
+            }
+            try install(agent, hops: 8)
+            XCTAssertTrue(files().installed(agent))
+            XCTAssertEqual(finding(.cloudCredential, context(agent), local: false).state, .normal)
+            let bin = home.appendingPathComponent(".local/bin")
+            try FileManager.default.moveItem(at: bin.appendingPathComponent(agent.command), to: bin.appendingPathComponent(agent.command + "-0"))
+            try FileManager.default.createSymbolicLink(atPath: bin.appendingPathComponent(agent.command).path, withDestinationPath: agent.command + "-0")
+            XCTAssertNil(files().packageVersion(agent))
+        }
+    }
+
+    func testGeminiTrustedMCPAndAdditionalInstallLocations() throws {
+        try install(.gemini)
+        for flag in [false, true] {
+            try write(".gemini/settings.json", "{\"mcpServers\":{\"private-name\":{\"trust\":\(flag)}}}")
+            let ctx = context(.gemini)
+            XCTAssertEqual(finding(.administrator, ctx, local: false).state, flag ? .attention : .normal)
+            XCTAssertFalse(String(reflecting: ctx).contains("private-name"))
+        }
+        try write(".gemini/settings.json", #"{"mcpServers":{"name":{"trust":"true"}}}"#)
+        XCTAssertEqual(finding(.administrator, context(.gemini), local: false).state, .unknown)
+        try write(".kimi-code/bin/kimi")
+        try FileManager.default.createDirectory(at: home.appendingPathComponent("Applications/Cursor.app"), withIntermediateDirectories: true)
+        XCTAssertEqual(Set(files().uncheckedTools), ["Kimi Code", "Cursor"])
+    }
+
+    func testTrustAndProjectErrorsAreNotManaged() throws {
+        for (agent, trust, settings) in [(Agent.pi, ".pi/agent/trust.json", ".pi/settings.json"),
+                                         (.gemini, ".gemini/trustedFolders.json", ".gemini/settings.json")] {
+            func origin() -> Source.Kind? {
+                let local = LocalFiles(home: home.path, isolated: true, project: project)
+                return AgentContext.load(agent, files: local).evidence.first?.source.kind
+            }
+            try write(trust, "{")
+            XCTAssertEqual(origin(), .configuration)
+            try write(trust, "{\"\(project)\":\(agent == .pi ? "true" : "\"TRUST_FOLDER\"")}")
+            try write("project/" + settings, "{")
+            XCTAssertEqual(origin(), .configuration)
+        }
+    }
+
+    func testToolSpecificAdvice() throws {
+        try install(.gemini)
+        let ctx = AgentContext.load(.gemini, files: files(), inside: Set(AgentContext.targets))
+        let gemini = Tool.real(finding(.cloudCredential, ctx, local: false))
+        XCTAssertFalse(String(reflecting: gemini.summary).contains("Claude Code"))
+        let pi = Tool.real(finding(.cloudCredential, context(.pi)))
+        XCTAssertTrue(String(reflecting: pi.steps[0]).contains("read"))
+        XCTAssertTrue(String(reflecting: pi.steps[0]).contains("bash"))
+    }
+
+    func testPiMCPReviewIncludesAllFourRowsWithoutPackageManagers() async throws {
+        try write(".pi/agent/settings.json", #"{"defaultProjectTrust":"always","defaultTools":[]}"#)
+        try write("project/.pi/mcp.json", "not JSON")
+        let projectScan = await AgentScan.review(files: files(), folders: [project])
+        let changes = projectScan.rows.filter { $0.scope.folder == project && $0.state == .attention }
+        XCTAssertEqual(Set(changes.map(\.risk)), Set(Risk.allCases))
+        try write(".pi/agent/mcp.json", "not JSON")
+        let defaults = await AgentScan.scan(files: files())
+        XCTAssertEqual(Set(defaults.filter { $0.state == .attention }.map(\.risk)), Set(Risk.allCases))
+    }
+
+    func testGeminiEnvironmentOverridesAnAlreadyParsedSession() {
+        let session = Session.match(.gemini, ["-y", "-s"])
+        let ctx = AgentContext.load(.gemini, files: files(["GEMINI_SANDBOX":"false"]), session: session)
+        XCTAssertEqual(finding(.administrator, ctx).state, .high)
     }
 }

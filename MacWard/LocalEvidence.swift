@@ -232,17 +232,20 @@ final class LocalFiles {
         return Self.normalized(target.hasPrefix("/") ? target : bin + "/" + target)
     }
 
+    private func linkChain(_ entry: String) -> [String] {
+        var paths = [entry]
+        for _ in 0..<8 {
+            guard let target = linkTarget(paths.last!), allowed(target), !paths.contains(target) else { break }
+            paths.append(target)
+        }
+        return paths
+    }
+
     func executablePaths() -> [String: Agent] {
         var paths: [String: Agent] = [:]
         for agent in Agent.allCases {
             for entry in entries(agent) {
-                paths[entry] = agent
-                var path = entry
-                for _ in 0..<8 {
-                    guard let target = linkTarget(path), allowed(target), paths[target] == nil else { break }
-                    paths[target] = agent
-                    path = target
-                }
+                for path in linkChain(entry) { paths[path] = agent }
             }
         }
         return paths
@@ -278,16 +281,25 @@ final class LocalFiles {
         return nil
     }
 
-    func packageVersion(_ agent: Agent) -> String? {
+    private func packages(_ agent: Agent) -> [(path: String, name: String)] {
+        var matches: [(String, String)] = []
         for entry in entries(agent) {
-            guard let target = linkTarget(entry) else { continue }
+            guard let target = linkChain(entry).last, target != entry else { continue }
             for name in agent.packages {
-                guard let end = target.range(of: "/node_modules/" + name + "/")?.upperBound,
-                      let bytes = try? data(String(target[..<end]) + "package.json"),
-                      let info = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
-                      info["name"] as? String == name else { continue }
-                return info["version"] as? String
+                if let end = target.range(of: "/node_modules/" + name + "/")?.upperBound {
+                    matches.append((String(target[..<end]), name))
+                }
             }
+        }
+        return matches
+    }
+
+    func packageVersion(_ agent: Agent) -> String? {
+        for package in packages(agent) {
+            guard let bytes = try? data(package.path + "package.json"),
+                  let info = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+                  info["name"] as? String == package.name else { continue }
+            return info["version"] as? String
         }
         return nil
     }
@@ -307,7 +319,8 @@ final class LocalFiles {
         ("Grok Build", ["~/.grok/bin/grok", "~/.grok/config.toml"]),
         ("OpenCode", ["opencode", "~/.opencode/bin/opencode", "~/.config/opencode/opencode.json", "~/.config/opencode/opencode.jsonc"]),
         ("Copilot CLI", ["copilot", "~/.copilot/settings.json"]),
-        ("Kimi Code", ["kimi", "~/.kimi-code/config.toml"]),
+        ("Kimi Code", ["kimi", "~/.kimi-code/bin/kimi", "~/.kimi-code/config.toml"]),
+        ("Cursor", ["/Applications/Cursor.app"]),
         ("Zed", ["/Applications/Zed.app", "~/.config/zed/settings.json"]),
         ("Cline", ["cline", "~/.cline/data/globalState.json"])
     ]
@@ -326,7 +339,10 @@ final class LocalFiles {
         // Antigravity uses the same parent directory as Gemini CLI.
         let directory = (resolve(agent.settings) as NSString).deletingLastPathComponent
         if agent == .gemini && (mode(resolve(.gemini)) != nil || mode(resolve(.policies)) != nil) { return true }
-        if agent != .gemini, let type = mode(directory), [S_IFDIR, S_IFLNK].contains(type & S_IFMT) { return true }
+        if let type = mode(directory), [S_IFDIR, S_IFLNK].contains(type & S_IFMT) {
+            if agent != .gemini || entries(agent).contains(where: executable) { return true }
+        }
+        if agent == .pi || agent == .gemini { return !packages(agent).isEmpty }
         return entries(agent).contains(where: executable)
     }
 
@@ -701,6 +717,7 @@ struct Session: Hashable {
     static func running(files: LocalFiles, pids: [pid_t]? = nil) -> [Agent: [String: Group]] {
         let uid = getuid()
         let entries = files.executablePaths()
+        let confirmed = [Agent.pi, .gemini].filter(files.installed)
         var found: [Agent: [String: Group]] = [:]
         var matches: [pid_t: (session: Session, parent: pid_t, wrapper: Bool, inside: Set<Source.Path>)] = [:]
         let ids = pids ?? processIDs(uid)
@@ -721,7 +738,7 @@ struct Session: Hashable {
             let runtime = name == "node" || name == "bun"
             let native = runtime ? nil : nativeAgent(name, path: path, home: files.home, entries: entries)
             guard native != nil || runtime else { continue }
-            guard let (agent, session) = flags(pid, native) else { continue }
+            guard let (agent, session) = flags(pid, native, confirmed) else { continue }
             if found[agent] == nil { found[agent] = [:] }
             guard let session else { continue }
             if session.flag == .uncertain { files.sessionsChecked = false }
@@ -769,8 +786,8 @@ struct Session: Hashable {
         return Array(ids.prefix(max(0, Int(count) / 4)))
     }
 
-    private static func flags(_ pid: pid_t, _ native: Agent?) -> (Agent, Session?)? {
-        let unknown = native.map { ($0, Session(agent: $0, flag: .uncertain)) }
+    private static func flags(_ pid: pid_t, _ native: Agent?, _ confirmed: [Agent]) -> (Agent, Session?)? {
+        let unknown = native.flatMap { $0.packages.isEmpty || confirmed.contains($0) ? ($0, Session(agent: $0, flag: .uncertain)) : nil }
         var mib = [CTL_KERN, KERN_PROCARGS2, pid]
         var size = 0
         guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4, size <= LocalFiles.limit else { return unknown }
@@ -790,8 +807,12 @@ struct Session: Hashable {
             rest = rest[(end + 1)...]
         }
         let tool: Agent
-        if let agent { tool = agent }
-        else if let (script, index) = script(args) {
+        if let agent {
+            guard agent.packages.isEmpty || confirmed.contains(agent) else { return nil }
+            tool = agent
+        } else if let (script, index) = script(args) {
+            guard script.packages.isEmpty || confirmed.contains(script) ||
+                    script.packages.contains(where: { args[index].contains("/" + $0 + "/") }) else { return nil }
             tool = script
             args.removeFirst(index + 1)
         } else { return nil }
