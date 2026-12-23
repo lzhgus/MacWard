@@ -801,18 +801,18 @@
         }
       }
     },
-    "Can run commands automatically (confirmed)": {
+    "Can run commands automatically": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can run commands automatically (confirmed)"
+            "value": "Can run commands automatically"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可自动运行命令（成立）"
+            "value": "可自动运行命令"
           }
         }
       }
@@ -1345,18 +1345,18 @@
         }
       }
     },
-    "Can’t run arbitrary commands automatically (not present)": {
+    "Can’t run arbitrary commands automatically": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can’t run arbitrary commands automatically (not present)"
+            "value": "Can’t run arbitrary commands automatically"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不能自动运行任意命令（不成立）"
+            "value": "不能自动运行任意命令"
           }
         }
       }
@@ -2705,162 +2705,162 @@
         }
       }
     },
-    "Can try to run administrator commands (confirmed)": {
+    "Can try to run administrator commands": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can try to run administrator commands (confirmed)"
+            "value": "Can try to run administrator commands"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以尝试运行管理员命令（成立）"
+            "value": "可以尝试运行管理员命令"
           }
         }
       }
     },
-    "Administrator access blocked (not present)": {
+    "Administrator access blocked": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Administrator access blocked (not present)"
+            "value": "Administrator access blocked"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不允许使用管理员权限（不成立）"
+            "value": "不允许使用管理员权限"
           }
         }
       }
     },
-    "Broad access without a password (confirmed)": {
+    "Broad access without a password": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Broad access without a password (confirmed)"
+            "value": "Broad access without a password"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "多种管理员操作免输密码（成立）"
+            "value": "多种管理员操作免输密码"
           }
         }
       }
     },
-    "No broad password exemption found (not present)": {
+    "No broad password exemption found": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No broad password exemption found (not present)"
+            "value": "No broad password exemption found"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未发现大范围免输密码权限（不成立）"
+            "value": "未发现大范围免输密码权限"
           }
         }
       }
     },
-    "Can read without asking (confirmed)": {
+    "Can read without asking": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can read without asking (confirmed)"
+            "value": "Can read without asking"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可不经询问读取文件（成立）"
+            "value": "可不经询问读取文件"
           }
         }
       }
     },
-    "Can’t read automatically (not present)": {
+    "Can’t read automatically": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can’t read automatically (not present)"
+            "value": "Can’t read automatically"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不能自动读取文件（不成立）"
+            "value": "不能自动读取文件"
           }
         }
       }
     },
-    "File is within reach (confirmed)": {
+    "File is within reach": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "File is within reach (confirmed)"
+            "value": "File is within reach"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "允许访问此文件（成立）"
+            "value": "允许访问此文件"
           }
         }
       }
     },
-    "File is outside the allowed area (not present)": {
+    "File is outside the allowed area": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "File is outside the allowed area (not present)"
+            "value": "File is outside the allowed area"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此文件不在允许范围内（不成立）"
+            "value": "此文件不在允许范围内"
           }
         }
       }
     },
-    "Unencrypted key found (confirmed)": {
+    "Unencrypted key found": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unencrypted key found (confirmed)"
+            "value": "Unencrypted key found"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "找到未加密的密钥（成立）"
+            "value": "找到未加密的密钥"
           }
         }
       }
     },
-    "No unencrypted key found (not present)": {
+    "No unencrypted key found": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No unencrypted key found (not present)"
+            "value": "No unencrypted key found"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没找到未加密的密钥（不成立）"
+            "value": "没找到未加密的密钥"
           }
         }
       }
@@ -3773,38 +3773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有等待期"
-          }
-        }
-      }
-    },
-    "Yes (confirmed)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes (confirmed)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "是（成立）"
-          }
-        }
-      }
-    },
-    "No (not present)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No (not present)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "否（不成立）"
           }
         }
       }

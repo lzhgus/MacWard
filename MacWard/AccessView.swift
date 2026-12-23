@@ -127,7 +127,13 @@ struct AccessView: View {
                     else { projectIssues(model.tools[selected]) }
                 }
                 .accessibilityElement(children: .contain)
+                // Keeps the details in view next to a long list, like CSS position: sticky.
+                .visualEffect { content, proxy in
+                    let room = (proxy.bounds(of: .named("tools"))?.height ?? 0) - proxy.size.height
+                    return content.offset(y: min(max(0, 12 - proxy.frame(in: .scrollView).minY), max(0, room)))
+                }
             }
+            .coordinateSpace(.named("tools"))
         }
     }
 
@@ -297,7 +303,7 @@ struct AccessView: View {
                                     Text(verbatim: target == Source.Path.aws.rawValue ? "AWS" :
                                         target == Source.Path.gcloud.rawValue ? "Google Cloud" : target)
                                 }
-                                Text(gap(capability, sources)).fixedSize(horizontal: false, vertical: true)
+                                Text(gap(capability, sources, finding)).fixedSize(horizontal: false, vertical: true)
                             }.note()
                         }
                     } else if tool.missing.contains(.automaticRead) {
@@ -355,7 +361,7 @@ struct AccessView: View {
                                     if fact.status == .limitedRule {
                                         Text("Only some actions are password-free (restricted rule)")
                                     } else if fact.status == .skipped && !finding.missing.contains(fact.capability) {
-                                        Text(gap(fact.capability, [fact])).fixedSize(horizontal: false, vertical: true)
+                                        Text(gap(fact.capability, [fact], finding)).fixedSize(horizontal: false, vertical: true)
                                     } else {
                                         Text(status(fact))
                                     }
@@ -374,7 +380,7 @@ struct AccessView: View {
         .frame(maxWidth: .infinity, alignment: .leading).padding(18).card()
     }
 
-    private func gap(_ cap: Capability, _ evidence: [Evidence]) -> LocalizedStringKey {
+    private func gap(_ cap: Capability, _ evidence: [Evidence], _ finding: Finding) -> LocalizedStringKey {
         let values = evidence.map(\.status)
         if values.contains(.exceptions) { return "Some packages may be exempt. We couldn’t verify which ones." }
         if evidence.contains(where: { $0.status == .classifier && $0.source.kind == .defaults && $0.source.field == .reviewer }) {
@@ -383,7 +389,10 @@ struct AccessView: View {
         if values.contains(.classifier) { return "Requests that need review go to AI first, so you may not be asked." }
         if values.contains(.limitedRule) { return "Only some actions can run without a password. Check which ones and what they can change." }
         if values.contains(.changed) { return "A source changed during the check. Check again." }
-        if values.contains(.skipped) { return "The tool can’t run arbitrary commands on its own, so we didn’t check password exemptions." }
+        let commands = finding.evidence.filter { $0.capability == .automaticCommands }
+        if values.contains(.skipped) && !commands.isEmpty && commands.allSatisfy({ $0.status == .observed(false) }) {
+            return "The tool can’t run arbitrary commands on its own, so we didn’t check password exemptions."
+        }
         if values.contains(.observed(true)) && values.contains(.observed(false)) {
             return "Sources disagree. Review the conflicting settings."
         }
@@ -442,13 +451,13 @@ struct AccessView: View {
         switch fact.status {
         case .observed(let yes):
             switch fact.capability {
-            case .automaticCommands: yes ? "Can run commands automatically (confirmed)" : "Can’t run arbitrary commands automatically (not present)"
-            case .permitsAdminTool: yes ? "Can try to run administrator commands (confirmed)" : "Administrator access blocked (not present)"
-            case .passwordlessHighImpactRule: yes ? "Broad access without a password (confirmed)" : "No broad password exemption found (not present)"
-            case .automaticRead: yes ? "Can read without asking (confirmed)" : "Can’t read automatically (not present)"
-            case .coversCredentialFile: yes ? "File is within reach (confirmed)" : "File is outside the allowed area (not present)"
-            case .plaintextCloudSecret: yes ? "Unencrypted key found (confirmed)" : "No unencrypted key found (not present)"
-            default: yes ? "Yes (confirmed)" : "No (not present)"
+            case .automaticCommands: yes ? "Can run commands automatically" : "Can’t run arbitrary commands automatically"
+            case .permitsAdminTool: yes ? "Can try to run administrator commands" : "Administrator access blocked"
+            case .passwordlessHighImpactRule: yes ? "Broad access without a password" : "No broad password exemption found"
+            case .automaticRead: yes ? "Can read without asking" : "Can’t read automatically"
+            case .coversCredentialFile: yes ? "File is within reach" : "File is outside the allowed area"
+            case .plaintextCloudSecret: yes ? "Unencrypted key found" : "No unencrypted key found"
+            default: yes ? "Yes" : "No"
             }
         case .exceptions: "Exemptions need review"
         case .classifier: "AI reviews each request (classifier)"
