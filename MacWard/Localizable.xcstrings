@@ -4161,22 +4161,6 @@
         }
       }
     },
-    "Checks don’t change your settings. MacWard only makes changes when you confirm.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checks don’t change your settings. MacWard only makes changes when you confirm."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检查时不会更改设置。只有你确认后，MacWard 才会帮你处理。"
-          }
-        }
-      }
-    },
     "New versions can be installed as soon as they’re released": {
       "localizations": {
         "en": {
@@ -8013,6 +7997,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本表已超过两天，请点“重新检查”。"
+          }
+        }
+      }
+    },
+    "No system permissions needed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No system permissions needed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用授予系统权限"
+          }
+        }
+      }
+    },
+    "macOS may ask only if you choose a project folder or turn on notifications.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS may ask only if you choose a project folder or turn on notifications."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你选择项目文件夹或开启通知时，macOS 才可能询问。"
+          }
+        }
+      }
+    },
+    "Checked on this Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked on this Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查在这台 Mac 上完成"
+          }
+        }
+      }
+    },
+    "No account needed. Your results aren’t uploaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account needed. Your results aren’t uploaded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不需要账号，也不会上传检查结果。"
+          }
+        }
+      }
+    },
+    "Nothing changes without you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing changes without you"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看，不会擅自改动"
+          }
+        }
+      }
+    },
+    "You’ll see each change and confirm it first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll see each change and confirm it first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要改设置时，会先给你看改什么，等你确认。"
+          }
+        }
+      }
+    },
+    "You can also open MacWard from the menu bar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can also open MacWard from the menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后也可以从菜单栏的 MacWard 图标打开。"
           }
         }
       }

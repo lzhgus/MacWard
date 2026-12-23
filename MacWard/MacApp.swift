@@ -329,23 +329,52 @@ private struct MainView: View {
         }
     }
 
+    private func checkupFact(_ icon: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.system(size: 20)).foregroundStyle(Color.gold)
+                .frame(width: 28).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).fontWeight(.semibold)
+                Text(detail).note()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder private var content: some View {
         if model.checkedAt == nil && model.page != .updates {
-            VStack(spacing: 18) {
-                Image(systemName: "circle").font(.system(size: 78, weight: .ultraLight)).foregroundStyle(Color.unknown)
-                model.headline.font(.system(size: 26, weight: .semibold))
-                if model.isSample {
-                    Text("Preview AI access and system settings with sample data. No files or settings are read.").note()
-                } else {
-                    Text("Checks don’t change your settings. MacWard only makes changes when you confirm.").note()
+            VStack(spacing: 20) {
+                VStack(spacing: 10) {
+                    Image(systemName: "circle").font(.system(size: 54, weight: .ultraLight))
+                        .foregroundStyle(Color.unknown).accessibilityHidden(true)
+                    model.headline.font(.system(size: 26, weight: .semibold))
+                    if model.isSample {
+                        Text("Preview AI access and system settings with sample data. No files or settings are read.")
+                            .note().multilineTextAlignment(.center)
+                    }
                 }
-                if !model.isChecking {
+                VStack(spacing: 0) {
+                    checkupFact("hand.raised", "No system permissions needed",
+                                "macOS may ask only if you choose a project folder or turn on notifications.")
+                    Divider()
+                    checkupFact("desktopcomputer", "Checked on this Mac",
+                                "No account needed. Your results aren’t uploaded.")
+                    Divider()
+                    checkupFact("slider.horizontal.3", "Nothing changes without you",
+                                "You’ll see each change and confirm it first.")
+                }.card()
+                VStack(spacing: 10) {
                     Button { model.scan() } label: {
                         Label("Run checkup", systemImage: "magnifyingglass").actionStyle(primary: true)
-                    }.keyboardShortcut(.defaultAction)
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(model.isChecking)
+                    Text("You can also open MacWard from the menu bar.").note(12)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 450)
+            .frame(maxWidth: 560).frame(maxWidth: .infinity, minHeight: 460)
         } else {
             switch model.page {
             case .overview: Overview(model: model)
