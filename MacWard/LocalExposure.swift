@@ -280,3 +280,299 @@ extension LocalFiles {
         return source
     }
 }
+
+extension LocalFiles {
+    // Inspect public keys only. A private key name is evidence of use, not of its strength.
+    func sshChecks() -> [SystemItem] {
+        let path = resolve(.ssh)
+        let unknown = SystemCheck.Group.developer.checks.map { SystemItem($0, .unavailable, .unknown) }
+        do {
+            guard let fd = try descriptor(path, directory: true) else { return [] }
+            guard let dir = fdopendir(fd) else { close(fd); throw Failure.blocked }
+            defer { closedir(dir) }
+            var info = stat()
+            guard fstat(fd, &info) == 0 else { throw Failure.blocked }
+            remember(path, info)
+            var used = false, hasPrivate = false, entries = 0, weak = 0, strong = 0
+            var incomplete = false
+            while true {
+                errno = 0
+                guard let entry = readdir(dir) else {
+                    if errno != 0 { throw Failure.blocked }
+                    break
+                }
+                let name = withUnsafeBytes(of: entry.pointee.d_name) { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) }
+                guard let name else { throw Failure.invalid }
+                if name == "." || name == ".." { continue }
+                entries += 1
+                guard entries <= 128, !Task.isCancelled else { throw Failure.blocked }
+                if name.hasSuffix("-cert.pub") { continue }
+                if ["config", "known_hosts", "authorized_keys"].contains(name) { used = true }
+                if name.hasPrefix("id_"), !name.hasSuffix(".pub"),
+                   fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & S_IFMT == S_IFREG {
+                    hasPrivate = true
+                }
+                guard name.hasSuffix(".pub") else { continue }
+                used = true
+                guard let bytes = try? data(path + "/" + name), let weakKey = Self.weakPublicKey(bytes) else {
+                    incomplete = true
+                    continue
+                }
+                if weakKey { weak += 1 } else { strong += 1 }
+            }
+            guard used || hasPrivate else { return [] }
+            var items: [SystemItem] = []
+            if weak > 0 { items.append(.init(.strength, .weak, .attention)) }
+            else if incomplete || (hasPrivate && strong == 0) { items.append(.init(.strength, .unavailable, .unknown)) }
+            else if strong > 0 { items.append(.init(.strength, .strong, .normal)) }
+            var settings = SSHSettings(self)
+            items += settings.checks()
+            return unchanged() ? items : items.map { .init($0.check, .unavailable, .unknown) }
+        } catch { return unknown }
+    }
+
+    // OpenSSH public fields have unsigned, big-endian 32-bit lengths.
+    private static func weakPublicKey(_ bytes: Data) -> Bool? {
+        guard let line = String(data: bytes, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !line.contains(where: \.isNewline) else { return nil }
+        let parts = line.split(maxSplits: 2, whereSeparator: \.isWhitespace)
+        guard parts.count >= 2, var blob = Data(base64Encoded: String(parts[1])) else { return nil }
+        func field() -> Data? {
+            guard blob.count >= 4 else { return nil }
+            let length = blob.prefix(4).reduce(0) { $0 * 256 + Int($1) }
+            blob = blob.dropFirst(4)
+            guard length > 0, length <= blob.count else { return nil }
+            defer { blob = blob.dropFirst(length) }
+            return blob.prefix(length)
+        }
+        guard field() == Data(parts[0].utf8) else { return nil }
+        switch parts[0] {
+        case "ssh-dss":
+            for _ in 0..<4 where field() == nil { return nil }
+            return blob.isEmpty ? true : nil
+        case "ssh-rsa":
+            guard field() != nil, let modulus = field(), blob.isEmpty else { return nil }
+            let magnitude = modulus.drop(while: { $0 == 0 })
+            guard let first = magnitude.first else { return nil }
+            return magnitude.count * 8 - first.leadingZeroBitCount < 2048
+        case "ssh-ed25519", "sk-ssh-ed25519@openssh.com":
+            guard field()?.count == 32 else { return nil }
+            if parts[0].hasPrefix("sk-") && field() == nil { return nil }
+            return blob.isEmpty ? false : nil
+        case "sk-ecdsa-sha2-nistp256@openssh.com":
+            guard field() == Data("nistp256".utf8), let point = field(), point.count == 65,
+                  point.first == 4, field() != nil, blob.isEmpty else { return nil }
+            return false
+        case "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521":
+            guard field() == Data(parts[0].dropFirst("ecdsa-sha2-".count).utf8),
+                  let bits = Int(parts[0].suffix(3)), let point = field(), point.first == 4,
+                  point.count == 1 + 2 * ((bits + 7) / 8), blob.isEmpty else { return nil }
+            return false
+        default: return nil
+        }
+    }
+}
+
+// Parse only the two client options. Match commands and substitutions never run.
+private struct SSHSettings {
+    let files: LocalFiles
+    private var forwarding = Option(.forwarding)
+    private var hostCheck = Option(.hostCheck)
+    private var remaining = 64
+    private var entries = 4096
+
+    init(_ files: LocalFiles) { self.files = files }
+
+    private var system: String { files.isolated ? files.home + "/etc/ssh" : "/private/etc/ssh" }
+
+    mutating func checks() -> [SystemItem] {
+        let user = files.resolve(.ssh)
+        do {
+            try read(user + "/config", base: user)
+            try read(system + "/ssh_config", base: system)
+            return [forwarding.item, hostCheck.item]
+        } catch {
+            return [.init(.forwarding, .unavailable, .unknown), .init(.hostCheck, .unavailable, .unknown)]
+        }
+    }
+
+    private enum Scope { case global, specific, conditional, ignored }
+
+    private struct Option {
+        let check: SystemCheck
+        var global: SystemItem.Value?
+        var conditional = false
+        var specific = false
+        var invalid = false
+
+        init(_ check: SystemCheck) { self.check = check }
+
+        mutating func record(_ words: [String], in scope: Scope) {
+            // An earlier global assignment wins for every remaining host.
+            guard global == nil, scope != .ignored else { return }
+            guard words.count == 1 else { invalid = true; return }
+            let value: SystemItem.Value
+            switch (check, words[0].lowercased()) {
+            case (.forwarding, "no"): value = .off
+            case (.forwarding, _): value = .on
+            case (.hostCheck, "no"), (.hostCheck, "off"): value = .off
+            case (.hostCheck, "ask"), (.hostCheck, "yes"): value = .on
+            case (.hostCheck, "accept-new"): value = .acceptNew
+            default: invalid = true; return
+            }
+            if scope == .global { global = value }
+            else if value == risky {
+                if scope == .conditional { conditional = true }
+                else { specific = true }
+            }
+        }
+
+        var risky: SystemItem.Value { check == .forwarding ? .on : .off }
+
+        var item: SystemItem {
+            if invalid { return SystemItem(check, .unavailable, .unknown) }
+            if global == risky { return SystemItem(check, risky, .attention) }
+            if conditional { return SystemItem(check, .unavailable, .unknown) }
+            if specific { return SystemItem(check, .scoped, .normal) }
+            let fallback: SystemItem.Value = check == .forwarding ? .defaultOff : .defaultAsk
+            return SystemItem(check, global ?? fallback, .normal)
+        }
+    }
+
+    // macOS includes a symlink to its crypto policy. Only the final component may be a link.
+    private func systemLink(_ path: String) throws -> Data {
+        let owner: uid_t = files.isolated ? getuid() : 0
+        let url = URL(fileURLWithPath: path, isDirectory: false)
+        let directory = url.deletingLastPathComponent().path
+        guard path.hasPrefix(system + "/"), let dir = try files.descriptor(directory, directory: true)
+        else { throw LocalFiles.Failure.blocked }
+        defer { close(dir) }
+        var link = stat(), after = stat()
+        guard fstatat(dir, url.lastPathComponent, &link, AT_SYMLINK_NOFOLLOW) == 0,
+              link.st_mode & S_IFMT == S_IFLNK, link.st_uid == owner,
+              let raw = files.linkTarget(path, raw: true),
+              fstatat(dir, url.lastPathComponent, &after, AT_SYMLINK_NOFOLLOW) == 0,
+              link.st_ino == after.st_ino, link.st_dev == after.st_dev, after.st_uid == owner
+        else { throw LocalFiles.Failure.blocked }
+        let target = absolute(raw, base: directory)
+        guard target.hasPrefix(system + "/"), let fd = try files.descriptor(target, directory: false)
+        else { throw LocalFiles.Failure.blocked }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_uid == owner, info.st_mode & 0o022 == 0,
+              info.st_size >= 0, info.st_size <= LocalFiles.limit else { throw LocalFiles.Failure.blocked }
+        files.remember(target, info)
+        let bytes = try FileHandle(fileDescriptor: fd, closeOnDealloc: false).read(upToCount: Int(info.st_size)) ?? Data()
+        guard bytes.count == info.st_size else { throw LocalFiles.Failure.changed }
+        return bytes
+    }
+
+    private mutating func read(_ path: String, base: String, within parent: Scope = .global, depth: Int = 0) throws {
+        guard depth <= 8, remaining > 0 else { throw LocalFiles.Failure.blocked }
+        let data: Data
+        do {
+            guard let bytes = try files.data(path) else { return }
+            data = bytes
+        } catch LocalFiles.Failure.symlink where base == system {
+            data = try systemLink(path)
+        }
+        remaining -= 1
+        guard let text = String(data: data, encoding: .utf8), !text.contains("\0")
+        else { throw LocalFiles.Failure.invalid }
+        var scope = parent
+        for line in text.split(whereSeparator: \.isNewline) {
+            let trimmed = line.drop(while: \.isWhitespace)
+            let key = trimmed.prefix { !$0.isWhitespace && $0 != "=" }
+            let directive = key.lowercased()
+            guard ["host", "match", "include", "forwardagent", "stricthostkeychecking"].contains(directive) else { continue }
+            var tail = trimmed.dropFirst(key.count).drop(while: \.isWhitespace)
+            if tail.first == "=" { tail = tail.dropFirst().drop(while: \.isWhitespace) }
+            guard tail.first != "=" else { throw LocalFiles.Failure.invalid }
+            let words = try Self.arguments(tail)
+            switch directive {
+            case "host":
+                let hosts = words.filter { !$0.hasPrefix("!") }
+                if hosts.isEmpty { scope = .ignored }
+                else if hosts.contains("*") || parent != .global { scope = parent }
+                else { scope = .specific }
+            case "match":
+                scope = words.map { $0.lowercased() } == ["all"] ? parent : .conditional
+            case "include" where scope != .ignored:
+                for word in words {
+                    for file in try expand(word, base: base) {
+                        try read(file, base: base, within: scope, depth: depth + 1)
+                    }
+                }
+            case "forwardagent": forwarding.record(words, in: scope)
+            case "stricthostkeychecking": hostCheck.record(words, in: scope)
+            default: break
+            }
+        }
+    }
+
+    private static func arguments(_ text: Substring) throws -> [String] {
+        var words: [String] = [], word = ""
+        var quote: Character?
+        for c in text {
+            if c == "\\" { throw LocalFiles.Failure.invalid }
+            if let delimiter = quote {
+                if c == delimiter { quote = nil } else { word.append(c) }
+            } else if c == "\"" || c == "'" {
+                quote = c
+            } else if c == "#" {
+                break
+            } else if c.isWhitespace {
+                if !word.isEmpty { words.append(word); word = "" }
+            } else {
+                word.append(c)
+            }
+        }
+        if !word.isEmpty { words.append(word) }
+        guard quote == nil, !words.isEmpty else { throw LocalFiles.Failure.invalid }
+        return words
+    }
+
+    private func absolute(_ path: String, base: String) -> String {
+        if path.hasPrefix("/etc/ssh/") { return system + path.dropFirst("/etc/ssh".count) }
+        return path.hasPrefix("/") ? path : base + "/" + path
+    }
+
+    // Walk wildcard components through the same no-follow descriptors as literal paths.
+    private mutating func expand(_ word: String, base: String) throws -> [String] {
+        guard !word.contains("$"), !word.contains("%"), !word.hasPrefix("~") || word.hasPrefix("~/")
+        else { throw LocalFiles.Failure.invalid }
+        let path = word.hasPrefix("~/") ? files.home + word.dropFirst() : absolute(word, base: base)
+        entries -= 1
+        guard entries >= 0, path.utf8.count < PATH_MAX, files.allowed(path) else { throw LocalFiles.Failure.blocked }
+        var paths = [""]
+        for part in path.split(separator: "/") {
+            if !part.contains(where: { "*?[".contains($0) }) {
+                paths = paths.map { $0 + "/" + part }
+                continue
+            }
+            var matches: [String] = []
+            for directory in paths {
+                guard let fd = try files.descriptor(directory, directory: true) else { continue }
+                guard let dir = fdopendir(fd) else { close(fd); throw LocalFiles.Failure.blocked }
+                defer { closedir(dir) }
+                while true {
+                    errno = 0
+                    guard let entry = readdir(dir) else {
+                        if errno != 0 { throw LocalFiles.Failure.blocked }
+                        break
+                    }
+                    entries -= 1
+                    guard entries >= 0, !Task.isCancelled else { throw LocalFiles.Failure.blocked }
+                    let name = withUnsafeBytes(of: entry.pointee.d_name) { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) }
+                    guard let name else { throw LocalFiles.Failure.invalid }
+                    if name != ".", name != "..", fnmatch(String(part), name, FNM_PERIOD) == 0 {
+                        matches.append(directory + "/" + name)
+                        guard matches.count <= 64 else { throw LocalFiles.Failure.blocked }
+                    }
+                }
+            }
+            paths = matches.sorted()
+        }
+        return paths
+    }
+}

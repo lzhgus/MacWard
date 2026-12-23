@@ -1,12 +1,32 @@
 import SwiftUI
 
+extension SystemCheck.Group {
+    var title: LocalizedStringKey {
+        switch self {
+        case .login: "Login & Lock Screen"
+        case .sharing: "Firewall & Sharing"
+        case .updates: "macOS Updates"
+        case .protection: "System Protection"
+        case .developer: "Developer"
+        }
+    }
+}
+
 extension SystemItem {
     var name: LocalizedStringKey {
         switch check {
         case .firewall: "Firewall"
         case .screen: "Screen Sharing"
         case .disk: "FileVault"
-        case .updates: "Automatic Updates"
+        case .stealth: "Firewall Stealth Mode"
+        case .printing: "Printer Sharing"
+        case .download: "Download Updates Automatically"
+        case .install: "Install macOS Updates Automatically"
+        case .security: "Security Responses & System Files"
+        case .store: "App Store Automatic Updates"
+        case .strength: "SSH Key Strength"
+        case .forwarding: "SSH Agent Forwarding"
+        case .hostCheck: "SSH Host Verification"
         case .login: "Automatic Login"
         case .wake: "Require Password After Sleep"
         case .remote: "Remote Login"
@@ -26,6 +46,13 @@ extension SystemItem {
         case .changing: "Conversion in progress"
         case .custom: "Custom configuration"
         case .incomplete: "Not fully enabled"
+        case .remoteAccess: "Remote access on"
+        case .scoped: "Selected servers only"
+        case .defaultOff: "Off by default"
+        case .defaultAsk: "Ask by default"
+        case .acceptNew: "Accept new hosts"
+        case .weak: "Weak key found"
+        case .strong: "No weak keys found"
         case .immediate: "Immediately"
         case .seconds(1): "1 second"
         case .seconds(let delay): "\(delay) seconds"
@@ -39,7 +66,13 @@ extension SystemItem {
         case .firewall: "System Settings › Network › Firewall"
         case .screen: "General › Sharing › Screen Sharing"
         case .disk: "Privacy & Security › FileVault"
-        case .updates: "General › Software Update"
+        case .stealth: "Network › Firewall › Options"
+        case .printing: "General › Sharing › Printer Sharing"
+        case .download, .install, .security: "General › Software Update"
+        case .store: "App Store › Settings › Automatic Updates"
+        case .strength: "~/.ssh/*.pub"
+        case .forwarding: "SSH client settings › ForwardAgent"
+        case .hostCheck: "SSH client settings › StrictHostKeyChecking"
         case .login: "Users & Groups"
         case .wake: "Lock Screen"
         case .remote: "General › Sharing › Remote Login"
@@ -65,7 +98,13 @@ extension SystemItem {
                 return "SIP uses a custom configuration. Review the protection status in System Information."
             case (.screen, _), (.files, _), (.remote, _):
                 return "The service status couldn’t be read. Check its switch in General → Sharing."
-            case (.updates, _), (.login, _), (.drop, _):
+            case (.strength, _):
+                return "We couldn’t verify the strength of the public keys in your SSH folder."
+            case (.forwarding, _), (.hostCheck, _):
+                return "We couldn’t verify this SSH setting. A file may be unreadable or a rule may depend on how you connect."
+            case (.printing, _), (.stealth, _), (.download, _), (.install, _), (.security, _), (.store, _):
+                return "We couldn’t verify this setting. It may be managed by your organization."
+            case (.login, _), (.drop, _):
                 return "A required preference was missing or unreadable. Verify it at the location below."
             default:
                 return "The system didn’t return a recognized status. Verify it at the location below."
@@ -77,9 +116,33 @@ extension SystemItem {
             return state == .normal ? "Screen Sharing is off."
                 : "Turn off Screen Sharing when no one needs to view this Mac."
         case .disk: return "Disk encryption helps protect data if your Mac is lost."
-        case .updates:
-            return state == .normal ? "Automatic downloads and installation of system and security updates are enabled."
-                : "Enable automatic downloads and installation of system and security updates."
+        case .stealth:
+            return "Stealth mode helps keep this Mac from responding to unexpected network probes."
+        case .printing:
+            if value == .remoteAccess { return "The printing service allows remote access. Check who needs access even if printer sharing is off." }
+            return state == .normal ? "Printer sharing is off." : "Other people may be able to use printers shared by this Mac."
+        case .download:
+            return "Downloading updates in advance makes them ready to install sooner."
+        case .install:
+            return "Automatic installation helps keep macOS up to date."
+        case .security:
+            return "This checks security responses and system files. It doesn’t verify newer Background Security Improvements."
+        case .store:
+            return "This setting covers only apps from the App Store."
+        case .strength:
+            return state == .normal ? "We checked public keys only. They may not have matching private keys on this Mac."
+                : "We found a DSA key or an RSA key under 2048 bits. Consider replacing it if you still use it."
+        case .forwarding:
+            if value == .defaultOff { return "SSH turns off agent forwarding by default." }
+            if value == .scoped { return "Agent forwarding is enabled for selected servers. Only use it with servers you trust." }
+            return state == .normal ? "Your SSH settings turn off agent forwarding."
+                : "A server you connect to may use your keys to sign in elsewhere. Consider limiting forwarding to servers you trust."
+        case .hostCheck:
+            if value == .defaultAsk { return "By default, SSH asks before trusting a new server and refuses connections if its key changes." }
+            if value == .scoped { return "SSH relaxes identity checks for selected servers. Only make exceptions for servers you trust." }
+            if value == .acceptNew { return "SSH accepts new servers automatically but rejects changed host keys." }
+            return state == .normal ? "SSH checks the server’s identity."
+                : "SSH may connect even if a server’s identity has changed. Consider asking before connecting."
         case .login:
             return state == .normal ? "Automatic login is off."
                 : "Turn off automatic login to require authentication at startup."
@@ -103,14 +166,14 @@ extension SystemItem {
 
     private var panel: String? {
         switch check {
-        case .firewall: "com.apple.Network-Settings.extension"
-        case .screen, .remote, .files: "com.apple.Sharing-Settings.extension"
+        case .firewall, .stealth: "com.apple.Network-Settings.extension"
+        case .screen, .remote, .files, .printing: "com.apple.Sharing-Settings.extension"
         case .disk, .gate: "com.apple.settings.PrivacySecurity.extension"
-        case .updates: "com.apple.Software-Update-Settings.extension"
+        case .download, .install, .security: "com.apple.Software-Update-Settings.extension"
         case .login: "com.apple.Users-Groups-Settings.extension"
         case .wake: "com.apple.Lock-Screen-Settings.extension"
         case .drop, .airplay: "com.apple.AirDrop-Handoff-Settings.extension"
-        case .sip: nil
+        case .sip, .store, .strength, .forwarding, .hostCheck: nil
         }
     }
 
@@ -118,7 +181,8 @@ extension SystemItem {
     func openSettings() {
         let workspace = NSWorkspace.shared
         guard let panel else {
-            workspace.open(URL(fileURLWithPath: "/System/Applications/Utilities/System Information.app"))
+            if check == .sip { workspace.open(URL(fileURLWithPath: "/System/Applications/Utilities/System Information.app")) }
+            if check == .store { workspace.open(URL(fileURLWithPath: "/System/Applications/App Store.app")) }
             return
         }
         guard let url = URL(string: "x-apple.systempreferences:\(panel)"), workspace.open(url) else {
@@ -141,9 +205,24 @@ struct SystemView: View {
                     Status(state: state, count: active.filter { model.settings[$0].state == state }.count)
                 }
                 Spacer()
-                Text("Select a row for its settings location").note(12)
+                if let date = model.checkedAt {
+                    Text("Checked \(date.formatted(date: .abbreviated, time: .shortened))").note(12)
+                }
             }
-            if !active.isEmpty { rows(active) }
+            ForEach(SystemCheck.Group.allCases, id: \.self) { group in
+                let indices = group.checks.compactMap { check in active.first { model.settings[$0].check == check } }
+                if !indices.isEmpty {
+                    HStack {
+                        Text(group.title).fontWeight(.semibold)
+                        Spacer()
+                        let summary = CheckupSummary(indices.map { model.settings[$0].state })
+                        if summary.pending > 0 { Text("\(summary.pending) to review").note(12) }
+                        if summary.unknown > 0 { Text("\(summary.unknown) unverified").note(12) }
+                        if summary.state == .normal { Text("\(summary.normal) normal").note(12) }
+                    }.padding(.top, 8)
+                    rows(indices)
+                }
+            }
             if !allowed.isEmpty {
                 DisclosureGroup("Reminders off (\(allowed.count))", isExpanded: $showAllowed) {
                     rows(allowed)
@@ -175,7 +254,7 @@ struct SystemView: View {
                     Status(state: item.state)
                     Image(systemName: open ? "chevron.down" : "chevron.right")
                         .font(.caption).frame(width: 16).accessibilityHidden(true)
-                }.frame(height: 41).contentShape(Rectangle())
+                }.frame(minHeight: 41).contentShape(Rectangle())
             }
             .accessibilityIdentifier(item.id)
             .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
@@ -186,10 +265,13 @@ struct SystemView: View {
                 Text(item.reason).note()
                 HStack(spacing: 14) {
                     Text(item.path).fontWeight(.semibold)
-                    Button { item.openSettings() } label: {
-                        Label(item.id == "sip" ? "View System Information" : "View System Settings",
-                              systemImage: "arrow.up.right").actionStyle()
-                    }.accessibilityIdentifier("open-\(item.id)")
+                    if !SystemCheck.Group.developer.checks.contains(item.check) {
+                        Button { item.openSettings() } label: {
+                            let title: LocalizedStringKey = item.check == .sip ? "View System Information" :
+                                item.check == .store ? "Open App Store" : "View System Settings"
+                            Label(title, systemImage: "arrow.up.right").actionStyle()
+                        }.accessibilityIdentifier("open-\(item.id)")
+                    }
                 }.padding(.bottom, 14)
             }
         }.padding(.horizontal, 16)

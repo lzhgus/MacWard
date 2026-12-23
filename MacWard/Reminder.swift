@@ -85,9 +85,7 @@ extension SystemItem {
             if case .seconds(let seconds) = value { record.wakeSeconds = seconds }
             else if value == .off { record.wakeSeconds = Int.max }
         }
-        for (i, flag) in updateFlags.enumerated() {
-            record.conditions["update\(i)"] = flag == false ? .present : flag == true ? .absent : .unknown
-        }
+        for key in failures { record.conditions[key] = .present }
         return record
     }
 }
@@ -101,7 +99,24 @@ struct AllowedRisks: Codable {
               let saved = try? JSONDecoder().decode(Self.self, from: data), saved.version == 1 else {
             return Self(version: 1, records: [])
         }
-        return saved
+        var migrated = saved
+        // v1 order: download, install, critical, system files, automatic checks.
+        // Automatic checks no longer count. App Store updates were never covered.
+        migrated.records = saved.records.flatMap { record -> [Reminder] in
+            guard record.subject == "system|updates|user" else { return [record] }
+            var result: [Reminder] = []
+            var index = 0
+            for check in [SystemCheck.download, .install, .security] {
+                var reminder = Reminder(subject: "system|\(check.rawValue)|user", method: "", warning: false)
+                for key in check.updateKeys {
+                    if record.conditions["update\(index)"] == .present { reminder.conditions[key] = .present }
+                    index += 1
+                }
+                if !reminder.conditions.isEmpty { result.append(reminder) }
+            }
+            return result
+        }
+        return migrated
     }
 
     func state(_ current: Reminder?) -> ReminderState {

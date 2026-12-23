@@ -1,8 +1,33 @@
 import Foundation
 
 enum SystemCheck: String, CaseIterable {
-    // Declaration order sets the impact ranking in Overview and System Security.
-    case disk, login, sip, gate, remote, screen, files, updates, wake, firewall, drop, airplay
+    // Declaration order sets the impact ranking in Overview.
+    case disk, login, sip, gate, remote, screen, files, download, install, security, store
+    case wake, firewall, stealth, printing, drop, airplay, strength, forwarding, hostCheck
+
+    enum Group: CaseIterable {
+        case login, sharing, updates, protection, developer
+
+        var checks: [SystemCheck] {
+            switch self {
+            case .login: [.login, .wake]
+            case .sharing: [.firewall, .stealth, .printing, .remote, .screen, .files, .drop, .airplay]
+            case .updates: [.download, .install, .security, .store]
+            case .protection: [.disk, .sip, .gate]
+            case .developer: [.strength, .forwarding, .hostCheck]
+            }
+        }
+    }
+
+    var updateKeys: [String] {
+        switch self {
+        case .download: ["AutomaticDownload"]
+        case .install: ["AutomaticallyInstallMacOSUpdates"]
+        case .security: ["CriticalUpdateInstall", "ConfigDataInstall"]
+        case .store: ["AutoUpdate"]
+        default: []
+        }
+    }
 
     // Equal-priority AI findings use order zero.
     var impactOrder: Int { Self.allCases.firstIndex(of: self)! + 1 }
@@ -26,7 +51,10 @@ enum SystemCheck: String, CaseIterable {
         case .remote: ("/bin/launchctl", ["print", "system/com.openssh.sshd"])
         case .files: ("/bin/launchctl", ["print", "system/com.apple.smbd"])
         case .screen: ("/bin/launchctl", ["print", "system/com.apple.screensharing"])
-        case .updates, .login, .drop, .airplay: nil
+        case .stealth: ("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--getstealthmode"])
+        // Pin CUPS to the local socket even if client.conf specifies a remote server.
+        case .printing: ("/usr/sbin/cupsctl", ["-h", "/private/var/run/cupsd"])
+        default: nil
         }
     }
 }
@@ -34,13 +62,14 @@ enum SystemCheck: String, CaseIterable {
 struct SystemItem: Identifiable, Equatable {
     enum Value: Equatable {
         case on, off, unavailable, changing, custom, incomplete
-        case immediate, seconds(Int), everyone, contacts
+        case immediate, seconds(Int), everyone, contacts, remoteAccess, scoped, defaultOff, defaultAsk, acceptNew, weak, strong
     }
 
     let check: SystemCheck
     let value: Value
     let state: CheckState
-    var updateFlags: [Bool?] = []
+    var failures: [String] = []
+    var checkStealth: Bool { check == .firewall && state == .normal && value == .on }
     var id: String { check.rawValue }
 
     init(_ check: SystemCheck, _ value: Value, _ state: CheckState) {
@@ -85,6 +114,28 @@ struct SystemItem: Identifiable, Equatable {
             case "Firewall is disabled. (State = 0)": return SystemItem(check, .off, .attention)
             default: break
             }
+        case .stealth:
+            if let match = text.lowercased().wholeMatch(of: #/(?:firewall )?stealth mode (?:is )?(enabled|disabled|on|off)\.?/#) {
+                let enabled = match.1 == "enabled" || match.1 == "on"
+                return SystemItem(check, enabled ? .on : .off, enabled ? .normal : .attention)
+            }
+        case .printing:
+            let keys = ["_share_printers", "_remote_admin", "_remote_any"]
+            var switches: [String: Bool] = [:]
+            for line in text.split(whereSeparator: \.isNewline) {
+                let pair = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                guard pair.count == 2, !pair[0].isEmpty else { return unknown }
+                let key = String(pair[0])
+                guard keys.contains(key) else { continue }
+                guard switches[key] == nil, pair[1] == "0" || pair[1] == "1" else { return unknown }
+                switches[key] = pair[1] == "1"
+            }
+            guard switches.count == keys.count else { return unknown }
+            let enabled = keys.filter { switches[$0] == true }
+            guard !enabled.isEmpty else { return SystemItem(check, .off, .normal) }
+            var item = SystemItem(check, enabled == ["_share_printers"] ? .on : .remoteAccess, .attention)
+            item.failures = enabled
+            return item
         case .wake:
             let status = text.replacingOccurrences(
                 of: #"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ sysadminctl\[\d+:\d+\] "#,
@@ -107,19 +158,20 @@ struct SystemItem: Identifiable, Equatable {
         return nil
     }
 
-    static let updateKeys = ["AutomaticDownload", "AutomaticallyInstallMacOSUpdates",
-                             "CriticalUpdateInstall", "ConfigDataInstall"]
-
-    static func updates(_ values: [String: Any]) -> SystemItem {
-        var flags = updateKeys.map { flag(values[$0]) }
-        if let check = values["AutomaticCheckEnabled"] { flags.append(flag(check)) }
-        if flags.contains(false) {
-            var item = SystemItem(.updates, .incomplete, .attention)
-            item.updateFlags = flags
-            return item
+    static func update(_ check: SystemCheck, _ values: [String: Any], managed: Bool = false,
+                       effective: [String: Any]? = nil) -> SystemItem {
+        let keys = check.updateKeys
+        guard !managed, !keys.isEmpty, keys.allSatisfy({ key in
+            guard let stored = flag(values[key]) else { return false }
+            return effective == nil || flag(effective?[key]) == stored
+        }) else {
+            return SystemItem(check, .unavailable, .unknown)
         }
-        if flags.contains(nil) { return SystemItem(.updates, .unavailable, .unknown) }
-        return SystemItem(.updates, .on, .normal)
+        let disabled = keys.filter { flag(values[$0]) == false }
+        if disabled.isEmpty { return SystemItem(check, .on, .normal) }
+        var item = SystemItem(check, disabled.count == keys.count ? .off : .incomplete, .attention)
+        item.failures = disabled
+        return item
     }
 
     static func login(domainReadable: Bool, user: Any?) -> SystemItem {
@@ -149,26 +201,62 @@ struct SystemItem: Identifiable, Equatable {
 
 enum MacPosture {
     static func scan() async -> [SystemItem] {
-        await withTaskGroup(of: SystemItem.self) { group in
-            for check in SystemCheck.allCases {
-                group.addTask { await read(check) }
+        await withTaskGroup(of: [SystemItem].self) { group in
+            group.addTask { LocalFiles.current().sshChecks() }
+            group.addTask { readUpdates() }
+            for check in SystemCheck.allCases where check.updateKeys.isEmpty &&
+                !SystemCheck.Group.developer.checks.contains(check) && check != .stealth {
+                group.addTask {
+                    let item = await read(check)
+                    if item.checkStealth { return [item, await read(.stealth)] }
+                    return [item]
+                }
             }
-            var items: [SystemCheck: SystemItem] = [:]
-            for await item in group { items[item.check] = item }
-            return SystemCheck.allCases.compactMap { items[$0] }
+            var items: [SystemItem] = []
+            for await batch in group { items += batch }
+            return items.sorted { $0.check.impactOrder < $1.check.impactOrder }
         }
+    }
+
+    private static func forced(_ domain: String, _ keys: [String]) -> Bool {
+        keys.contains { CFPreferencesAppValueIsForced($0 as CFString, domain as CFString) }
+    }
+
+    private static func readUpdates() -> [SystemItem] {
+        func readDomain(_ name: String, _ checks: [SystemCheck]) -> [SystemItem] {
+            let domain = name as CFString
+            let keys = checks.flatMap(\.updateKeys)
+            guard CFPreferencesSynchronize(domain, kCFPreferencesAnyUser, kCFPreferencesAnyHost),
+                  let values = CFPreferencesCopyMultiple(keys as CFArray, domain, kCFPreferencesAnyUser,
+                                                         kCFPreferencesAnyHost) as? [String: Any] else {
+                return checks.map { SystemItem($0, .unavailable, .unknown) }
+            }
+            return checks.map { check in
+                let managed = forced(name, check.updateKeys) || (check != .store &&
+                    forced("com.apple.configuration.softwareupdate.settings", ["AutomaticActions"]))
+                var effective: [String: Any] = [:]
+                for key in check.updateKeys { effective[key] = CFPreferencesCopyAppValue(key as CFString, domain) }
+                return .update(check, values, managed: managed, effective: effective)
+            }
+        }
+        return readDomain("com.apple.SoftwareUpdate", [.download, .install, .security])
+            + readDomain("com.apple.commerce", [.store])
     }
 
     private static func read(_ check: SystemCheck) async -> SystemItem {
         switch check {
-        case .updates:
-            let domain = "com.apple.SoftwareUpdate" as CFString
-            guard CFPreferencesSynchronize(domain, kCFPreferencesAnyUser, kCFPreferencesAnyHost) else {
+        case .firewall, .stealth:
+            let stealth = check == .stealth
+            if forced("com.apple.security.firewall", [stealth ? "EnableStealthMode" : "EnableFirewall"]) ||
+                forced("com.apple.alf", [stealth ? "stealthenabled" : "globalstate"]) {
                 return SystemItem(check, .unavailable, .unknown)
             }
-            let keys = SystemItem.updateKeys + ["AutomaticCheckEnabled"]
-            let values = CFPreferencesCopyMultiple(keys as CFArray, domain, kCFPreferencesAnyUser, kCFPreferencesAnyHost)
-            return .updates(values as? [String: Any] ?? [:])
+            return await run(check)
+        case .printing:
+            if forced("com.apple.applicationaccess", ["allowPrinterSharingModification"]) {
+                return SystemItem(check, .unavailable, .unknown)
+            }
+            return await run(check)
         case .login:
             let domain = "com.apple.loginwindow" as CFString
             guard CFPreferencesSynchronize(domain, kCFPreferencesAnyUser, kCFPreferencesAnyHost) else {
@@ -286,18 +374,22 @@ func runCheckCommand(_ path: String, _ arguments: [String], timeout: TimeInterva
 extension SystemItem {
     static let samples = [
         SystemItem(.firewall, .off, .attention), SystemItem(.screen, .unavailable, .unknown),
-        SystemItem(.disk, .on, .normal), SystemItem(.updates, .on, .normal),
+        SystemItem(.disk, .on, .normal), SystemItem(.printing, .off, .normal),
+        SystemItem(.download, .on, .normal), SystemItem(.install, .on, .normal),
+        SystemItem(.security, .on, .normal), SystemItem(.store, .on, .normal),
+        SystemItem(.strength, .strong, .normal), SystemItem(.forwarding, .off, .normal),
+        SystemItem(.hostCheck, .on, .normal),
         SystemItem(.login, .off, .normal), SystemItem(.wake, .immediate, .normal),
         SystemItem(.remote, .off, .normal), SystemItem(.files, .off, .normal),
         SystemItem(.drop, .contacts, .normal), SystemItem(.airplay, .off, .normal),
         SystemItem(.gate, .on, .normal), SystemItem(.sip, .on, .normal)
     ].sorted { $0.check.impactOrder < $1.check.impactOrder }
-    static let normalSamples = samples.map { item in
+    static let normalSamples: [SystemItem] = samples.map { item in
         switch item.check {
         case .firewall: return SystemItem(.firewall, .on, .normal)
         case .screen: return SystemItem(.screen, .off, .normal)
         default: return item
         }
-    }
+    } + [SystemItem(.stealth, .on, .normal)]
 }
 #endif

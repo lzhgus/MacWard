@@ -97,30 +97,70 @@ final class MacPostureTests: XCTestCase {
         }
     }
 
-    func testUpdateFlags() {
-        let all: [String: Any] = ["AutomaticDownload": true, "AutomaticallyInstallMacOSUpdates": 1,
-                                  "CriticalUpdateInstall": true, "ConfigDataInstall": 1]
-        XCTAssertEqual(SystemItem.updates(all), .init(.updates, .on, .normal))
-        for key in all.keys {
-            var values = all
-            values[key] = nil
-            XCTAssertEqual(SystemItem.updates(values).state, .unknown)
-            values[key] = "1"
-            XCTAssertEqual(SystemItem.updates(values).state, .unknown)
-            values[key] = 0
-            let result = SystemItem.updates(values)
-            XCTAssertEqual(result.check, .updates)
-            XCTAssertEqual(result.value, .incomplete)
-            XCTAssertEqual(result.state, .attention)
-            XCTAssertEqual(result.updateFlags, SystemItem.updateKeys.map { $0 != key })
+    func testUpdateSwitchesAreIndependent() {
+        for check in SystemCheck.Group.updates.checks {
+            let all = Dictionary(uniqueKeysWithValues: check.updateKeys.map { ($0, true as Any) })
+            XCTAssertEqual(SystemItem.update(check, all), .init(check, .on, .normal))
+            for key in check.updateKeys {
+                var values = all
+                values[key] = 0
+                XCTAssertEqual(SystemItem.update(check, values).state, .attention)
+                XCTAssertEqual(SystemItem.update(check, values, managed: true).state, .unknown)
+                XCTAssertEqual(SystemItem.update(check, all, managed: true).state, .unknown)
+                XCTAssertEqual(SystemItem.update(check, all, effective: values).state, .unknown)
+                XCTAssertEqual(SystemItem.update(check, values, effective: all).state, .unknown)
+                XCTAssertEqual(SystemItem.update(check, all, effective: [:]).state, .unknown)
+                for invalid: Any? in [nil, "1", 2, -1] {
+                    values[key] = invalid
+                    XCTAssertEqual(SystemItem.update(check, values).state, .unknown)
+                }
+            }
         }
-        var values = all
-        values["AutomaticCheckEnabled"] = true
-        XCTAssertEqual(SystemItem.updates(values).state, .normal)
-        values["AutomaticCheckEnabled"] = 2
-        XCTAssertEqual(SystemItem.updates(values).state, .unknown)
-        XCTAssertEqual(SystemItem.updates(["AutomaticCheckEnabled": false]).state, .attention)
-        XCTAssertEqual(SystemItem.updates([:]).state, .unknown)
+        XCTAssertEqual(SystemItem.update(.security, ["CriticalUpdateInstall": false]).state, .unknown)
+        XCTAssertEqual(SystemItem.update(.security, ["CriticalUpdateInstall": true, "ConfigDataInstall": false]).value, .incomplete)
+    }
+
+    func testFiveGroupsAndConditionalStealth() {
+        let checks = SystemCheck.Group.allCases.flatMap(\.checks)
+        XCTAssertEqual(checks.count, 20)
+        XCTAssertEqual(Set(checks), Set(SystemCheck.allCases))
+        XCTAssertEqual(SystemCheck.Group.allCases.map { $0.checks.count }, [2, 8, 4, 3, 3])
+        XCTAssertTrue(SystemItem(.firewall, .on, .normal).checkStealth)
+        XCTAssertFalse(SystemItem(.firewall, .off, .attention).checkStealth)
+        XCTAssertFalse(SystemItem(.firewall, .unavailable, .unknown).checkStealth)
+    }
+
+    func testStealthOutput() {
+        func parse(_ text: String, exit: Int32 = 0) -> CheckState {
+            SystemItem.commandResult(.stealth, exit: exit, output: text).state
+        }
+        XCTAssertEqual(parse("Firewall stealth mode is enabled"), .normal)
+        XCTAssertEqual(parse("Stealth mode enabled."), .normal)
+        XCTAssertEqual(parse("Stealth mode is off"), .attention)
+        XCTAssertEqual(parse("Firewall stealth mode is disabled"), .attention)
+        XCTAssertEqual(parse("Stealth mode enabled", exit: 1), .unknown)
+        for invalid in ["", "not enabled", "Stealth mode yes", "Stealth mode on\nStealth mode off"] {
+            XCTAssertEqual(parse(invalid), .unknown)
+        }
+    }
+
+    func testPrintingRequiresAllThreeSwitches() {
+        func parse(_ text: String, exit: Int32 = 0) -> SystemItem {
+            .commandResult(.printing, exit: exit, output: text)
+        }
+        let keys = ["_share_printers", "_remote_admin", "_remote_any"]
+        let off = keys.map { $0 + "=0" }.joined(separator: "\n")
+        XCTAssertEqual(parse(off + "\n_debug_logging=0\nOtherSetting=").state, .normal)
+        XCTAssertEqual(parse(off, exit: 1).state, .unknown)
+        for key in keys {
+            let on = off.replacingOccurrences(of: key + "=0", with: key + "=1")
+            XCTAssertEqual(parse(on).state, .attention)
+            XCTAssertNotEqual(parse(on).value, .off)
+            XCTAssertEqual(parse(on + "\n" + key + "=0").state, .unknown)
+            for invalid in ["", key + "=", key + "=maybe", key + "=2"] {
+                XCTAssertEqual(parse(off.replacingOccurrences(of: key + "=0", with: invalid)).state, .unknown)
+            }
+        }
     }
 
     func testLoginRequiresReadableDomain() {

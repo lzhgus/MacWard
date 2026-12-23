@@ -148,11 +148,37 @@ final class ReminderTests: XCTestCase {
             XCTAssertEqual(model.reminderState(SystemItem(.wake, .off, .attention).reminder), .changed)
             XCTAssertNil(SystemItem(.wake, .unavailable, .unknown).reminder)
             XCTAssertNil(SystemItem(.wake, .immediate, .normal).reminder)
-            var flags = Dictionary(uniqueKeysWithValues: SystemItem.updateKeys.map { ($0, true) })
-            flags[SystemItem.updateKeys[0]] = false
-            model.toggleReminder(try XCTUnwrap(SystemItem.updates(flags).reminder))
-            flags[SystemItem.updateKeys[1]] = false
-            XCTAssertEqual(model.reminderState(SystemItem.updates(flags).reminder), .changed)
+        }
+    }
+
+    func testLegacyUpdateReminderCoversOnlyKnownFailures() throws {
+        try isolated { defaults in
+            var old = Reminder(subject: "system|updates|user", method: "", warning: false)
+            old.conditions = ["update0": .present, "update1": .unknown, "update2": .absent,
+                              "update3": .present, "update4": .present]
+            defaults.set(try JSONEncoder().encode(AllowedRisks(version: 1, records: [old])), forKey: "allowedRisks")
+            let model = Checkup(defaults: defaults)
+            func failed(_ check: SystemCheck, _ key: String) throws -> Reminder {
+                let values = Dictionary(uniqueKeysWithValues: check.updateKeys.map { ($0, $0 != key) })
+                return try XCTUnwrap(SystemItem.update(check, values).reminder)
+            }
+            let download = try failed(.download, "AutomaticDownload")
+            XCTAssertEqual(model.reminderState(download), .allowed)
+            XCTAssertEqual(model.reminderState(try failed(.install, "AutomaticallyInstallMacOSUpdates")), .active)
+            XCTAssertEqual(model.reminderState(try failed(.security, "ConfigDataInstall")), .allowed)
+            XCTAssertEqual(model.reminderState(try failed(.security, "CriticalUpdateInstall")), .changed)
+            XCTAssertEqual(model.reminderState(try failed(.store, "AutoUpdate")), .active)
+            let both = SystemItem.update(.security, ["CriticalUpdateInstall": false, "ConfigDataInstall": false])
+            XCTAssertEqual(model.reminderState(both.reminder), .changed)
+            model.settings = [.update(.download, ["AutomaticDownload": false]), both,
+                              .update(.store, ["AutoUpdate": false]), .update(.install, [:])]
+            model.checkedAt = .now
+            XCTAssertEqual(model.count(.system), 2)
+            XCTAssertEqual(model.pending, 2)
+            XCTAssertEqual(model.allowedCount, 1)
+            XCTAssertEqual(model.unknown, 1)
+            model.toggleReminder(download)
+            XCTAssertEqual(Checkup(defaults: defaults).reminderState(download), .active)
         }
     }
 

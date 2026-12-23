@@ -155,6 +155,201 @@ final class LoginInstallTests: XCTestCase {
         }
     }
 
+    private func ssh(_ home: URL) -> [SystemItem] {
+        LocalFiles(home: home.path, isolated: true).sshChecks()
+    }
+
+    func testSSHFirstGlobalAndUserBeforeSystem() throws {
+        try fixture { home, _ in
+            try put("ForwardAgent yes\nStrictHostKeyChecking no", "etc/ssh/ssh_config", home)
+            try put("", ".ssh/known_hosts", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.attention, .attention])
+            for scope in ["", "Host *\n", "Host !example \"*\"\n", "Match all\n"] {
+                try put(scope + "forwardagent = \"no\"\nStrictHostKeyChecking=ask\nForwardAgent yes\nMatch exec ignored\nStrictHostKeyChecking off", ".ssh/config", home)
+                XCTAssertEqual(ssh(home).map(\.state), [.normal, .normal])
+            }
+            try put("ForwardAgent no", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.normal, .attention])
+        }
+    }
+
+    func testSSHScopedAndConditionalRules() throws {
+        try fixture { home, _ in
+            let risk = "ForwardAgent yes\nStrictHostKeyChecking off"
+            for host in ["example", "*.example.com", "192.168.*", "\"one\" two !three"] {
+                try put("Host \(host)\n\(risk)\nHost other\nForwardAgent no\nStrictHostKeyChecking ask", ".ssh/config", home)
+                XCTAssertEqual(ssh(home).map(\.value), [.scoped, .scoped])
+                XCTAssertEqual(ssh(home).map(\.state), [.normal, .normal])
+            }
+            try put("Match exec ignored\n\(risk)\nHost *\nForwardAgent no\nStrictHostKeyChecking yes", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            try put("Match host example\n\(risk)\nMatch all\n\(risk)", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.attention, .attention])
+            try put("Match user example\nForwardAgent no\nStrictHostKeyChecking ask", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.normal, .normal])
+        }
+    }
+
+    func testSSHValuesAndInvalidHostCheck() throws {
+        try fixture { home, _ in
+            for socket in ["$AGENT", "/tmp/socket", "\"a path\"", "yes"] {
+                try put("ForwardAgent \(socket) # note\nStrictHostKeyChecking accept-new", ".ssh/config", home)
+                XCTAssertEqual(ssh(home).map(\.value), [.on, .acceptNew])
+            }
+            try put("ForwardAgent no\nStrictHostKeyChecking unexpected", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.normal, .unknown])
+            try put("ForwardAgent yes no\nStrictHostKeyChecking yes", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .normal])
+        }
+    }
+
+    func testSSHIncludesUseOwnBaseAndLexicalOrder() throws {
+        try fixture { home, _ in
+            try put("Include \"~/Extra files/one\" missing\nInclude conf.d/*/*.conf", ".ssh/config", home)
+            try put("Include parts/absent*", "Extra files/one", home)
+            try put("ForwardAgent no", ".ssh/conf.d/a/2.conf", home)
+            try put("ForwardAgent yes", ".ssh/conf.d/a/1.conf", home)
+            try put("Include /etc/ssh/sub/entry", "etc/ssh/ssh_config", home)
+            try put("Include system-?.conf", "etc/ssh/sub/entry", home)
+            try put("StrictHostKeyChecking off", "etc/ssh/system-a.conf", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.attention, .attention])
+            try put("ForwardAgent no", "Extra files/one", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.normal, .attention])
+        }
+    }
+
+    func testSSHIncludeCannotBroadenScopeAndRestoresCaller() throws {
+        try fixture { home, _ in
+            try put("Host example\nInclude rules\nStrictHostKeyChecking no", ".ssh/config", home)
+            try put("Host *\nForwardAgent yes", ".ssh/rules", home)
+            XCTAssertEqual(ssh(home).map(\.value), [.scoped, .scoped])
+            try put("Include rules\nStrictHostKeyChecking no", ".ssh/config", home)
+            try put("Host example\nForwardAgent yes", ".ssh/rules", home)
+            XCTAssertEqual(ssh(home).map(\.value), [.scoped, .off])
+            try put("Match exec ignored\nInclude rules", ".ssh/config", home)
+            try put("Match all\nForwardAgent yes", ".ssh/rules", home)
+            XCTAssertEqual(ssh(home).first?.state, .unknown)
+        }
+    }
+
+    func testSSHIncludeLimitsAndUnreadableConfigs() throws {
+        try fixture { home, _ in
+            try put("", ".ssh/part", home)
+            for rule in ["Include config", "Include %h.conf", "Include $DIR/config",
+                         "Include " + String(repeating: "part ", count: 70), "Include \"unclosed"] {
+                try put(rule, ".ssh/config", home)
+                XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            }
+            let config = home.appendingPathComponent(".ssh/config")
+            try put("ForwardAgent no", ".ssh/config", home)
+            XCTAssertEqual(chmod(config.path, 0), 0)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            XCTAssertEqual(chmod(config.path, 0o600), 0)
+            try Data([0xff]).write(to: config)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            try Data(repeating: 32, count: LocalFiles.limit + 1).write(to: config)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            try put("Include link/*", ".ssh/config", home)
+            try FileManager.default.createSymbolicLink(atPath: home.path + "/.ssh/link", withDestinationPath: ".")
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            try FileManager.default.removeItem(at: config)
+            try FileManager.default.createSymbolicLink(atPath: config.path, withDestinationPath: "part")
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+        }
+    }
+
+    func testSSHSystemLinkRequiresSafeLocalTarget() throws {
+        try fixture { home, _ in
+            try put("", ".ssh/known_hosts", home)
+            try put("Include crypto.conf", "etc/ssh/ssh_config", home)
+            try put("ForwardAgent yes", "etc/ssh/crypto/apple.conf", home)
+            let target = home.path + "/etc/ssh/crypto/apple.conf"
+            let link = home.path + "/etc/ssh/crypto.conf"
+            let fm = FileManager.default
+            try fm.createSymbolicLink(atPath: link, withDestinationPath: "crypto/apple.conf")
+            XCTAssertEqual(ssh(home).map(\.state), [.attention, .normal])
+            for mode: mode_t in [0o664, 0o646] {
+                XCTAssertEqual(chmod(target, mode), 0)
+                XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            }
+            XCTAssertEqual(chmod(target, 0o644), 0)
+            try fm.removeItem(atPath: link)
+            try fm.createSymbolicLink(atPath: link, withDestinationPath: "/etc/ssh/crypto/apple.conf")
+            XCTAssertEqual(ssh(home).map(\.state), [.attention, .normal])
+            try fm.removeItem(atPath: link)
+            try fm.createSymbolicLink(atPath: link, withDestinationPath: "crypto/second")
+            try fm.createSymbolicLink(atPath: home.path + "/etc/ssh/crypto/second", withDestinationPath: "apple.conf")
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            try fm.removeItem(atPath: link)
+            try put("ForwardAgent no", "etc/ssh-other/outside", home)
+            try fm.createSymbolicLink(atPath: link, withDestinationPath: home.path + "/etc/ssh-other/outside")
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            try fm.removeItem(atPath: link)
+            try fm.createSymbolicLink(atPath: link, withDestinationPath: "crypto")
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+            try fm.removeItem(atPath: link)
+            try fm.createSymbolicLink(atPath: home.path + "/.ssh/config", withDestinationPath: target)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .unknown])
+        }
+    }
+
+    func testSSHDefaultsAndIndependentStrengthRow() throws {
+        try fixture { home, _ in
+            XCTAssertTrue(ssh(home).isEmpty)
+            try put("", ".ssh/unrelated", home)
+            try put("", ".ssh/id_example-cert.pub", home)
+            XCTAssertTrue(ssh(home).isEmpty)
+            try put("", ".ssh/known_hosts", home)
+            XCTAssertEqual(ssh(home).map(\.check), [.forwarding, .hostCheck])
+            XCTAssertEqual(ssh(home).map(\.state), [.normal, .normal])
+            XCTAssertEqual(ssh(home).map(\.value), [.defaultOff, .defaultAsk])
+            try put("Include missing *.conf", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.normal, .normal])
+            try put("", ".ssh/id_example", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .normal, .normal])
+        }
+    }
+
+    func testSSHKeyTypesAndStrengthBoundaries() throws {
+        func field(_ bytes: Data) -> Data {
+            var n = UInt32(bytes.count).bigEndian
+            return withUnsafeBytes(of: &n) { Data($0) } + bytes
+        }
+        func key(_ type: String, _ parts: [Data]) -> String {
+            let blob = parts.reduce(field(Data(type.utf8))) { $0 + field($1) }
+            return "\(type) \(blob.base64EncodedString()) synthetic-comment"
+        }
+        let ed = key("ssh-ed25519", [Data(repeating: 1, count: 32)])
+        let dsa = key("ssh-dss", Array(repeating: Data([1]), count: 4))
+        func rsa(_ first: UInt8) -> String {
+            key("ssh-rsa", [Data([1,0,1]), Data([0,first]) + Data(repeating: 1, count: 255)])
+        }
+        let application = Data("ssh:".utf8)
+        let skEd = "sk-ssh-ed25519@openssh.com", skEC = "sk-ecdsa-sha2-nistp256@openssh.com"
+        let point = Data([4]) + Data(repeating: 1, count: 64)
+        var good = [ed, rsa(128), key(skEd, [Data(repeating: 1, count: 32), application]),
+                    key(skEC, [Data("nistp256".utf8), point, application])]
+        for (curve, size) in [("nistp256", 65), ("nistp384", 97), ("nistp521", 133)] {
+            good.append(key("ecdsa-sha2-" + curve, [Data(curve.utf8), Data([4]) + Data(repeating: 1, count: size-1)]))
+        }
+        try fixture { home, _ in
+            func strength(_ text: String) throws -> CheckState? {
+                try put(text, ".ssh/example.pub", home)
+                return LocalFiles(home: home.path, isolated: true).sshChecks().first?.state
+            }
+            for text in good { XCTAssertEqual(try strength(text), .normal) }
+            for text in [rsa(127), dsa] { XCTAssertEqual(try strength(text), .attention) }
+            try FileManager.default.createSymbolicLink(atPath: home.path + "/.ssh/link.pub", withDestinationPath: "example.pub")
+            XCTAssertEqual(try strength(ed), .unknown)
+            try FileManager.default.removeItem(at: home.appendingPathComponent(".ssh/link.pub"))
+            for text in ["", "ssh-rsa bad", key("unknown", []), key("ssh-ed25519", []),
+                         key(skEd, [Data(repeating: 1, count: 32)]), key(skEC, [Data("nistp384".utf8), point, application]),
+                         ed.replacingOccurrences(of: "ssh-ed25519", with: "ssh-rsa")] {
+                XCTAssertEqual(try strength(text), .unknown)
+            }
+        }
+    }
+
     func testOpenSSHHeaderAndHardware() throws {
         func field(_ value: Data) -> Data { Data([0, 0, 0, UInt8(value.count)]) + value }
         for (cipher, algorithm, expected) in [("none", "ssh-ed25519", true), ("aes256-ctr", "ssh-ed25519", false),

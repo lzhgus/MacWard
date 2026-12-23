@@ -417,22 +417,6 @@
         }
       }
     },
-    "Automatic Updates": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatic Updates"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动更新"
-          }
-        }
-      }
-    },
     "Automatic commands": {
       "localizations": {
         "en": {
@@ -445,22 +429,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动执行命令"
-          }
-        }
-      }
-    },
-    "Automatic downloads and installation of system and security updates are enabled.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatic downloads and installation of system and security updates are enabled."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "系统和安全更新已开启自动下载与安装。"
           }
         }
       }
@@ -989,22 +957,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "工具能读取密钥文件吗？"
-          }
-        }
-      }
-    },
-    "Enable automatic downloads and installation of system and security updates.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enable automatic downloads and installation of system and security updates."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开启系统与安全更新的自动下载和安装。"
           }
         }
       }
@@ -1821,22 +1773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "屏幕共享"
-          }
-        }
-      }
-    },
-    "Select a row for its settings location": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a row for its settings location"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择一项查看设置位置"
           }
         }
       }
@@ -5613,6 +5549,822 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取你安装的 Claude Code 版本。"
+          }
+        }
+      }
+    },
+    "Login & Lock Screen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login & Lock Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录和锁屏"
+          }
+        }
+      }
+    },
+    "Firewall & Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firewall & Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防火墙和共享"
+          }
+        }
+      }
+    },
+    "macOS Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 更新"
+          }
+        }
+      }
+    },
+    "System Protection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Protection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统保护"
+          }
+        }
+      }
+    },
+    "Developer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者"
+          }
+        }
+      }
+    },
+    "Firewall Stealth Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firewall Stealth Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防火墙隐身模式"
+          }
+        }
+      }
+    },
+    "Printer Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Printer Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打印机共享"
+          }
+        }
+      }
+    },
+    "Download Updates Automatically": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Updates Automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动下载更新"
+          }
+        }
+      }
+    },
+    "Install macOS Updates Automatically": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install macOS Updates Automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动安装 macOS 更新"
+          }
+        }
+      }
+    },
+    "Security Responses & System Files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security Responses & System Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全响应与系统文件"
+          }
+        }
+      }
+    },
+    "App Store Automatic Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store Automatic Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 自动更新"
+          }
+        }
+      }
+    },
+    "SSH Key Strength": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH Key Strength"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 密钥强度"
+          }
+        }
+      }
+    },
+    "SSH Agent Forwarding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH Agent Forwarding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 代理转发"
+          }
+        }
+      }
+    },
+    "SSH Host Verification": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH Host Verification"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 主机校验"
+          }
+        }
+      }
+    },
+    "Remote access on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote access on"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "远程访问已开启"
+          }
+        }
+      }
+    },
+    "Accept new hosts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept new hosts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动接受新主机"
+          }
+        }
+      }
+    },
+    "Weak key found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weak key found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现弱密钥"
+          }
+        }
+      }
+    },
+    "No weak keys found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No weak keys found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现弱密钥"
+          }
+        }
+      }
+    },
+    "Network › Firewall › Options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network › Firewall › Options"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络 › 防火墙 › 选项"
+          }
+        }
+      }
+    },
+    "General › Sharing › Printer Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General › Sharing › Printer Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用 › 共享 › 打印机共享"
+          }
+        }
+      }
+    },
+    "App Store › Settings › Automatic Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store › Settings › Automatic Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store › 设置 › 自动更新"
+          }
+        }
+      }
+    },
+    "~/.ssh/*.pub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.ssh/*.pub"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.ssh/*.pub"
+          }
+        }
+      }
+    },
+    "We couldn’t verify the strength of the public keys in your SSH folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify the strength of the public keys in your SSH folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认 SSH 文件夹中公钥的强度。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify this setting. It may be managed by your organization.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify this setting. It may be managed by your organization."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认这项设置。它可能由你所在的组织管理。"
+          }
+        }
+      }
+    },
+    "Stealth mode helps keep this Mac from responding to unexpected network probes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stealth mode helps keep this Mac from responding to unexpected network probes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启隐身模式后，这台 Mac 可以减少对陌生网络探测的回应。"
+          }
+        }
+      }
+    },
+    "The printing service allows remote access. Check who needs access even if printer sharing is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The printing service allows remote access. Check who needs access even if printer sharing is off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打印服务允许远程访问。即使没有共享打印机，也可以看看谁需要访问。"
+          }
+        }
+      }
+    },
+    "Printer sharing is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Printer sharing is off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打印机共享已关闭。"
+          }
+        }
+      }
+    },
+    "Other people may be able to use printers shared by this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other people may be able to use printers shared by this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他人可能可以使用这台 Mac 共享的打印机。"
+          }
+        }
+      }
+    },
+    "Downloading updates in advance makes them ready to install sooner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading updates in advance makes them ready to install sooner."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前下载更新，需要时就能更快安装。"
+          }
+        }
+      }
+    },
+    "Automatic installation helps keep macOS up to date.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic installation helps keep macOS up to date."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动安装更新有助于让 macOS 保持最新。"
+          }
+        }
+      }
+    },
+    "This checks security responses and system files. It doesn’t verify newer Background Security Improvements.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This checks security responses and system files. It doesn’t verify newer Background Security Improvements."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里只检查安全响应和系统文件，无法确认新版系统中的后台安全改进是否开启。"
+          }
+        }
+      }
+    },
+    "This setting covers only apps from the App Store.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This setting covers only apps from the App Store."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这项设置只适用于从 App Store 下载的应用。"
+          }
+        }
+      }
+    },
+    "We checked public keys only. They may not have matching private keys on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We checked public keys only. They may not have matching private keys on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里只检查了公钥。这台 Mac 上不一定有对应的私钥。"
+          }
+        }
+      }
+    },
+    "We found a DSA key or an RSA key under 2048 bits. Consider replacing it if you still use it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found a DSA key or an RSA key under 2048 bits. Consider replacing it if you still use it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现了 DSA 密钥或不足 2048 位的 RSA 密钥。如果还在用，可以考虑更换。"
+          }
+        }
+      }
+    },
+    "Your SSH settings turn off agent forwarding.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your SSH settings turn off agent forwarding."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 SSH 设置关闭了代理转发。"
+          }
+        }
+      }
+    },
+    "A server you connect to may use your keys to sign in elsewhere. Consider limiting forwarding to servers you trust.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A server you connect to may use your keys to sign in elsewhere. Consider limiting forwarding to servers you trust."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你连接的服务器可能借用你的密钥登录其他服务器。可以只对信任的服务器开启转发。"
+          }
+        }
+      }
+    },
+    "SSH accepts new servers automatically but rejects changed host keys.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH accepts new servers automatically but rejects changed host keys."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 会自动接受新服务器，但会拒绝密钥有变化的服务器。"
+          }
+        }
+      }
+    },
+    "SSH checks the server’s identity.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH checks the server’s identity."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 会核对服务器的身份。"
+          }
+        }
+      }
+    },
+    "SSH may connect even if a server’s identity has changed. Consider asking before connecting.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH may connect even if a server’s identity has changed. Consider asking before connecting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即使服务器身份有变化，SSH 也可能继续连接。可以改为连接前先询问。"
+          }
+        }
+      }
+    },
+    "Checked %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 检查"
+          }
+        }
+      }
+    },
+    "Open App Store": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open App Store"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 App Store"
+          }
+        }
+      }
+    },
+    "Selected servers only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected servers only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅指定的服务器"
+          }
+        }
+      }
+    },
+    "Off by default": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认关闭"
+          }
+        }
+      }
+    },
+    "Ask by default": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask by default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认会询问"
+          }
+        }
+      }
+    },
+    "SSH client settings › ForwardAgent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH client settings › ForwardAgent"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 客户端设置 › ForwardAgent"
+          }
+        }
+      }
+    },
+    "SSH client settings › StrictHostKeyChecking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH client settings › StrictHostKeyChecking"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 客户端设置 › StrictHostKeyChecking"
+          }
+        }
+      }
+    },
+    "We couldn’t verify this SSH setting. A file may be unreadable or a rule may depend on how you connect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify this SSH setting. A file may be unreadable or a rule may depend on how you connect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认这项 SSH 设置。可能有文件读不到，或有些规则取决于连接方式。"
+          }
+        }
+      }
+    },
+    "SSH turns off agent forwarding by default.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH turns off agent forwarding by default."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 默认关闭代理转发。"
+          }
+        }
+      }
+    },
+    "Agent forwarding is enabled for selected servers. Only use it with servers you trust.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent forwarding is enabled for selected servers. Only use it with servers you trust."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只对指定的服务器开启了代理转发。建议只对你信任的服务器开启。"
+          }
+        }
+      }
+    },
+    "By default, SSH asks before trusting a new server and refuses connections if its key changes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By default, SSH asks before trusting a new server and refuses connections if its key changes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 默认会先问你是否信任新服务器。如果服务器的密钥变了，SSH 会拒绝连接。"
+          }
+        }
+      }
+    },
+    "SSH relaxes identity checks for selected servers. Only make exceptions for servers you trust.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH relaxes identity checks for selected servers. Only make exceptions for servers you trust."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只对指定的服务器放宽了身份校验。建议只对你信任的服务器这样设置。"
           }
         }
       }
