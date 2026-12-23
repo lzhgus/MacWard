@@ -725,7 +725,8 @@ final class AgentTests: XCTestCase {
                 try fm.copyItem(at: URL(fileURLWithPath: "/usr/bin/awk"), to: url)
                 let child = Process()
                 child.executableURL = url
-                child.arguments = ["BEGIN { getline line; exit }"] + args
+                // Read stdin explicitly; a bare getline opens the arguments as files and exits at once.
+                child.arguments = ["BEGIN { getline line < \"/dev/stdin\"; exit }"] + args
                 child.standardInput = Pipe()
                 child.standardOutput = FileHandle.nullDevice
                 child.standardError = FileHandle.nullDevice
