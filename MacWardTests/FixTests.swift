@@ -167,14 +167,51 @@ final class FixTests: XCTestCase {
         try FileManager.default.createSymbolicLink(atPath: bin.path + "/claude", withDestinationPath: "../versions/2.1.357")
     }
 
+    @MainActor
+    func testClaudeDefaultScanSkipsSudoWithoutCreatingAnIssue() async throws {
+        try install()
+        try write(#"{"permissions":{"defaultMode":"default"}}"#, to: claude)
+        let project = home.appendingPathComponent("project")
+        try FileManager.default.createDirectory(at: project.appendingPathComponent(".git"), withIntermediateDirectories: true)
+        let result = await AgentScan.review(files: editor.files, folders: [project.path])
+        let row = try XCTUnwrap(result.rows.first { $0.agent == .claude && $0.scope == .user && $0.risk == .administrator })
+        XCTAssertEqual(row.state, .normal)
+        XCTAssertTrue(row.missing.isEmpty)
+        XCTAssertTrue(row.evidence.contains { $0.capability == .passwordlessHighImpactRule && $0.status == .skipped })
+        XCTAssertTrue(result.projects.first?.issues.isEmpty == true)
+        XCTAssertFalse(result.rows.contains { $0.scope.folder != nil && $0.risk == .administrator })
+
+        let model = Checkup(defaults: defaults)
+        model.checkedAt = .now
+        model.tools = [Tool.real(row)]
+        XCTAssertEqual(model.normal, 1)
+        XCTAssertEqual(model.unknown, 0)
+        XCTAssertEqual(model.pending, 0)
+        XCTAssertTrue(model.menuItems(.access).isEmpty)
+        XCTAssertTrue(Priority.topThree(model.priorities).isEmpty)
+        XCTAssertNil(model.tools.first?.reminder)
+        var baseline = IssueBaseline([:])
+        XCTAssertEqual(baseline.compare(tools: model.tools, settings: [], allowed: .load(defaults)), 0)
+    }
+
     func testLosingEvidenceDoesNotImproveReview() throws {
         try install()
         try write(#"{"permissions":{"defaultMode":"bypassPermissions"}}"#, to: claude)
         let files = editor.files
         let context = AgentContext.load(.claude, files: files)
         let rule = Evidence(.passwordlessHighImpactRule, .user, .unreadable, source: Source(.sudo))
-        var rows = [Finding(.administrator, context, facts: [rule])]
-        XCTAssertEqual(rows[0].state, .attention)
+        let original = Finding(.administrator, context, facts: [rule])
+        XCTAssertEqual(original.state, .attention)
+
+        // With no other automatic commands, the rescan will skip sudo altogether.
+        var rows = [original]
+        FixPreview.add(to: &rows, files: files)
+        XCTAssertNotNil(rows[0].fixes[.claude])
+
+        // A bypass session still needs the unreadable rule. Review → unknown is not an improvement.
+        let session = Session(agent: .claude, flag: .bypass)
+        let running = AgentContext.load(.claude, files: files, session: session)
+        rows = [original, Finding(.administrator, running, facts: [rule])]
         FixPreview.add(to: &rows, files: files)
         XCTAssertNil(rows[0].fixes[.claude])
     }
@@ -607,7 +644,9 @@ final class FixTests: XCTestCase {
         let manual = ClaudePolicy(mode: "default", ask: ["Bash(git push *)"]).context(home: home.path)
         XCTAssertEqual(Finding(.sshLogin, manual, facts: [key]).state, .normal)
         XCTAssertEqual(manual.evidence.first { $0.capability == .automaticCommands }?.status, .observed(false))
-        XCTAssertNil(rows[1].fixes[.claude]) // Rechecking skips sudo, so the result is still unknown.
+        let skipped = Evidence(.passwordlessHighImpactRule, .user, .skipped, source: Source(.sudo))
+        XCTAssertEqual(Finding(.administrator, manual, facts: [skipped]).state, .normal)
+        XCTAssertNotNil(rows[1].fixes[.claude])
     }
 
     func testAutoModeBlocksRestoredGrantsButNotNarrowRules() async throws {

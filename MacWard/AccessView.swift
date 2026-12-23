@@ -354,6 +354,8 @@ struct AccessView: View {
                                     Text(label(fact.capability)).fontWeight(.semibold)
                                     if fact.status == .limitedRule {
                                         Text("Only some actions are password-free (restricted rule)")
+                                    } else if fact.status == .skipped && !finding.missing.contains(fact.capability) {
+                                        Text(gap(fact.capability, [fact])).fixedSize(horizontal: false, vertical: true)
                                     } else {
                                         Text(status(fact))
                                     }

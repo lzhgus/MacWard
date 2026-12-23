@@ -188,6 +188,42 @@ final class AgentTests: XCTestCase {
         }
     }
 
+    func testSkippedSudoAfterCommandExclusionIsToolIndependent() {
+        for agent in [Agent.claude, .codex, .gemini, .grok] {
+            var context = AgentContext(agent: agent, session: nil)
+            context.add(.automaticCommands, false, Source(.configuration))
+            context.add(.permitsAdminTool, true, Source(.defaults))
+            func assess(_ rules: SourceStatus...) -> Finding {
+                Finding(.administrator, context, facts: rules.map {
+                    Evidence(.passwordlessHighImpactRule, .user, $0, source: Source(.sudo))
+                })
+            }
+
+            for row in [assess(.skipped), assess(.limitedRule), assess(.skipped, .limitedRule)] {
+                XCTAssertEqual(row.state, .normal, agent.rawValue)
+                XCTAssertTrue(row.missing.isEmpty)
+            }
+            for row in [assess(), assess(.unreadable), assess(.changed), assess(.skipped, .unreadable)] {
+                XCTAssertEqual(row.state, .unknown, agent.rawValue)
+                XCTAssertEqual(row.missing, [.passwordlessHighImpactRule])
+            }
+            XCTAssertEqual(assess(.observed(true)).state, .attention, agent.rawValue)
+        }
+    }
+
+    func testSkippedSudoDoesNotClearPiOrAutomaticReview() throws {
+        try fixture { root, _ in
+            let files = LocalFiles(home: root.path, isolated: true)
+            let skipped = Evidence(.passwordlessHighImpactRule, .user, .skipped, source: Source(.sudo))
+            let automatic = ClaudePolicy(mode: "auto").context(home: root.path, version: RuleReview.claude)
+            for ctx in [automatic, try CodexPolicy().context(), AgentContext.load(.pi, files: files)] {
+                let row = Finding(.administrator, ctx, facts: [skipped])
+                XCTAssertEqual(row.state, ctx.agent == .pi ? .attention : .unknown)
+                XCTAssertTrue(row.missing.contains(.passwordlessHighImpactRule))
+            }
+        }
+    }
+
     func testSandboxExcludesLimitedRuleButKeepsBroadOrUnreadableRules() throws {
         let sandbox = try codexWithUserReviewer()
         func assess(_ status: SourceStatus) -> Finding {
