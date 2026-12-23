@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-Hans.md) · [Report a security issue](SECURITY.md)
 
-MacWard checks the permissions of Claude Code and Codex and reviews up to 20 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
+MacWard checks the permissions of six AI tools (Claude Code, Codex, Pi, Gemini CLI, Grok Build and Antigravity CLI) and reviews up to 20 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
 
 **[Download for Mac](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [Website](https://macward.lzhgus.com) · [Build from source](#build-from-source)
 
@@ -52,7 +52,22 @@ After your first checkup, MacWard checks again once a day while it’s open. You
 
 If you accept a risk, choose **Stop reminding me**. This changes reminders only. You can choose **Remind me again**, and a riskier result can bring a reminder back.
 
-MacWard isn’t antivirus software. It checks only Claude Code and Codex, and it doesn’t inspect the behavior of project scripts, hooks or MCP servers. The rules were last checked on **December 23, 2026**, with **Claude Code 2.1.357** and **Codex 0.180.0**. For a detected Claude Code version above 2.1.x, otherwise normal results become unverified. Starting with Codex 0.180.0, AI may review requests by default in writable workspaces. When no reviewer is specified, MacWard accounts for that possibility even on older versions.
+MacWard isn’t antivirus software. It doesn’t inspect the behavior of project scripts, hooks, extensions or MCP servers. If it finds another AI tool it doesn’t support yet, such as OpenCode, Copilot CLI or Cursor, it lists the name and doesn’t check it.
+
+The rules were last checked on **December 23, 2026**, with these versions:
+
+| Tool | Version |
+| --- | --- |
+| Claude Code | 2.1.357 |
+| Codex | 0.180.0 |
+| Pi | 1.11.0 |
+| Gemini CLI | 0.74.1 |
+| Grok Build | 1.0.116 |
+| Antigravity CLI | 1.6.3 |
+
+For Claude Code, Pi, Gemini CLI and Grok Build, otherwise normal results become unverified if the installed version is from a newer release series. MacWard can’t read the version of Antigravity CLI, so its results are never shown as normal.
+
+Starting with Codex 0.180.0, AI may review requests by default in writable workspaces. When no reviewer is specified, MacWard accounts for that possibility even on older versions.
 
 ## Privacy
 
@@ -66,12 +81,14 @@ MacWard doesn’t start an AI session, install a package, test a key or connect 
 <summary>What a check can read</summary>
 
 - **Tool settings** — `~/.claude/settings.json`, `~/.codex/config.toml` and, for project trust, `~/.claude.json`. MacWard also checks managed preferences for both tools under `/Library/Managed Preferences/`, Claude Code’s `managed-settings.json` and `managed-settings.d/` under `/Library/Application Support/ClaudeCode/`, and `config.toml`, `managed_config.toml` and `requirements.toml` under `/etc/codex/`.
-- **Installations and sessions** — Known executable locations, links and package metadata, including local, Homebrew, npm and version-manager locations. MacWard checks processes owned by your account, including potential Node.js and Bun launchers. It examines startup arguments and working directories to identify permissions. It doesn’t save raw arguments.
+- **More tool settings** — For Pi, `settings.json` and `trust.json` in `~/.pi/agent/`. For Gemini CLI, `settings.json` and `trustedFolders.json` in `~/.gemini/`, and `system-defaults.json` and `settings.json` in `/Library/Application Support/GeminiCli/`. For Grok Build, `config.toml`, `managed_config.toml`, `requirements.toml` and `version.json` in `~/.grok/`, and `managed_config.toml` and `requirements.toml` in `/etc/grok/`. Grok Build can also follow Claude Code permissions, so MacWard reads `~/.claude/settings.local.json` for it. For Antigravity CLI, `~/.gemini/antigravity-cli/settings.json`.
+- **File names only** — MacWard checks whether there are entries in `~/.pi/agent/extensions/`, the Gemini CLI `policies` folders and `~/.grok/sessions/`, and whether `~/.pi/agent/mcp.json` exists. It doesn’t open those files.
+- **Installations and sessions** — Known executable locations, links and package metadata, including local, Homebrew, npm and version-manager locations. MacWard checks processes owned by your account, including potential Node.js and Bun launchers. It examines startup arguments, working directories and a fixed list of environment variables that change Pi, Gemini CLI or Grok Build settings, such as `GEMINI_SANDBOX`. It doesn’t save raw arguments or keep other variables.
 - **Keys** — `~/.aws/credentials`, `~/.config/gcloud/application_default_credentials.json` and key headers directly in `~/.ssh/`. Public keys there are read to check key strength. These checks don’t cover every credential store. MacWard doesn’t save secret values, try passphrases or query your SSH agent or Keychain.
 - **SSH settings** — `~/.ssh/config`, `/etc/ssh/ssh_config` and files they include. MacWard reads them without running `ssh`.
 - **Package and editor settings** — `~/.npmrc`, `~/Library/Preferences/pnpm/rc` and `~/Library/Preferences/pnpm/config.yaml`, depending on the installed versions. For More Information, also the user settings of Yarn, Bun, uv, pip, VS Code and Cursor.
 - **Installed apps** — Only with app update checks on: names, identifiers and versions of apps in `/Applications`, and whether each has an App Store receipt.
-- **Folders you select** — `.claude/settings.json`, `.claude/settings.local.json`, `.codex/config.toml`, `.npmrc` and `pnpm-workspace.yaml`. MacWard checks whether `.mcp.json` and `.codex/hooks.json` exist without opening them. It may check for project markers and configuration names above a folder, without reading parent settings. macOS may ask for folder access.
+- **Folders you select** — `.claude/settings.json`, `.claude/settings.local.json`, `.codex/config.toml`, `.pi/settings.json`, `.gemini/settings.json`, `.grok/config.toml`, `.npmrc` and `pnpm-workspace.yaml`. MacWard checks whether `.mcp.json`, `.codex/hooks.json`, `.pi/mcp.json` and anything in `.pi/extensions/` exist without opening them. It may check for project markers and configuration names above a folder, without reading parent settings. macOS may ask for folder access.
 - **System information** — macOS preferences, service registrations and local status commands. When administrator access is possible or unclear, MacWard may run `sudo -k -n -l` to list rules without a password prompt. It doesn’t run the commands listed in those rules.
 
 </details>

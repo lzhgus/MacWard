@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MacWard — 看看 AI 能在你的 Mac 上做什么。</title>
-  <meta name="description" content="免费开源的 Mac App，帮你查看 Claude Code 和 Codex 的权限，还会检查最多 20 项 macOS 安全设置。">
+  <meta name="description" content="免费开源的 Mac App，帮你查看 Claude Code、Codex 等六款 AI 工具的权限，还会检查最多 20 项 macOS 安全设置。">
   <link rel="canonical" href="https://macward.lzhgus.com/zh/">
   <link rel="alternate" hreflang="x-default" href="https://macward.lzhgus.com/">
   <link rel="alternate" hreflang="en" href="https://macward.lzhgus.com/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://macward.lzhgus.com/zh/">
   <meta property="og:title" content="MacWard — 看看 AI 能在你的 Mac 上做什么。">
-  <meta property="og:description" content="免费开源的 Mac App，帮你查看 Claude Code 和 Codex 的权限，还会检查最多 20 项 macOS 安全设置。">
+  <meta property="og:description" content="免费开源的 Mac App，帮你查看 Claude Code、Codex 等六款 AI 工具的权限，还会检查最多 20 项 macOS 安全设置。">
   <meta property="og:image" content="https://macward.lzhgus.com/og-zh.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -37,9 +37,9 @@
   <div class="wrap">
     <p class="pill">免费开源，GPL-3.0 许可证</p>
     <h1>看看 AI 能在你的<br><span class="hl">Mac 上做什么。</span></h1>
-    <p class="lede">每天都在让 AI 帮忙干活，你知道它现在能做到哪一步吗？MacWard 会列出 Claude Code 和 Codex 在当前权限下<strong>能做什么</strong>，也会检查最多 20 项 macOS 安全设置。</p>
+    <p class="lede">每天都在让 AI 帮忙干活，你知道它现在能做到哪一步吗？MacWard 会列出 Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI 在当前权限下<strong>能做什么</strong>，也会检查最多 20 项 macOS 安全设置。</p>
     <div class="actions"><a class="btn primary" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>下载 Mac 版</a><a class="btn" href="https://github.com/lzhgus/MacWard"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.5 7 .9-5.200 4.900L18.200 21.400 12 17.900l-6.200 3.500 1.400-7.100L2 9.400l7-.9z"/></svg>在 GitHub 点星</a></div>
-    <p class="meta">0.2.0 版，支持 macOS 14 及以上，Apple 芯片和 Intel 都能用，已通过 Apple 公证。<a href="#source">也可以自己构建</a></p>
+    <p class="meta">0.3.0 版，支持 macOS 14 及以上，Apple 芯片和 Intel 都能用，已通过 Apple 公证。<a href="#source">也可以自己构建</a></p>
     <figure class="stage">
       <video controls playsinline preload="none" width="1920" height="1080" poster="/media/poster-zh.webp?v=0.2.0" aria-label="MacWard 配音演示，示例数据">
         <source src="/media/demo-zh.mp4?v=0.2.0" type="video/mp4">
@@ -149,7 +149,7 @@
       </div>
       <details><summary>检查会读取什么？</summary><p>可能读取工具和软件包设置、安装信息、会话启动选项、所选项目配置、SSH 设置、系统信息，以及部分凭据文件或密钥文件头。MacWard 不保存密钥值。</p></details>
       <details><summary>本机会保存什么？</summary><p>所选文件夹路径、提醒选择和相关判断摘要、窗口大小和位置、检查设置、上次检查的问题级别，以及撤销信息。</p></details>
-      <details><summary>哪些情况看不到？</summary><p>“AI 权限”只检查 Claude Code 和 Codex。MacWard 不是杀毒软件，也不分析项目脚本、钩子或 MCP 服务具体会做什么。工具更新后，权限规则可能会变。</p></details>
+      <details><summary>哪些情况看不到？</summary><p>“AI 权限”检查 Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI。MacWard 读不到 Antigravity CLI 的版本号，所以它的结果不会显示正常。MacWard 不是杀毒软件，也不分析项目脚本、钩子、扩展或 MCP 服务具体会做什么。工具更新后，权限规则可能会变。</p></details>
       <p class="more"><a href="https://github.com/lzhgus/MacWard/blob/main/README.zh-Hans.md">查看完整检查范围和版本说明</a></p>
     </div>
   </div>

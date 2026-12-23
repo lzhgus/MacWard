@@ -4,7 +4,7 @@
 
 [English](README.md) · [私密报告安全问题](SECURITY.md)
 
-MacWard 检查 Claude Code 和 Codex 的权限，以及最多 20 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
+MacWard 检查六款 AI 工具的权限（Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI），以及最多 20 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
 
 **[下载 Mac 版](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [官网](https://macward.lzhgus.com/zh/) · [从源码构建](#从源码构建)
 
@@ -52,7 +52,22 @@ MacWard 检查 Claude Code 和 Codex 的权限，以及最多 20 项 macOS 安�
 
 如果你了解并接受风险，可以点 **我知道了，不再提醒**。这只会关闭提醒，风险仍然存在。你可以随时点 **恢复提醒**，情况变得更危险时也可能再次收到提醒。
 
-MacWard 不是杀毒软件。它只检查 Claude Code 和 Codex，不分析项目脚本、钩子或 MCP 服务具体会做什么。规则最近核对于 **2026 年 12 月 23 日**，对应 **Claude Code 2.1.357** 和 **Codex 0.180.0**。如果检测到 Claude Code 高于 2.1.x，原本正常的结论会改成无法确认。从 Codex 0.180.0 起，可写工作区里的请求默认可能交给 AI 审核。如果没有明确指定由谁审核，MacWard 都会考虑这种可能，旧版也一样。
+MacWard 不是杀毒软件。它不分析项目脚本、钩子、扩展或 MCP 服务具体会做什么。如果发现暂不支持的 AI 工具，例如 OpenCode、Copilot CLI 或 Cursor，只会列出名字，不做检查。
+
+规则最近核对于 **2026 年 12 月 23 日**，对应这些版本：
+
+| 工具 | 版本 |
+| --- | --- |
+| Claude Code | 2.1.357 |
+| Codex | 0.180.0 |
+| Pi | 1.11.0 |
+| Gemini CLI | 0.74.1 |
+| Grok Build | 1.0.116 |
+| Antigravity CLI | 1.6.3 |
+
+如果 Claude Code、Pi、Gemini CLI 或 Grok Build 升级到了更新的版本系列，原本正常的结论会改成无法确认。MacWard 读不到 Antigravity CLI 的版本号，所以它的结果不会显示正常。
+
+从 Codex 0.180.0 起，可写工作区里的请求默认可能交给 AI 审核。如果没有明确指定由谁审核，MacWard 都会考虑这种可能，旧版也一样。
 
 ## 隐私
 
@@ -66,12 +81,14 @@ MacWard 不是杀毒软件。它只检查 Claude Code 和 Codex，不分析项�
 <summary>检查时可能读取哪些内容</summary>
 
 - **工具设置**　读取 `~/.claude/settings.json`、`~/.codex/config.toml`，判断项目信任时还会读取 `~/.claude.json`。也会检查 `/Library/Managed Preferences/` 下两款工具的托管偏好、`/Library/Application Support/ClaudeCode/` 下的 `managed-settings.json` 和 `managed-settings.d/`，以及 `/etc/codex/` 下的 `config.toml`、`managed_config.toml` 和 `requirements.toml`。
-- **安装信息和会话**　检查常见的本地安装位置、程序入口、链接和软件包信息，包括 Homebrew、npm 和版本管理器相关目录。查看当前用户的进程，包括可能启动工具的 Node.js 和 Bun 进程，借助启动参数和工作目录判断权限，不保存命令行原文。
+- **其他工具设置**　Pi：`~/.pi/agent/` 下的 `settings.json` 和 `trust.json`。Gemini CLI：`~/.gemini/` 下的 `settings.json` 和 `trustedFolders.json`，以及 `/Library/Application Support/GeminiCli/` 下的 `system-defaults.json` 和 `settings.json`。Grok Build：`~/.grok/` 下的 `config.toml`、`managed_config.toml`、`requirements.toml` 和 `version.json`，以及 `/etc/grok/` 下的 `managed_config.toml` 和 `requirements.toml`。Grok Build 也可能沿用 Claude Code 的权限，所以还会为它读取 `~/.claude/settings.local.json`。Antigravity CLI：`~/.gemini/antigravity-cli/settings.json`。
+- **只看文件名**　查看 `~/.pi/agent/extensions/`、Gemini CLI 的 `policies` 文件夹和 `~/.grok/sessions/` 里有没有内容，以及 `~/.pi/agent/mcp.json` 是否存在，不打开这些文件。
+- **安装信息和会话**　检查常见的本地安装位置、程序入口、链接和软件包信息，包括 Homebrew、npm 和版本管理器相关目录。查看当前用户的进程，包括可能启动工具的 Node.js 和 Bun 进程，借助启动参数、工作目录和几个固定的环境变量判断权限。这些变量会改变 Pi、Gemini CLI 或 Grok Build 的设置，例如 `GEMINI_SANDBOX`。不保存命令行原文，也不保留其他变量。
 - **密钥**　检查 `~/.aws/credentials`、`~/.config/gcloud/application_default_credentials.json` 和直接放在 `~/.ssh/` 下的密钥文件头，也会读取那里的公钥来判断密钥强度。其他存放位置可能漏检。MacWard 不保存密钥值，不尝试密码，也不查询 SSH 代理或钥匙串。
 - **SSH 设置**　读取 `~/.ssh/config`、`/etc/ssh/ssh_config` 和其中引用的文件，不会运行 `ssh`。
 - **软件包和编辑器设置**　根据安装的版本读取 `~/.npmrc`、`~/Library/Preferences/pnpm/rc` 和 `~/Library/Preferences/pnpm/config.yaml`。“更多信息”还会读取 Yarn、Bun、uv、pip、VS Code 和 Cursor 的用户设置。
 - **已安装的 App**　只在开启应用更新检查后，读取 `/Applications` 下 App 的名称、标识和版本，以及是否有 App Store 收据。
-- **你选的项目**　检查 `.claude/settings.json`、`.claude/settings.local.json`、`.codex/config.toml`、`.npmrc` 和 `pnpm-workspace.yaml`。对 `.mcp.json` 和 `.codex/hooks.json` 只看是否存在，不打开文件。可能向上查找项目根目录的标记或配置文件名，不读取上级设置内容。macOS 可能会询问是否允许访问文件夹。
+- **你选的项目**　检查 `.claude/settings.json`、`.claude/settings.local.json`、`.codex/config.toml`、`.pi/settings.json`、`.gemini/settings.json`、`.grok/config.toml`、`.npmrc` 和 `pnpm-workspace.yaml`。对 `.mcp.json`、`.codex/hooks.json`、`.pi/mcp.json` 和 `.pi/extensions/` 里的内容只看是否存在，不打开文件。可能向上查找项目根目录的标记或配置文件名，不读取上级设置内容。macOS 可能会询问是否允许访问文件夹。
 - **系统信息**　读取 macOS 偏好、系统服务注册情况，并运行本地状态查询命令。当工具可能有管理员权限或暂时无法判断时，MacWard 可能运行 `sudo -k -n -l`，以无需输入密码的方式列出规则。不会执行规则列出的命令。
 
 </details>
