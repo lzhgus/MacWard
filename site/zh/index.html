@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MacWard — 看看 AI 能在你的 Mac 上做什么。</title>
-  <meta name="description" content="MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查 12 项 macOS 安全设置。">
+  <meta name="description" content="MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查最多 20 项 macOS 安全设置。">
   <link rel="alternate" hreflang="x-default" href="https://macward.lzhgus.com/">
   <link rel="canonical" href="https://macward.lzhgus.com/zh/">
   <link rel="alternate" hreflang="en" href="https://macward.lzhgus.com/">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://macward.lzhgus.com/zh/">
   <meta property="og:title" content="MacWard — 看看 AI 能在你的 Mac 上做什么。">
-  <meta property="og:description" content="MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查 12 项 macOS 安全设置。">
+  <meta property="og:description" content="MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查最多 20 项 macOS 安全设置。">
   <link rel="icon" href="/favicon-32.png">
   <link rel="stylesheet" href="/styles.css">
   <meta property="og:image" content="https://macward.lzhgus.com/og-zh.png">
@@ -30,13 +30,13 @@
 <div class="hero">
   <div>
     <h1>看看 AI 能在你的<br><em>Mac 上做什么。</em></h1>
-    <p>MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查 12 项 macOS 安全设置。哪些操作可以不问你就执行？体检能看出当前权限允许什么，无法判断 AI 实际做过什么。</p>
+    <p>MacWard 帮你查看 Claude Code 和 Codex 的权限，也会检查最多 20 项 macOS 安全设置。哪些操作可以不问你就执行？体检能看出当前权限允许什么，无法判断 AI 实际做过什么。</p>
     <div class="actions">
       <a class="button" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>下载 Mac 版</a>
       <a href="https://github.com/lzhgus/MacWard">查看源码 ↗</a>
     </div>
     <small>免费 · macOS 14 及以上 · GPL-3.0 开源</small>
-    <p><small>检查在本机完成，App 不发起任何网络请求。</small></p>
+    <p><small>检查在本机完成。除非你开启应用更新检查，否则不会联网。</small></p>
   </div>
   <figure class="access">
     <a href="/media/zh-Light.webp" class="light"><img src="/media/zh-Light-access.webp" alt="AI 权限 · 管理员权限"></a>
@@ -64,13 +64,14 @@
   </figure>
 </section>
 <section class="pair">
-  <div><h2>一次体检，<br>查看 12 项系统设置。</h2></div>
+  <div><h2>一次体检，<br>最多看 20 项设置。</h2>
+  <p>第一次体检后，MacWard 开着时会每天自动检查一次。发现新问题，菜单栏图标上会出现一个小圆点。</p></div>
   <figure class="settings">
     <a href="/media/zh-Light-system.webp" class="light"><picture><source media="(max-width:560px)" srcset="/media/zh-Light-mobile.webp"><img src="/media/zh-Light-settings.webp" alt="系统安全 · 文件保险箱"></picture></a>
     <a href="/media/zh-Dark-system.webp" class="dark"><picture><source media="(max-width:560px)" srcset="/media/zh-Dark-mobile.webp"><img src="/media/zh-Dark-settings.webp" alt="系统安全 · 文件保险箱"></picture></a>
     <figcaption>系统安全 · 文件保险箱 · 示例数据 · <span>查看完整窗口 ↗</span></figcaption>
   </figure>
-  <ul><li>文件保险箱</li><li>自动登录</li><li>系统完整性保护</li><li>Gatekeeper</li><li>远程登录</li><li>屏幕共享</li><li>文件共享</li><li>自动更新</li><li>唤醒后是否需要密码</li><li>防火墙</li><li>隔空投送</li><li>隔空播放接收</li></ul>
+  <ul><li>自动登录</li><li>唤醒后是否需要密码</li><li>防火墙</li><li>隐身模式</li><li>远程登录</li><li>屏幕共享</li><li>文件共享</li><li>打印机共享</li><li>隔空投送</li><li>隔空播放接收</li><li>自动下载更新</li><li>自动安装 macOS 更新</li><li>安全响应与系统文件</li><li>App Store 自动更新</li><li>文件保险箱</li><li>系统完整性保护</li><li>Gatekeeper</li><li>SSH 密钥强度</li><li>SSH 代理转发</li><li>SSH 主机校验</li></ul>
 </section>
 <section class="pair">
   <div><h2>哪些要提醒，<br>你说了算。</h2>
@@ -85,10 +86,11 @@
 </section>
 <section class="pair" id="privacy">
   <div><h2>检查在本机完成。</h2>
-  <p>无需账号，没有统计或上传服务。App 不发起任何网络请求。</p></div>
+  <p>无需账号，没有统计或上传服务。除非你开启应用更新检查，否则不会联网。</p>
+  <p>开启后，MacWard 每天最多从 formulae.brew.sh 下载一次公开的版本表，在你的 Mac 上比对。它不会发送已安装的 App 名称、版本或设备标识，但网站能看到你的 IP 地址。</p></div>
   <div>
-    <details><summary>检查会读取什么？</summary><p>可能读取工具和软件包设置、安装信息、会话启动选项、所选项目配置、系统信息，以及部分凭据文件或密钥文件头。MacWard 不保存密钥值。</p></details>
-    <details><summary>本机会保存什么？</summary><p>所选文件夹路径、提醒选择和相关判断摘要、窗口大小和位置，以及撤销信息。</p></details>
+    <details><summary>检查会读取什么？</summary><p>可能读取工具和软件包设置、安装信息、会话启动选项、所选项目配置、SSH 设置、系统信息，以及部分凭据文件或密钥文件头。MacWard 不保存密钥值。</p></details>
+    <details><summary>本机会保存什么？</summary><p>所选文件夹路径、提醒选择和相关判断摘要、窗口大小和位置、检查设置、上次检查的问题级别，以及撤销信息。</p></details>
     <details><summary>体检会改设置吗？</summary><p>体检不会改设置。对于支持的修改，MacWard 会先列出文件和具体值，等你确认后再改，改完重新检查。撤销前会先核对当前值。</p></details>
     <details><summary>哪些情况看不到？</summary><p>只检查 Claude Code 和 Codex，不分析项目脚本、钩子或 MCP 服务的行为。工具更新后，权限规则可能会变。</p></details>
     <p><a href="https://github.com/lzhgus/MacWard/blob/main/README.zh-Hans.md">查看完整检查范围和版本说明 ↗</a></p>

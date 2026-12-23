@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MacWard — See what AI can do on your Mac.</title>
-  <meta name="description" content="MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings.">
+  <meta name="description" content="MacWard checks the permissions of Claude Code and Codex and reviews up to 20 macOS security settings.">
   <link rel="alternate" hreflang="x-default" href="https://macward.lzhgus.com/">
   <link rel="canonical" href="https://macward.lzhgus.com/">
   <link rel="alternate" hreflang="en" href="https://macward.lzhgus.com/">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://macward.lzhgus.com/">
   <meta property="og:title" content="MacWard — See what AI can do on your Mac.">
-  <meta property="og:description" content="MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings.">
+  <meta property="og:description" content="MacWard checks the permissions of Claude Code and Codex and reviews up to 20 macOS security settings.">
   <link rel="icon" href="/favicon-32.png">
   <link rel="stylesheet" href="/styles.css">
   <meta property="og:image" content="https://macward.lzhgus.com/og-en.png">
@@ -30,13 +30,13 @@
 <div class="hero">
   <div>
     <h1>See what AI can do <em>on your Mac.</em></h1>
-    <p>MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings. It shows what these tools <strong>could do</strong> with their current access. It can’t tell you what they actually did.</p>
+    <p>MacWard checks the permissions of Claude Code and Codex and reviews up to 20 macOS security settings. It shows what these tools <strong>could do</strong> with their current access. It can’t tell you what they actually did.</p>
     <div class="actions">
       <a class="button" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download for Mac</a>
       <a href="https://github.com/lzhgus/MacWard">View source ↗</a>
     </div>
     <small>Free · macOS 14 or later · GPL-3.0</small>
-    <p><small>Checks run on your Mac. The app makes no network requests.</small></p>
+    <p><small>Checks run on your Mac. No network requests unless you turn on app update checks.</small></p>
   </div>
   <figure class="access">
     <a href="/media/en-Light.webp" class="light"><img src="/media/en-Light-access.webp" alt="AI Access · Administrator access"></a>
@@ -64,13 +64,14 @@
   </figure>
 </section>
 <section class="pair">
-  <div><h2>12 macOS settings in one checkup.</h2></div>
+  <div><h2>Up to 20 macOS settings in one checkup.</h2>
+  <p>After your first checkup, MacWard checks again once a day while it’s open. A dot on the menu bar icon tells you when something new turns up.</p></div>
   <figure class="settings">
     <a href="/media/en-Light-system.webp" class="light"><picture><source media="(max-width:560px)" srcset="/media/en-Light-mobile.webp"><img src="/media/en-Light-settings.webp" alt="System Security · FileVault"></picture></a>
     <a href="/media/en-Dark-system.webp" class="dark"><picture><source media="(max-width:560px)" srcset="/media/en-Dark-mobile.webp"><img src="/media/en-Dark-settings.webp" alt="System Security · FileVault"></picture></a>
     <figcaption>System Security · FileVault · Sample data · <span>Open full window ↗</span></figcaption>
   </figure>
-  <ul><li>FileVault</li><li>Automatic login</li><li>System Integrity Protection</li><li>Gatekeeper</li><li>Remote Login</li><li>Screen Sharing</li><li>File Sharing</li><li>Automatic updates</li><li>Password after wake</li><li>Firewall</li><li>AirDrop</li><li>AirPlay Receiver</li></ul>
+  <ul><li>Automatic login</li><li>Password after wake</li><li>Firewall</li><li>Stealth mode</li><li>Remote Login</li><li>Screen Sharing</li><li>File Sharing</li><li>Printer Sharing</li><li>AirDrop</li><li>AirPlay Receiver</li><li>Automatic downloads</li><li>Automatic macOS installation</li><li>Security responses</li><li>App Store updates</li><li>FileVault</li><li>System Integrity Protection</li><li>Gatekeeper</li><li>SSH key strength</li><li>SSH agent forwarding</li><li>SSH host verification</li></ul>
 </section>
 <section class="pair">
   <div><h2>You decide what needs attention.</h2>
@@ -85,10 +86,11 @@
 </section>
 <section class="pair" id="privacy">
   <div><h2>Checked on your Mac.</h2>
-  <p>No account, analytics or upload service. The app makes no network requests.</p></div>
+  <p>No account, analytics or upload service. No network requests unless you turn on app update checks.</p>
+  <p>With them on, MacWard downloads a public version list from formulae.brew.sh, at most once a day, and compares it on your Mac. It sends no installed app names, versions or device IDs. The site can see your IP address.</p></div>
   <div>
-    <details><summary>What can a check read?</summary><p>Tool and package settings, installation details, session startup options, selected project settings, system information and certain credential files or key headers. MacWard doesn’t save secret values.</p></details>
-    <details><summary>What stays in local preferences?</summary><p>Selected folder paths, reminder choices and supporting summaries, window size and position, and undo information.</p></details>
+    <details><summary>What can a check read?</summary><p>Tool and package settings, installation details, session startup options, selected project settings, SSH settings, system information and certain credential files or key headers. MacWard doesn’t save secret values.</p></details>
+    <details><summary>What stays in local preferences?</summary><p>Selected folder paths, reminder choices and supporting summaries, window size and position, check settings, issue levels from the last check, and undo information.</p></details>
     <details><summary>Will a scan change my settings?</summary><p>Scanning leaves settings unchanged. For supported changes, MacWard shows the file and value first, waits for confirmation and checks again afterward. Undo checks the current value before restoring the old one.</p></details>
     <details><summary>What are the limits?</summary><p>Only Claude Code and Codex are covered. MacWard doesn’t inspect the behavior of project scripts, hooks or MCP servers. Newer tool versions may behave differently.</p></details>
     <p><a href="https://github.com/lzhgus/MacWard#readme">Read the full scope and version notes ↗</a></p>

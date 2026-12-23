@@ -4,7 +4,7 @@
 
 [English](README.md) · [私密报告安全问题](SECURITY.md)
 
-MacWard 检查 Claude Code 和 Codex 的权限，以及 12 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
+MacWard 检查 Claude Code 和 Codex 的权限，以及最多 20 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
 
 **[下载 Mac 版](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [官网](https://macward.lzhgus.com/zh/) · [从源码构建](#从源码构建)
 
@@ -23,7 +23,23 @@ MacWard 检查 Claude Code 和 Codex 的权限，以及 12 项 macOS 安全设�
 
 点 **检查项目文件夹**，可以比较项目和默认设置。列表会标出放宽或收紧的地方。有些权限要等你信任项目后才生效。正在运行的会话按启动选项单独检查。会话里临时切换的模式、其他程序如何代为审批，MacWard 都看不到。
 
-**系统安全**会检查文件保险箱、自动登录、系统完整性保护、Gatekeeper、远程登录、屏幕共享、文件共享、自动更新、唤醒后是否需要密码、防火墙、隔空投送和隔空播放接收。
+**系统安全**最多检查 20 项设置，分成五组：
+
+| 分组 | 检查项 |
+| --- | --- |
+| 登录和锁屏 | 自动登录、唤醒后是否需要密码 |
+| 防火墙和共享 | 防火墙、隐身模式、远程登录、屏幕共享、文件共享、打印机共享、隔空投送、隔空播放接收 |
+| macOS 更新 | 自动下载、自动安装 macOS、安全响应与系统文件、App Store 自动更新 |
+| 系统保护 | 文件保险箱、系统完整性保护、Gatekeeper |
+| 开发者 | SSH 密钥强度、代理转发、主机校验。用到 SSH 时才显示 |
+
+**更多信息**只供参考，不计入结果，例如防火墙放行了哪些 App、时间机器有没有设置备份目的地。
+
+## 有变化时提醒你
+
+第一次体检后，MacWard 开着时会每天自动检查一次。你可以在 **设置** 里改成每 6 小时或只手动检查，也可以关掉不需要的检查项。自动检查会跳过项目文件夹。发现新问题时，菜单栏图标上会出现一个小圆点。通知和登录时打开默认关闭，由你决定要不要开。
+
+**应用更新**可以对照 [Homebrew Cask](https://formulae.brew.sh/cask/) 的公开版本表，看看“应用程序”文件夹里哪些 App 有较新的版本。这项功能默认关闭。有些 App 对不上，会显示无法确认。MacWard 不会替你下载或安装更新。
 
 ## 怎么看结果
 
@@ -40,21 +56,27 @@ MacWard 不是杀毒软件。它只检查 Claude Code 和 Codex，不分析项�
 
 ## 隐私
 
-检查在你的 Mac 上完成。MacWard 不需要账号，没有统计或上传服务，也不发起任何网络请求。检查不会启动 AI 会话、安装软件包、试用密钥或连接服务器。
+检查在你的 Mac 上完成。MacWard 不需要账号，没有统计或上传服务。除非你开启应用更新检查，否则它不会联网。
+
+开启后，MacWard 每天最多从 `formulae.brew.sh` 下载一次公开的版本表，在你的 Mac 上比对。它不会发送已安装的 App 名称、版本或设备标识，但网站能看到你的 IP 地址。关闭后会停止联网，并删除保存的版本表。
+
+检查不会启动 AI 会话、安装软件包、试用密钥或连接服务器。
 
 <details>
 <summary>检查时可能读取哪些内容</summary>
 
 - **工具设置**　读取 `~/.claude/settings.json`、`~/.codex/config.toml`，判断项目信任时还会读取 `~/.claude.json`。也会检查 `/Library/Managed Preferences/` 下两款工具的托管偏好、`/Library/Application Support/ClaudeCode/` 下的 `managed-settings.json` 和 `managed-settings.d/`，以及 `/etc/codex/` 下的 `config.toml`、`managed_config.toml` 和 `requirements.toml`。
 - **安装信息和会话**　检查常见的本地安装位置、程序入口、链接和软件包信息，包括 Homebrew、npm 和版本管理器相关目录。查看当前用户的进程，包括可能启动工具的 Node.js 和 Bun 进程，借助启动参数和工作目录判断权限，不保存命令行原文。
-- **密钥**　检查 `~/.aws/credentials`、`~/.config/gcloud/application_default_credentials.json` 和直接放在 `~/.ssh/` 下的密钥文件头。其他存放位置可能漏检。MacWard 不保存密钥值，不尝试密码，也不查询 SSH 代理或钥匙串。
-- **软件包设置**　根据安装的版本读取 `~/.npmrc`、`~/Library/Preferences/pnpm/rc` 和 `~/Library/Preferences/pnpm/config.yaml`。
+- **密钥**　检查 `~/.aws/credentials`、`~/.config/gcloud/application_default_credentials.json` 和直接放在 `~/.ssh/` 下的密钥文件头，也会读取那里的公钥来判断密钥强度。其他存放位置可能漏检。MacWard 不保存密钥值，不尝试密码，也不查询 SSH 代理或钥匙串。
+- **SSH 设置**　读取 `~/.ssh/config`、`/etc/ssh/ssh_config` 和其中引用的文件，不会运行 `ssh`。
+- **软件包和编辑器设置**　根据安装的版本读取 `~/.npmrc`、`~/Library/Preferences/pnpm/rc` 和 `~/Library/Preferences/pnpm/config.yaml`。“更多信息”还会读取 Yarn、Bun、uv、pip、VS Code 和 Cursor 的用户设置。
+- **已安装的 App**　只在开启应用更新检查后，读取 `/Applications` 下 App 的名称、标识和版本，以及是否有 App Store 收据。
 - **你选的项目**　检查 `.claude/settings.json`、`.claude/settings.local.json`、`.codex/config.toml`、`.npmrc` 和 `pnpm-workspace.yaml`。对 `.mcp.json` 和 `.codex/hooks.json` 只看是否存在，不打开文件。可能向上查找项目根目录的标记或配置文件名，不读取上级设置内容。macOS 可能会询问是否允许访问文件夹。
 - **系统信息**　读取 macOS 偏好、系统服务注册情况，并运行本地状态查询命令。当工具可能有管理员权限或暂时无法判断时，MacWard 可能运行 `sudo -k -n -l`，以无需输入密码的方式列出规则。不会执行规则列出的命令。
 
 </details>
 
-MacWard 会在本机偏好里保存所选文件夹路径、提醒选择和相应的判断摘要、窗口位置和大小，以及撤销所需的信息。移除文件夹后，之后的检查就不再包含它。
+MacWard 会在本机偏好里保存所选文件夹路径、提醒选择和相应的判断摘要、窗口位置和大小、检查和通知设置、上次检查的问题级别，以及撤销所需的信息。移除文件夹后，之后的检查就不再包含它。
 
 ### 哪些内容可能会改动
 
@@ -97,4 +119,4 @@ xcodebuild -project MacWard.xcodeproj -scheme MacWard -configuration Release \
 
 ## 许可证
 
-[GNU 通用公共许可证第 3 版（GPL-3.0）](LICENSE)
+[GNU 通用公共许可证第 3 版（GPL-3.0）](LICENSE)。App 版本数据来自 Homebrew Cask，见[第三方声明](THIRD_PARTY_NOTICES.md)。

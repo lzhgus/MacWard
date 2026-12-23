@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-Hans.md) · [Report a security issue](SECURITY.md)
 
-MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
+MacWard checks the permissions of Claude Code and Codex and reviews up to 20 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
 
 **[Download for Mac](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [Website](https://macward.lzhgus.com) · [Build from source](#build-from-source)
 
@@ -23,7 +23,23 @@ On macOS 14 or later, choose **Run checkup**. Open **AI Access** to see which co
 
 Choose **Check project folder** to compare a folder’s settings with your defaults. The list shows differences in either direction. Some permissions only take effect if you trust the project. Running sessions are checked separately, using their startup options. MacWard can’t see later changes inside a session or how another app handles approvals.
 
-**System Security** checks FileVault, automatic login, System Integrity Protection, Gatekeeper, Remote Login, Screen Sharing, File Sharing, automatic updates, the password requirement after wake, the firewall, AirDrop and the AirPlay Receiver.
+**System Security** covers up to 20 settings in five groups:
+
+| Group | Checks |
+| --- | --- |
+| Sign-in and lock screen | Automatic login, password after wake |
+| Firewall and sharing | Firewall, stealth mode, Remote Login, Screen Sharing, File Sharing, Printer Sharing, AirDrop, AirPlay Receiver |
+| macOS updates | Automatic downloads, automatic macOS installation, security responses and system files, App Store updates |
+| System protection | FileVault, System Integrity Protection, Gatekeeper |
+| Developer | SSH key strength, agent forwarding, host verification. Shown when you use SSH. |
+
+**More Information** lists details that don’t count toward your results, such as apps allowed through the firewall and whether Time Machine has a backup destination.
+
+## Keep an eye on changes
+
+After your first checkup, MacWard checks again once a day while it’s open. You can choose every 6 hours or manual checks in **Settings**, and turn off any check you don’t need. Automatic checks skip your project folders. When one finds something new, a dot appears on the menu bar icon. Notifications and opening at login are off until you turn them on.
+
+**App Updates** can show which apps in your Applications folder have a newer version in the [Homebrew Cask](https://formulae.brew.sh/cask/) list. It’s off by default. MacWard can’t match every app, so some stay unverified. It doesn’t download or install updates.
 
 ## Read the results
 
@@ -40,21 +56,27 @@ MacWard isn’t antivirus software. It checks only Claude Code and Codex, and it
 
 ## Privacy
 
-Checks run on your Mac. MacWard has no account, analytics or upload service. The app makes no network requests. It doesn’t start an AI session, install a package, test a key or connect to a server.
+Checks run on your Mac. MacWard has no account, analytics or upload service. It makes no network requests unless you turn on app update checks.
+
+With app update checks on, MacWard downloads one public version list from `formulae.brew.sh`, at most once a day, and compares it on your Mac. It sends no installed app names, versions or device IDs. The site can see your IP address. Turning the feature off stops the requests and deletes the saved list.
+
+MacWard doesn’t start an AI session, install a package, test a key or connect to a server.
 
 <details>
 <summary>What a check can read</summary>
 
 - **Tool settings** — `~/.claude/settings.json`, `~/.codex/config.toml` and, for project trust, `~/.claude.json`. MacWard also checks managed preferences for both tools under `/Library/Managed Preferences/`, Claude Code’s `managed-settings.json` and `managed-settings.d/` under `/Library/Application Support/ClaudeCode/`, and `config.toml`, `managed_config.toml` and `requirements.toml` under `/etc/codex/`.
 - **Installations and sessions** — Known executable locations, links and package metadata, including local, Homebrew, npm and version-manager locations. MacWard checks processes owned by your account, including potential Node.js and Bun launchers. It examines startup arguments and working directories to identify permissions. It doesn’t save raw arguments.
-- **Keys** — `~/.aws/credentials`, `~/.config/gcloud/application_default_credentials.json` and key headers directly in `~/.ssh/`. These checks don’t cover every credential store. MacWard doesn’t save secret values, try passphrases or query your SSH agent or Keychain.
-- **Package settings** — `~/.npmrc`, `~/Library/Preferences/pnpm/rc` and `~/Library/Preferences/pnpm/config.yaml`, depending on the installed versions.
+- **Keys** — `~/.aws/credentials`, `~/.config/gcloud/application_default_credentials.json` and key headers directly in `~/.ssh/`. Public keys there are read to check key strength. These checks don’t cover every credential store. MacWard doesn’t save secret values, try passphrases or query your SSH agent or Keychain.
+- **SSH settings** — `~/.ssh/config`, `/etc/ssh/ssh_config` and files they include. MacWard reads them without running `ssh`.
+- **Package and editor settings** — `~/.npmrc`, `~/Library/Preferences/pnpm/rc` and `~/Library/Preferences/pnpm/config.yaml`, depending on the installed versions. For More Information, also the user settings of Yarn, Bun, uv, pip, VS Code and Cursor.
+- **Installed apps** — Only with app update checks on: names, identifiers and versions of apps in `/Applications`, and whether each has an App Store receipt.
 - **Folders you select** — `.claude/settings.json`, `.claude/settings.local.json`, `.codex/config.toml`, `.npmrc` and `pnpm-workspace.yaml`. MacWard checks whether `.mcp.json` and `.codex/hooks.json` exist without opening them. It may check for project markers and configuration names above a folder, without reading parent settings. macOS may ask for folder access.
 - **System information** — macOS preferences, service registrations and local status commands. When administrator access is possible or unclear, MacWard may run `sudo -k -n -l` to list rules without a password prompt. It doesn’t run the commands listed in those rules.
 
 </details>
 
-MacWard stores selected folder paths, reminder choices and their supporting summaries, window position and size, and undo information in local preferences. Removing a folder from the list stops future checks of it.
+MacWard stores selected folder paths, reminder choices and their supporting summaries, window position and size, check and notification settings, issue levels from the last check, and undo information in local preferences. Removing a folder from the list stops future checks of it.
 
 ### What can change
 
@@ -97,4 +119,4 @@ The Developer ID build requests a secure timestamp from Apple. This command does
 
 ## License
 
-[GNU General Public License v3.0 (GPL-3.0)](LICENSE)
+[GNU General Public License v3.0 (GPL-3.0)](LICENSE). App version data comes from Homebrew Cask. See [third-party notices](THIRD_PARTY_NOTICES.md).
