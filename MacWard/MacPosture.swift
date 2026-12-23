@@ -29,6 +29,12 @@ enum SystemCheck: String, CaseIterable {
         }
     }
 
+    static let automaticCheck = "AutomaticCheckEnabled"
+
+    var updateReadKeys: [String] {
+        self == .download ? updateKeys + [Self.automaticCheck] : updateKeys
+    }
+
     // Equal-priority AI findings use order zero.
     var impactOrder: Int { Self.allCases.firstIndex(of: self)! + 1 }
 
@@ -61,7 +67,7 @@ enum SystemCheck: String, CaseIterable {
 
 struct SystemItem: Identifiable, Equatable {
     enum Value: Equatable {
-        case on, off, unavailable, changing, custom, incomplete
+        case on, off, unavailable, symlink, changing, custom, incomplete
         case immediate, seconds(Int), everyone, contacts, remoteAccess, scoped, defaultOff, defaultAsk, acceptNew, weak, strong
     }
 
@@ -151,7 +157,7 @@ struct SystemItem: Identifiable, Equatable {
         return unknown
     }
 
-    private static func flag(_ raw: Any?) -> Bool? {
+    static func flag(_ raw: Any?) -> Bool? {
         guard let number = raw as? NSNumber else { return nil }
         if number == 0 { return false }
         if number == 1 { return true }
@@ -160,8 +166,9 @@ struct SystemItem: Identifiable, Equatable {
 
     static func update(_ check: SystemCheck, _ values: [String: Any], managed: Bool = false,
                        effective: [String: Any]? = nil) -> SystemItem {
-        let keys = check.updateKeys
+        let keys = check.updateReadKeys
         guard !managed, !keys.isEmpty, keys.allSatisfy({ key in
+            if key == SystemCheck.automaticCheck && values[key] == nil { return effective?[key] == nil }
             guard let stored = flag(values[key]) else { return false }
             return effective == nil || flag(effective?[key]) == stored
         }) else {
@@ -169,7 +176,8 @@ struct SystemItem: Identifiable, Equatable {
         }
         let disabled = keys.filter { flag(values[$0]) == false }
         if disabled.isEmpty { return SystemItem(check, .on, .normal) }
-        var item = SystemItem(check, disabled.count == keys.count ? .off : .incomplete, .attention)
+        let off = check.updateKeys.allSatisfy(disabled.contains)
+        var item = SystemItem(check, off ? .off : .incomplete, .attention)
         item.failures = disabled
         return item
     }
@@ -200,8 +208,9 @@ struct SystemItem: Identifiable, Equatable {
 }
 
 enum MacPosture {
-    static func scan() async -> [SystemItem] {
-        await withTaskGroup(of: [SystemItem].self) { group in
+    static func scan() async -> ([SystemItem], [SystemInfo]) {
+        async let information = SystemInfo.read()
+        let items = await withTaskGroup(of: [SystemItem].self) { group in
             group.addTask { LocalFiles.current().sshChecks() }
             group.addTask { readUpdates() }
             for check in SystemCheck.allCases where check.updateKeys.isEmpty &&
@@ -216,6 +225,13 @@ enum MacPosture {
             for await batch in group { items += batch }
             return items.sorted { $0.check.impactOrder < $1.check.impactOrder }
         }
+        var extra: [SystemInfo] = []
+        if items.contains(where: \.checkStealth),
+           let result = await runCheckCommand("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--listapps"], timeout: 2),
+           let apps = SystemInfo.firewall(result) {
+            extra.append(apps)
+        }
+        return (items, extra + (await information))
     }
 
     private static func forced(_ domain: String, _ keys: [String]) -> Bool {
@@ -225,17 +241,17 @@ enum MacPosture {
     private static func readUpdates() -> [SystemItem] {
         func readDomain(_ name: String, _ checks: [SystemCheck]) -> [SystemItem] {
             let domain = name as CFString
-            let keys = checks.flatMap(\.updateKeys)
+            let keys = checks.flatMap(\.updateReadKeys)
             guard CFPreferencesSynchronize(domain, kCFPreferencesAnyUser, kCFPreferencesAnyHost),
                   let values = CFPreferencesCopyMultiple(keys as CFArray, domain, kCFPreferencesAnyUser,
                                                          kCFPreferencesAnyHost) as? [String: Any] else {
                 return checks.map { SystemItem($0, .unavailable, .unknown) }
             }
             return checks.map { check in
-                let managed = forced(name, check.updateKeys) || (check != .store &&
+                let managed = forced(name, check.updateReadKeys) || (check != .store &&
                     forced("com.apple.configuration.softwareupdate.settings", ["AutomaticActions"]))
                 var effective: [String: Any] = [:]
-                for key in check.updateKeys { effective[key] = CFPreferencesCopyAppValue(key as CFString, domain) }
+                for key in check.updateReadKeys { effective[key] = CFPreferencesCopyAppValue(key as CFString, domain) }
                 return .update(check, values, managed: managed, effective: effective)
             }
         }

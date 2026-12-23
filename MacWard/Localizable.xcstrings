@@ -5921,22 +5921,6 @@
         }
       }
     },
-    "We couldn’t verify this setting. It may be managed by your organization.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We couldn’t verify this setting. It may be managed by your organization."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法确认这项设置。它可能由你所在的组织管理。"
-          }
-        }
-      }
-    },
     "Stealth mode helps keep this Mac from responding to unexpected network probes.": {
       "localizations": {
         "en": {
@@ -6188,7 +6172,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 检查"
+            "value": "检查于 %@"
           }
         }
       }
@@ -6365,6 +6349,534 @@
           "stringUnit": {
             "state": "translated",
             "value": "只对指定的服务器放宽了身份校验。建议只对你信任的服务器这样设置。"
+          }
+        }
+      }
+    },
+    "More Information": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Information"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多信息"
+          }
+        }
+      }
+    },
+    "For reference only · Not counted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For reference only · Not counted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅供参考，不算问题"
+          }
+        }
+      }
+    },
+    "Guest Login": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Login"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访客登录"
+          }
+        }
+      }
+    },
+    "Terminal Secure Keyboard Entry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal Secure Keyboard Entry"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端安全键盘输入"
+          }
+        }
+      }
+    },
+    "Lockdown Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockdown Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定模式"
+          }
+        }
+      }
+    },
+    "Apple designed Lockdown Mode for the small number of people at risk of highly targeted attacks.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple designed Lockdown Mode for the small number of people at risk of highly targeted attacks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定模式适合少数可能遭受针对性攻击的人。"
+          }
+        }
+      }
+    },
+    "Home Sharing on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Sharing on"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家庭共享已开启"
+          }
+        }
+      }
+    },
+    "Home Sharing off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Sharing off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家庭共享已关闭"
+          }
+        }
+      }
+    },
+    "Guest sharing on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest sharing on"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开共享已开启"
+          }
+        }
+      }
+    },
+    "Guest sharing off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest sharing off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开共享已关闭"
+          }
+        }
+      }
+    },
+    "Media Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "媒体共享"
+          }
+        }
+      }
+    },
+    "Current Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Account"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前账号"
+          }
+        }
+      }
+    },
+    "Administrator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理员"
+          }
+        }
+      }
+    },
+    "Not an administrator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not an administrator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非管理员"
+          }
+        }
+      }
+    },
+    "Administrator accounts are common on Macs. You may still need a password to make changes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrator accounts are common on Macs. You may still need a password to make changes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Mac 上使用管理员账号很常见。更改设置时仍可能需要密码。"
+          }
+        }
+      }
+    },
+    "Time Machine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time Machine"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间机器"
+          }
+        }
+      }
+    },
+    "No destination set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No destination set"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置备份目的地"
+          }
+        }
+      }
+    },
+    "Destination set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destination set"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已设置备份目的地"
+          }
+        }
+      }
+    },
+    "This shows whether a backup destination is set. It doesn’t tell you whether backups succeeded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This shows whether a backup destination is set. It doesn’t tell you whether backups succeeded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里只显示是否设置了备份目的地，无法据此判断备份是否成功。"
+          }
+        }
+      }
+    },
+    "Last macOS Update Check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last macOS Update Check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次检查 macOS 更新"
+          }
+        }
+      }
+    },
+    "%@ · %lld recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld recorded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 记录了 %lld 项更新"
+          }
+        }
+      }
+    },
+    "These results may be out of date. MacWard only reads the last check saved by macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These results may be out of date. MacWard only reads the last check saved by macOS."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 只读取 macOS 保存的上次检查结果。这些记录可能已经过时。"
+          }
+        }
+      }
+    },
+    "Last Restart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last Restart"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次重启"
+          }
+        }
+      }
+    },
+    "Apps Allowed by the Firewall": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps Allowed by the Firewall"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防火墙放行的应用"
+          }
+        }
+      }
+    },
+    "%lld allowed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld allowed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已放行 %lld 个"
+          }
+        }
+      }
+    },
+    "Allowing %@ through the firewall also allows every script it runs.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowing %@ through the firewall also allows every script it runs."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防火墙放行 %@，等于放行它运行的所有脚本。"
+          }
+        }
+      }
+    },
+    "Package Release Delays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package Release Delays"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "软件包发布后的等待时间"
+          }
+        }
+      }
+    },
+    "These are user settings. Projects and individual packages can have different rules.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are user settings. Projects and individual packages can have different rules."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里只显示用户设置。各个项目和软件包的规则可能不同。"
+          }
+        }
+      }
+    },
+    "Extension Update Delays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension Update Delays"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扩展更新延迟"
+          }
+        }
+      }
+    },
+    "VS Code uses this delay for automatic updates. Cursor also applies it to installs, and team rules can override it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VS Code uses this delay for automatic updates. Cursor also applies it to installs, and team rules can override it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VS Code 的延迟只用于自动更新。Cursor 安装扩展时也会等待，团队设置可能覆盖个人设置。"
+          }
+        }
+      }
+    },
+    "macOS has no record of this setting, or your organization manages it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS has no record of this setting, or your organization manages it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统没有记录这个开关，或者它由组织管理。"
+          }
+        }
+      }
+    },
+    "This file is a symbolic link. MacWard doesn’t follow it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is a symbolic link. MacWard doesn’t follow it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件是链接，MacWard 不会跟着读取。"
+          }
+        }
+      }
+    },
+    "This Mac won’t check for updates automatically.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac won’t check for updates automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 不会自动查找更新。"
           }
         }
       }

@@ -294,7 +294,7 @@ extension LocalFiles {
             guard fstat(fd, &info) == 0 else { throw Failure.blocked }
             remember(path, info)
             var used = false, hasPrivate = false, entries = 0, weak = 0, strong = 0
-            var incomplete = false
+            var incomplete = false, linked = false
             while true {
                 errno = 0
                 guard let entry = readdir(dir) else {
@@ -305,7 +305,8 @@ extension LocalFiles {
                 guard let name else { throw Failure.invalid }
                 if name == "." || name == ".." { continue }
                 entries += 1
-                guard entries <= 128, !Task.isCancelled else { throw Failure.blocked }
+                guard !Task.isCancelled else { throw Failure.blocked }
+                if entries > 128 { break }
                 if name.hasSuffix("-cert.pub") { continue }
                 if ["config", "known_hosts", "authorized_keys"].contains(name) { used = true }
                 if name.hasPrefix("id_"), !name.hasSuffix(".pub"),
@@ -314,20 +315,26 @@ extension LocalFiles {
                 }
                 guard name.hasSuffix(".pub") else { continue }
                 used = true
-                guard let bytes = try? data(path + "/" + name), let weakKey = Self.weakPublicKey(bytes) else {
-                    incomplete = true
-                    continue
-                }
-                if weakKey { weak += 1 } else { strong += 1 }
+                do {
+                    guard let bytes = try data(path + "/" + name), let weakKey = Self.weakPublicKey(bytes)
+                    else { throw Failure.invalid }
+                    if weakKey { weak += 1 } else { strong += 1 }
+                } catch Failure.symlink { linked = true }
+                catch { incomplete = true }
             }
-            guard used || hasPrivate else { return [] }
+            let overLimit = entries > 128
+            guard used || hasPrivate || overLimit else { return [] }
             var items: [SystemItem] = []
-            if weak > 0 { items.append(.init(.strength, .weak, .attention)) }
+            if overLimit { items.append(.init(.strength, .unavailable, .unknown)) }
+            else if weak > 0 { items.append(.init(.strength, .weak, .attention)) }
+            else if linked { items.append(.init(.strength, .symlink, .unknown)) }
             else if incomplete || (hasPrivate && strong == 0) { items.append(.init(.strength, .unavailable, .unknown)) }
             else if strong > 0 { items.append(.init(.strength, .strong, .normal)) }
             var settings = SSHSettings(self)
             items += settings.checks()
             return unchanged() ? items : items.map { .init($0.check, .unavailable, .unknown) }
+        } catch Failure.symlink {
+            return unknown.map { .init($0.check, .symlink, .unknown) }
         } catch { return unknown }
     }
 
@@ -392,7 +399,8 @@ private struct SSHSettings {
             try read(system + "/ssh_config", base: system)
             return [forwarding.item, hostCheck.item]
         } catch {
-            return [.init(.forwarding, .unavailable, .unknown), .init(.hostCheck, .unavailable, .unknown)]
+            let value: SystemItem.Value = (error as? LocalFiles.Failure) == .symlink ? .symlink : .unavailable
+            return [.init(.forwarding, value, .unknown), .init(.hostCheck, value, .unknown)]
         }
     }
 
@@ -413,10 +421,10 @@ private struct SSHSettings {
             guard words.count == 1 else { invalid = true; return }
             let value: SystemItem.Value
             switch (check, words[0].lowercased()) {
-            case (.forwarding, "no"): value = .off
+            case (.forwarding, "no"), (.forwarding, "false"): value = .off
             case (.forwarding, _): value = .on
-            case (.hostCheck, "no"), (.hostCheck, "off"): value = .off
-            case (.hostCheck, "ask"), (.hostCheck, "yes"): value = .on
+            case (.hostCheck, "no"), (.hostCheck, "off"), (.hostCheck, "false"): value = .off
+            case (.hostCheck, "ask"), (.hostCheck, "yes"), (.hostCheck, "true"): value = .on
             case (.hostCheck, "accept-new"): value = .acceptNew
             default: invalid = true; return
             }
@@ -474,7 +482,8 @@ private struct SSHSettings {
             guard let bytes = try files.data(path) else { return }
             data = bytes
         } catch LocalFiles.Failure.symlink where base == system {
-            data = try systemLink(path)
+            guard let bytes = try? systemLink(path) else { throw LocalFiles.Failure.symlink }
+            data = bytes
         }
         remaining -= 1
         guard let text = String(data: data, encoding: .utf8), !text.contains("\0")
@@ -492,8 +501,11 @@ private struct SSHSettings {
             switch directive {
             case "host":
                 let hosts = words.filter { !$0.hasPrefix("!") }
+                let universal = hosts.contains { pattern in
+                    pattern.contains("*") && pattern.allSatisfy { $0 == "*" || $0 == "?" }
+                }
                 if hosts.isEmpty { scope = .ignored }
-                else if hosts.contains("*") || parent != .global { scope = parent }
+                else if universal || parent != .global { scope = parent }
                 else { scope = .specific }
             case "match":
                 scope = words.map { $0.lowercased() } == ["all"] ? parent : .conditional

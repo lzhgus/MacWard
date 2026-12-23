@@ -120,6 +120,43 @@ final class MacPostureTests: XCTestCase {
         XCTAssertEqual(SystemItem.update(.security, ["CriticalUpdateInstall": true, "ConfigDataInstall": false]).value, .incomplete)
     }
 
+    func testExplicitlyDisabledAutomaticChecksAffectOnlyDownloads() {
+        let key = "AutomaticCheckEnabled"
+        let enabled = Dictionary(uniqueKeysWithValues: SystemCheck.Group.updates.checks.flatMap(\.updateKeys).map { ($0, true) })
+        var disabled = enabled
+        disabled[key] = false
+        let download = SystemItem.update(.download, disabled, effective: disabled)
+        XCTAssertEqual(download.state, .attention)
+        XCTAssertEqual(download.failures, [key])
+        for check in [SystemCheck.install, .security, .store] {
+            XCTAssertEqual(SystemItem.update(check, disabled).state, .normal)
+        }
+        XCTAssertEqual(SystemItem.update(.download, enabled, effective: enabled).state, .normal)
+        XCTAssertEqual(SystemItem.update(.download, disabled, managed: true).state, .unknown)
+        XCTAssertEqual(SystemItem.update(.download, enabled, effective: disabled).state, .unknown)
+        XCTAssertEqual(SystemItem.update(.download, disabled, effective: enabled).state, .unknown)
+        XCTAssertEqual(SystemItem.update(.download, ["AutomaticDownload": true, key: "no"]).state, .unknown)
+        XCTAssertEqual(SystemItem.update(.download, ["AutomaticDownload": true, key: true]).state, .normal)
+    }
+
+    private func chinese(_ key: String) throws -> String? {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("MacWard/Localizable.xcstrings")
+        let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let strings = catalog?["strings"] as? [String: [String: Any]]
+        let translations = strings?[key]?["localizations"] as? [String: [String: [String: String]]]
+        return translations?["zh-Hans"]?["stringUnit"]?["value"]
+    }
+
+    func testMissingSwitchExplanationIncludesBothReasons() throws {
+        XCTAssertEqual(try chinese("macOS has no record of this setting, or your organization manages it."),
+                       "系统没有记录这个开关，或者它由组织管理。")
+    }
+
+    func testChineseCheckedDateOrder() throws {
+        XCTAssertEqual(try chinese("Checked %@"), "检查于 %@")
+    }
+
     func testFiveGroupsAndConditionalStealth() {
         let checks = SystemCheck.Group.allCases.flatMap(\.checks)
         XCTAssertEqual(checks.count, 20)

@@ -42,7 +42,7 @@ extension SystemItem {
         switch value {
         case .on: "On"
         case .off: "Off"
-        case .unavailable: "Can’t read"
+        case .unavailable, .symlink: "Can’t read"
         case .changing: "Conversion in progress"
         case .custom: "Custom configuration"
         case .incomplete: "Not fully enabled"
@@ -98,12 +98,14 @@ extension SystemItem {
                 return "SIP uses a custom configuration. Review the protection status in System Information."
             case (.screen, _), (.files, _), (.remote, _):
                 return "The service status couldn’t be read. Check its switch in General → Sharing."
+            case (_, .symlink):
+                return "This file is a symbolic link. MacWard doesn’t follow it."
             case (.strength, _):
                 return "We couldn’t verify the strength of the public keys in your SSH folder."
             case (.forwarding, _), (.hostCheck, _):
                 return "We couldn’t verify this SSH setting. A file may be unreadable or a rule may depend on how you connect."
             case (.printing, _), (.stealth, _), (.download, _), (.install, _), (.security, _), (.store, _):
-                return "We couldn’t verify this setting. It may be managed by your organization."
+                return "macOS has no record of this setting, or your organization manages it."
             case (.login, _), (.drop, _):
                 return "A required preference was missing or unreadable. Verify it at the location below."
             default:
@@ -122,6 +124,9 @@ extension SystemItem {
             if value == .remoteAccess { return "The printing service allows remote access. Check who needs access even if printer sharing is off." }
             return state == .normal ? "Printer sharing is off." : "Other people may be able to use printers shared by this Mac."
         case .download:
+            if failures.contains(SystemCheck.automaticCheck) {
+                return "This Mac won’t check for updates automatically."
+            }
             return "Downloading updates in advance makes them ready to install sooner."
         case .install:
             return "Automatic installation helps keep macOS up to date."
@@ -195,6 +200,7 @@ extension SystemItem {
 struct SystemView: View {
     @Bindable var model: Checkup
     @State private var showAllowed = false
+    @State private var expandedInfo: SystemInfo.Kind?
 
     var body: some View {
         let active = model.settings.indices.filter { model.reminderState(model.settings[$0].reminder) != .allowed }
@@ -228,7 +234,48 @@ struct SystemView: View {
                     rows(allowed)
                 }
             }
+            if !model.information.isEmpty {
+                HStack {
+                    Text("More Information").fontWeight(.semibold)
+                    Spacer()
+                    Text("For reference only · Not counted").note(12)
+                }.padding(.top, 8)
+                VStack(spacing: 0) {
+                    ForEach(model.information) { item in
+                        if item.id != model.information.first?.id { Divider() }
+                        informationRow(item)
+                    }
+                }.card()
+            }
         }
+    }
+
+    private func informationRow(_ item: SystemInfo) -> some View {
+        let open = expandedInfo == item.id
+        let expandable = item.detail != nil || !item.apps.isEmpty
+        let row = HStack(spacing: 12) {
+            Text(item.title).fontWeight(.semibold).layoutPriority(1)
+            Spacer()
+            Text(verbatim: item.value).note().multilineTextAlignment(.trailing)
+            if expandable {
+                Image(systemName: open ? "chevron.down" : "chevron.right")
+                    .font(.caption).frame(width: 16).accessibilityHidden(true)
+            }
+        }.frame(minHeight: 41).contentShape(Rectangle())
+        return VStack(alignment: .leading, spacing: 6) {
+            if expandable {
+                Button { expandedInfo = open ? nil : item.id } label: { row }
+                    .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
+                if open {
+                    VStack(alignment: .leading, spacing: 5) {
+                        if let detail = item.detail { Text(detail).note() }
+                        ForEach(item.apps.indices, id: \.self) { index in
+                            Text(verbatim: item.apps[index])
+                        }
+                    }.padding(.bottom, 14)
+                }
+            } else { row.accessibilityElement(children: .combine) }
+        }.padding(.horizontal, 16)
     }
 
     private func rows(_ indices: [Int]) -> some View {

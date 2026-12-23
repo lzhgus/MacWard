@@ -46,6 +46,7 @@ targets:
       - MacWard/LocalExposure.swift
       - MacWard/AgentContext.swift
       - MacWard/MacPosture.swift
+      - MacWard/SystemInfo.swift
       - MacWard/Checkup.swift
       - MacWard/Reminder.swift
       - MacWard/ConfigEdit.swift

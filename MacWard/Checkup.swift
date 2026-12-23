@@ -33,6 +33,7 @@ final class Checkup {
     private(set) var projectNotices: [String: [ProjectNotice]] = [:]
     private(set) var incompleteRoots = Set<String>()
     var settings: [SystemItem] = []
+    var information: [SystemInfo] = []
     private(set) var isSample = false
     private(set) var claudeVersionMissing = false
     private var scanTask: Task<Void, Never>?
@@ -107,14 +108,17 @@ final class Checkup {
             guard let self, !Task.isCancelled else { return }
             if !isSample {
                 let skipSystem = isolated
-                let readSystem: @Sendable () async -> [SystemItem] = read ?? { skipSystem ? [] : await MacPosture.scan() }
+                let readSystem: @Sendable () async -> ([SystemItem], [SystemInfo]) = {
+                    if let read { return (await read(), []) }
+                    return skipSystem ? ([], []) : await MacPosture.scan()
+                }
                 async let system = readSystem()
                 let files = LocalFiles.current()
                 let folders = projectFolders
                 async let access = read == nil ? AgentScan.review(files: files, folders: folders) : AgentScan.Results()
                 let (items, findings) = await (system, access)
                 guard !Task.isCancelled else { return }
-                settings = items
+                (settings, information) = items
                 updateTools(findings, files: files)
             }
             reconcileSelection()

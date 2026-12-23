@@ -101,7 +101,7 @@ struct AllowedRisks: Codable {
         }
         var migrated = saved
         // v1 order: download, install, critical, system files, automatic checks.
-        // Automatic checks no longer count. App Store updates were never covered.
+        // Automatic checks share the download row. App Store updates were never covered.
         migrated.records = saved.records.flatMap { record -> [Reminder] in
             guard record.subject == "system|updates|user" else { return [record] }
             var result: [Reminder] = []
@@ -111,6 +111,9 @@ struct AllowedRisks: Codable {
                 for key in check.updateKeys {
                     if record.conditions["update\(index)"] == .present { reminder.conditions[key] = .present }
                     index += 1
+                }
+                if check == .download, record.conditions["update4"] == .present {
+                    reminder.conditions[SystemCheck.automaticCheck] = .present
                 }
                 if !reminder.conditions.isEmpty { result.append(reminder) }
             }

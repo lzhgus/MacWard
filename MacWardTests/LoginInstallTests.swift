@@ -203,6 +203,48 @@ final class LoginInstallTests: XCTestCase {
         }
     }
 
+    func testSSHAllHostWildcardEquivalents() throws {
+        try fixture { home, _ in
+            for host in ["?*", "**", "!example *?*", "*??"] {
+                try put("Host \(host)\nForwardAgent yes\nStrictHostKeyChecking no", ".ssh/config", home)
+                XCTAssertEqual(ssh(home).map(\.state), [.attention, .attention])
+            }
+            for host in ["?", "??", "a?*", "!** example"] {
+                try put("Host \(host)\nForwardAgent yes", ".ssh/config", home)
+                XCTAssertEqual(ssh(home).first?.value, .scoped)
+            }
+        }
+    }
+
+    func testSSHBooleanAliases() throws {
+        try fixture { home, _ in
+            try put("ForwardAgent false\nStrictHostKeyChecking TRUE", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.value), [.off, .on])
+            try put("ForwardAgent TRUE\nStrictHostKeyChecking false", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.attention, .attention])
+        }
+    }
+
+    func testSSHLinksHaveASpecificReason() throws {
+        try fixture { home, _ in
+            try put("", ".ssh/target", home)
+            for name in ["config", "example.pub"] {
+                try FileManager.default.createSymbolicLink(atPath: home.path + "/.ssh/" + name, withDestinationPath: "target")
+            }
+            let items = ssh(home)
+            XCTAssertEqual(items.map(\.state), [.unknown, .unknown, .unknown])
+            XCTAssertEqual(items.map(\.value), [.symlink, .symlink, .symlink])
+        }
+    }
+
+    func testSSHDirectoryLimitOnlyAffectsStrength() throws {
+        try fixture { home, _ in
+            for n in 0...128 { try put("", ".ssh/\(n).pub", home) }
+            try put("ForwardAgent yes\nStrictHostKeyChecking ask", ".ssh/config", home)
+            XCTAssertEqual(ssh(home).map(\.state), [.unknown, .attention, .normal])
+        }
+    }
+
     func testSSHIncludesUseOwnBaseAndLexicalOrder() throws {
         try fixture { home, _ in
             try put("Include \"~/Extra files/one\" missing\nInclude conf.d/*/*.conf", ".ssh/config", home)

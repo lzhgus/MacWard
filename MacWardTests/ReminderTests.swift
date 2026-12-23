@@ -182,6 +182,20 @@ final class ReminderTests: XCTestCase {
         }
     }
 
+    func testLegacyAutomaticCheckReminderDoesNotMuteDownloadFailure() throws {
+        try isolated { defaults in
+            var old = Reminder(subject: "system|updates|user", method: "", warning: false)
+            old.conditions = ["update4": .present]
+            defaults.set(try JSONEncoder().encode(AllowedRisks(version: 1, records: [old])), forKey: "allowedRisks")
+            let model = Checkup(defaults: defaults)
+            let checks = SystemItem.update(.download, ["AutomaticDownload": true, "AutomaticCheckEnabled": false])
+            XCTAssertEqual(model.reminderState(checks.reminder), .allowed)
+            let both = SystemItem.update(.download, ["AutomaticDownload": false, "AutomaticCheckEnabled": false])
+            XCTAssertEqual(model.reminderState(both.reminder), .changed)
+            XCTAssertEqual(model.reminderState(SystemItem.update(.download, ["AutomaticDownload": false]).reminder), .changed)
+        }
+    }
+
     func testOnlySanitizedSummaryIsSavedAndInvalidRecordsAreIgnored() throws {
         try isolated { defaults in
             let model = Checkup(defaults: defaults)
