@@ -687,11 +687,13 @@ struct GrokPolicy {
             result.unverified = Set(Risk.allCases)
             return result
         }
-        result.commands(bypass ? true : nil, source: bypass ? source : policy.rules ?? source,
+        let interactiveAsk = mode == "ask" && !options.headless && source.field != .yolo
+        let asks = interactiveAsk && policy.rules == nil
+        result.commands(bypass ? true : asks ? false : nil, source: bypass ? source : policy.rules ?? source,
                         sandbox: policy.sandbox, classifier: mode == "auto")
         if bypass && policy.sandbox != nil {
             result.unverified = Set(Risk.allCases)
-        } else if !bypass {
+        } else if !bypass && !asks {
             if policy.rules != nil { result.reviews[.administrator] = .rules }
             else if mode == "auto" { result.reviews[.administrator] = .classifier }
             else if mode == "acceptEdits" { result.reviews[.administrator] = .edits }
@@ -703,7 +705,9 @@ struct GrokPolicy {
         } else {
             result.add(.automaticRead, true, source)
             result.add(.coversCredentialFile, true, source)
-            if !bypass { result.reviews[.cloudCredential] = .provisionalRead }
+            if !bypass && !interactiveAsk && !(mode == "auto" && !options.headless) {
+                result.reviews[.cloudCredential] = .provisionalRead
+            }
         }
         return result
     }
@@ -778,7 +782,7 @@ struct AgyPolicy {
             } else if mode == "auto" {
                 result.add(.automaticRead, true, origin)
                 result.add(.coversCredentialFile, true, origin)
-                result.reviews[.cloudCredential] = .provisionalRead
+                if origin.kind == .defaults { result.reviews[.cloudCredential] = .provisionalRead }
             } else { result.unverified.insert(.cloudCredential) }
         }
         return result

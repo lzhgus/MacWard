@@ -7,7 +7,7 @@ enum RuleReview {
     static let pi = "1.11.0"
     static let gemini = "0.74.1"
     static let grok = "1.0.116"
-    static let agy = "1.6.2"
+    static let agy = "1.6.3"
 
     static func parts(_ version: String?) -> [Int]? {
         guard let parts = version?.wholeMatch(of: #/([0-9]+)\.([0-9]+)\.([0-9]+)/#),

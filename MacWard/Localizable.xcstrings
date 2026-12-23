@@ -8464,6 +8464,38 @@
           }
         }
       }
+    },
+    "This tool can read files outside your project without asking. It may be able to read your unencrypted cloud account key.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This tool can read files outside your project without asking. It may be able to read your unencrypted cloud account key."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个工具可以不问你就读取项目外的文件，也可能读到未加密的云账号密钥。"
+          }
+        }
+      }
+    },
+    "Run the tool in an isolated environment where it can’t access the key file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the tool in an isolated environment where it can’t access the key file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以在隔离环境里运行这个工具，让它读不到密钥文件。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

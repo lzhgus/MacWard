@@ -220,8 +220,8 @@ struct Assessment {
             missing.removeAll()
         }
         if risk == .administrator && contradicted {
-            let rules = applicable.filter { $0.capability == .passwordlessHighImpactRule }
-            if Set(rules.map(\.status)) == [.limitedRule] {
+            let rules = Set(applicable.filter { $0.capability == .passwordlessHighImpactRule }.map(\.status))
+            if rules == [.limitedRule] || (tool == Agent.grok.rawValue && rules == [.skipped]) {
                 missing.removeAll { $0 == .passwordlessHighImpactRule }
             }
         }

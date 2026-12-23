@@ -696,8 +696,11 @@ extension Tool {
     }
 
     private static func firstStep(_ item: Finding, _ fallback: LocalizedStringKey) -> LocalizedStringKey {
-        if (item.agent == .grok || item.agent == .agy) && item.review == .rules {
-            return "Review the permissions in \(item.agent.rawValue) and remove any rules you don’t need."
+        if item.agent == .grok || item.agent == .agy {
+            if item.review == .rules { return "Review the permissions in \(item.agent.rawValue) and remove any rules you don’t need." }
+            if item.risk == .cloudCredential && item.state == .high {
+                return "Run the tool in an isolated environment where it can’t access the key file."
+            }
         }
         if item.agent == .pi {
             if item.risk == .cloudCredential {
@@ -759,7 +762,9 @@ extension Tool {
                 summary = "Under these settings, we found no way for the tool to use administrator privileges on its own."
             }
         } else {
-            if high {
+            if high && (item.agent == .grok || item.agent == .agy) {
+                summary = "This tool can read files outside your project without asking. It may be able to read your unencrypted cloud account key."
+            } else if high {
                 summary = "This tool can read an unencrypted cloud account key without asking you."
             } else if item.concerns.contains(.plaintextCloudSecret) {
                 summary = "We found a cloud account key stored in plain text."
