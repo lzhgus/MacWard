@@ -365,6 +365,9 @@ struct AccessView: View {
     private func gap(_ cap: Capability, _ evidence: [Evidence]) -> LocalizedStringKey {
         let values = evidence.map(\.status)
         if values.contains(.exceptions) { return "Some packages may be exempt. We couldn’t verify which ones." }
+        if evidence.contains(where: { $0.status == .classifier && $0.source.kind == .defaults && $0.source.field == .reviewer }) {
+            return "By default, Codex may let AI review requests without asking you."
+        }
         if values.contains(.classifier) { return "Requests that need review go to AI first, so you may not be asked." }
         if values.contains(.limitedRule) { return "Only some actions can run without a password. Check which ones and what they can change." }
         if values.contains(.changed) { return "A source changed during the check. Check again." }

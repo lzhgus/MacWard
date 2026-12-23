@@ -188,7 +188,7 @@ final class LocalFiles {
         let root = isolated ? home : ""
         var paths = [home + "/.local/bin/", root + "/opt/homebrew/bin/", root + "/usr/local/bin/", home + "/.npm-global/bin/"]
             .map { $0 + name }
-        if agent == .codex { paths.append("/Applications/Codex.app/Contents/Resources/codex") }
+        if agent == .codex { paths.append(root + "/Applications/Codex.app/Contents/Resources/codex") }
         return paths
     }
 
@@ -454,6 +454,7 @@ struct Session: Hashable {
         if options.count == min(args.count, limit) && (truncated || args.count > limit) { return unknown }
         var mode = Set<String>(), sandbox = Set<String>(), approval = Set<String>()
         var reviewer = Set<String>()
+        var execReviewer: String?
         var direct = Set<Source.Field>()
         var network: Bool?, proxy = false
         var settings = false, profile = false, bypass = false
@@ -481,6 +482,10 @@ struct Session: Hashable {
                  (.codex, "--ignore-user-config"), (.codex, "--ignore-rules"), (.codex, "--trust"):
                 extra = true
             case (.codex, "--profile"), (.codex, "-p"): profile = true
+            case (.codex, "--approvals-reviewer"):
+                // A resume or fork can override the parent exec option.
+                guard ["user", "auto-review", "auto_review"].contains(value) else { return unknown }
+                execReviewer = value == "auto-review" ? "auto_review" : value
             case (.codex, "--approve-for-me"), (.codex, "--not-so-yolo"):
                 guard pair.count == 1 else { continue }
                 direct = [.isolation, .approval]
@@ -527,6 +532,7 @@ struct Session: Hashable {
             default: continue
             }
         }
+        if let execReviewer { reviewer.insert(execReviewer) }
         guard mode.count <= 1, sandbox.count <= 1, approval.count <= 1, reviewer.count <= 1 else { return unknown }
         if agent == .claude {
             extra = extra || settings

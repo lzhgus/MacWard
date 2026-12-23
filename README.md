@@ -36,7 +36,7 @@ Choose **Check project folder** to compare a folder’s settings with your defau
 
 If you accept a risk, choose **Stop reminding me**. This changes reminders only. You can choose **Remind me again**, and a riskier result can bring a reminder back.
 
-MacWard isn’t antivirus software. It checks only Claude Code and Codex, and it doesn’t inspect the behavior of project scripts, hooks or MCP servers. The rules were last checked on **December 23, 2026**, with **Claude Code 2.1.357** and **Codex 0.179.0**. For a detected Claude Code version above 2.1.x, otherwise normal results become unverified. Codex has no equivalent version check. Newer versions may behave differently.
+MacWard isn’t antivirus software. It checks only Claude Code and Codex, and it doesn’t inspect the behavior of project scripts, hooks or MCP servers. The rules were last checked on **December 23, 2026**, with **Claude Code 2.1.357** and **Codex 0.180.0**. For a detected Claude Code version above 2.1.x, otherwise normal results become unverified. Starting with Codex 0.180.0, AI may review requests by default in writable workspaces. When no reviewer is specified, MacWard accounts for that possibility even on older versions.
 
 ## Privacy
 

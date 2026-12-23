@@ -577,6 +577,22 @@
         }
       }
     },
+    "By default, Codex may let AI review requests without asking you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By default, Codex may let AI review requests without asking you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按默认设置，Codex 可能会把请求交给 AI 审核，不一定会问你。"
+          }
+        }
+      }
+    },
     "By default, Codex can run commands but can’t directly make changes as an administrator. It may also be able to read files outside the project.": {
       "localizations": {
         "en": {

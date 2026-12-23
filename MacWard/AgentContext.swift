@@ -3,7 +3,7 @@ import Foundation
 enum RuleReview {
     static let date = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 23).date!
     static let claude = "2.1.357"
-    static let codex = "0.179.0"
+    static let codex = "0.180.0"
 
     static func parts(_ version: String?) -> [Int]? {
         guard let parts = version?.wholeMatch(of: #/([0-9]+)\.([0-9]+)\.([0-9]+)/#),
@@ -740,11 +740,15 @@ struct CodexPolicy {
             return settings[key] ?? Entry(value: fallback, source: Source(.defaults, field: field))
         }
         let approval = effective("approval_policy", .approval, "on-request", approvalOverride)
-        let reviewer = effective("approvals_reviewer", .reviewer, "user", reviewerOverride)
         let sandbox = effective("sandbox_mode", .isolation, "workspace-write", sandboxOverride)
         let profile = settings["default_permissions"]
         let useProfile = profile != nil && sandbox.source.kind == .defaults
         let mode = useProfile ? (profile ?? sandbox) : sandbox
+        let untrusted = trusted == false && settings["approval_policy"] == nil
+        let defaultReview = !untrusted && ["workspace-write", ":workspace"].contains(mode.value) &&
+            approval.value == "on-request" &&
+            required["allowed_approvals_reviewers"]?.contains("auto_review") != false
+        let reviewer = effective("approvals_reviewer", .reviewer, defaultReview ? "auto_review" : "user", reviewerOverride)
         guard ["on-request", "never"].contains(approval.value),
               (useProfile ? [":workspace", ":read-only", ":danger-full-access"] :
                             ["workspace-write", "read-only", "danger-full-access"]).contains(mode.value),
@@ -755,7 +759,6 @@ struct CodexPolicy {
             throw LocalFiles.Failure.invalid
         }
         let full = ["danger-full-access", ":danger-full-access"].contains(mode.value)
-        let untrusted = trusted == false && settings["approval_policy"] == nil
         result.requiresProjectApproval = untrusted
         if untrusted && full {
             result.add(.automaticCommands, nil, Source(.configuration, .codex))

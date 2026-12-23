@@ -94,6 +94,7 @@ final class LoginInstallTests: XCTestCase {
 
     func testWorkspaceNetworkAndSessionOverrides() throws {
         var p = CodexPolicy()
+        try p.apply(Data("approvals_reviewer='user'".utf8), .codex)
         let defaults = try p.context()
         XCTAssertEqual(fact(defaults, .permitsConnection), .observed(false))
         XCTAssertEqual(fact(defaults, .resolvesNewVersions, "npm"), .observed(false))
@@ -303,7 +304,7 @@ final class LoginInstallTests: XCTestCase {
         let context = try CodexPolicy().context(session: network)
         XCTAssertEqual(fact(context, .resolvesNewVersions), .observed(true))
         var managed = CodexPolicy()
-        try managed.apply(Data("[sandbox_workspace_write]\nnetwork_access = false".utf8), .codexManaged)
+        try managed.apply(Data("approvals_reviewer='user'\n[sandbox_workspace_write]\nnetwork_access = false".utf8), .codexManaged)
         XCTAssertEqual(fact(try managed.context(session: network), .permitsConnection), .observed(false))
         let review = try CodexPolicy().context(session: Session.match(.codex, ["--approve-for-me"]))
         XCTAssertEqual(fact(review, .permitsConnection), .classifier)
@@ -330,7 +331,7 @@ final class LoginInstallTests: XCTestCase {
         try fixture { home, files in
             try put("-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIB", ".ssh/key", home)
             try manager("npm", "11.21.3", home)
-            let context = try CodexPolicy().context()
+            let context = try codexWithUserReviewer()
             let managers = files.packageEvidence(bins: [home.path + "/bin"])
             XCTAssertEqual(managers.first?.status, .observed(true))
             XCTAssertEqual(Finding(.sshLogin, context, facts: [files.keyEvidence()]).state, .normal)
@@ -341,7 +342,7 @@ final class LoginInstallTests: XCTestCase {
     func testCodexOfflineKeepsKeyCountInNormalSummary() throws {
         try fixture { home, files in
             for i in 1...2 { try put("-----BEGIN PRIVATE KEY-----\nMIIB", ".ssh/key\(i)", home) }
-            let context = try CodexPolicy().context()
+            let context = try codexWithUserReviewer()
             let item = Finding(.sshLogin, context, facts: [files.keyEvidence()])
             XCTAssertEqual(item.state, .normal)
             let expected: LocalizedStringKey = "We found \(2) SSH keys without a password. Under the current settings, \(context.agent.rawValue) can’t use them to connect over the network."
@@ -510,7 +511,7 @@ final class LoginInstallTests: XCTestCase {
                 try FileManager.default.createDirectory(at: home.appendingPathComponent(dir), withIntermediateDirectories: true)
                 let managers = files.packageEvidence(bins: [])
                 XCTAssertFalse(managers.isEmpty)
-                let offline = Finding(.freshPackage, try CodexPolicy().context(), facts: managers)
+                let offline = Finding(.freshPackage, try codexWithUserReviewer(), facts: managers)
                 XCTAssertEqual(offline.state, .normal)
                 XCTAssertTrue(offline.missing.isEmpty)
                 let manual = ClaudePolicy(mode: "manual").context(home: home.path)

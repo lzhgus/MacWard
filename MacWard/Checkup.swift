@@ -335,7 +335,9 @@ extension Tool {
             } else if item.concerns.contains(.passwordlessHighImpactRule) {
                 summary = "Your account allows some administrator actions without a password. We couldn’t tell whether this tool can perform them on its own."
             } else if item.evidence.contains(where: { $0.status == .classifier }) {
-                if item.agent == .claude && !running && item.usesAuto &&
+                if item.agent == .codex && item.evidence.contains(where: { $0.status == .classifier && $0.source.kind == .defaults }) {
+                    summary = "We couldn’t tell whether this tool can use administrator privileges without asking you."
+                } else if item.agent == .claude && !running && item.usesAuto &&
                     item.evidence.contains(where: { $0.capability == .automaticCommands && $0.source.kind == .defaults }) {
                     summary = "If auto mode is available, AI reviews requests first and may not ask you. We can't tell whether it would allow changes to your Mac."
                 } else {

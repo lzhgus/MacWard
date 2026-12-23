@@ -1,5 +1,11 @@
 import XCTest
 
+func codexWithUserReviewer() throws -> AgentContext {
+    var policy = CodexPolicy()
+    try policy.apply(Data("approvals_reviewer='user'".utf8), .codex)
+    return try policy.context()
+}
+
 final class AgentTests: XCTestCase {
     private func fixture(_ test: (URL, LocalFiles) throws -> Void) throws {
         let fm = FileManager.default
@@ -183,7 +189,7 @@ final class AgentTests: XCTestCase {
     }
 
     func testSandboxExcludesLimitedRuleButKeepsBroadOrUnreadableRules() throws {
-        let sandbox = try CodexPolicy().context()
+        let sandbox = try codexWithUserReviewer()
         func assess(_ status: SourceStatus) -> Finding {
             Finding(.administrator, sandbox, facts: [
                 Evidence(.passwordlessHighImpactRule, .user, status, source: Source(.sudo))
@@ -300,7 +306,7 @@ final class AgentTests: XCTestCase {
     func testVersionLimitOnlyChangesNormalFindings() throws {
         let policy = ClaudePolicy(mode: "default")
         let newer = policy.context(home: "/private/tmp", version: "2.10.0")
-        let codex = try CodexPolicy().context()
+        let codex = try codexWithUserReviewer()
         let cases: [(Risk, Capability)] = [(.administrator, .passwordlessHighImpactRule), (.cloudCredential, .plaintextCloudSecret),
                                            (.sshLogin, .unprotectedKey), (.freshPackage, .noWaitingPeriod)]
         for (risk, capability) in cases {
@@ -372,7 +378,7 @@ final class AgentTests: XCTestCase {
             var policy = CodexPolicy()
             try policy.apply(Data(option.utf8), .codex)
             let context = try policy.context()
-            XCTAssertEqual(context.evidence.first?.status, .observed(false))
+            XCTAssertEqual(context.evidence.first?.status, option.contains("read-only") ? .observed(false) : .classifier)
             XCTAssertTrue(context.evidence.suffix(4).allSatisfy { $0.status == .observed(true) })
         }
     }
@@ -967,16 +973,30 @@ final class AgentTests: XCTestCase {
     func testCodexCommandMatrixForConfigAndSession() throws {
         for sandbox in ["read-only", "workspace-write", "danger-full-access"] {
             for approval in ["on-request", "never"] {
-                for reviewer in ["user", "auto_review"] {
-                    let config = "sandbox_mode='\(sandbox)'\napproval_policy='\(approval)'\napprovals_reviewer='\(reviewer)'"
+                for reviewer in [nil, "user", "auto_review"] {
+                    var config = "sandbox_mode='\(sandbox)'\napproval_policy='\(approval)'"
+                    var args = ["-s", sandbox, "-a", approval]
+                    if let reviewer {
+                        config += "\napprovals_reviewer='\(reviewer)'"
+                        args += ["-c", "approvals_reviewer=\(reviewer)"]
+                    }
                     var p = CodexPolicy()
                     try p.apply(Data(config.utf8), .codex)
-                    let args = ["-s", sandbox, "-a", approval, "-c", "approvals_reviewer=\(reviewer)"]
                     let session = try XCTUnwrap(Session.match(.codex, args))
+                    let implicit = reviewer == nil && sandbox == "workspace-write"
                     let expected: SourceStatus = sandbox == "danger-full-access" ? .observed(true) :
-                        approval == "on-request" && reviewer == "auto_review" ? .classifier : .observed(false)
+                        approval == "on-request" && (implicit || reviewer == "auto_review") ? .classifier : .observed(false)
                     for context in [try p.context(), try CodexPolicy().context(session: session)] {
-                        XCTAssertEqual(context.evidence.first { $0.capability == .automaticCommands }?.status, expected, config)
+                        let command = try XCTUnwrap(context.evidence.first { $0.capability == .automaticCommands })
+                        XCTAssertEqual(command.status, expected, config)
+                        if expected == .classifier {
+                            let explicit: Source.Kind = context.session == nil ? .configuration : .session
+                            XCTAssertEqual(command.source.kind, implicit ? .defaults : explicit)
+                            if command.source.kind != .session { XCTAssertEqual(command.source.field, .reviewer) }
+                        }
+                        for cap in [Capability.permitsConnection, .resolvesNewVersions] {
+                            XCTAssertEqual(context.evidence.first { $0.capability == cap }?.status, expected, config)
+                        }
                         let rule = Evidence(.passwordlessHighImpactRule, .user, .limitedRule, source: Source(.sudo))
                         let finding = Finding(.administrator, context, facts: [rule])
                         XCTAssertFalse(finding.uncertainSession, config)
@@ -1088,4 +1108,50 @@ private extension Session.Flag {
     static let fullAndNever = Self.codex(sandbox: "danger-full-access", approval: "never", reviewer: nil)
     static let readOnlyNever = Self.codex(sandbox: "read-only", approval: "never", reviewer: nil)
     static let workspaceNever = Self.codex(sandbox: "workspace-write", approval: "never", reviewer: nil)
+}
+
+extension AgentTests {
+    func testCodexExecReviewerAndRequirements() throws {
+        for args in [["exec", "--approvals-reviewer", "auto-review"],
+                     ["exec", "resume", "--last", "--approvals-reviewer=auto_review"],
+                     ["exec", "fork", "--approvals-reviewer=auto-review"]] {
+            let session = try XCTUnwrap(Session.match(.codex, args))
+            let context = try CodexPolicy().context(session: session)
+            XCTAssertEqual(context.evidence.first?.status, .classifier)
+            XCTAssertEqual(context.evidence.first?.source.kind, .session)
+        }
+        let user = try XCTUnwrap(Session.match(.codex, ["exec", "--approvals-reviewer=user"]))
+        XCTAssertEqual(try CodexPolicy().context(session: user).evidence.first?.status, .observed(false))
+        let resume = try XCTUnwrap(Session.match(.codex, ["exec", "--approvals-reviewer=user", "resume",
+                                                         "--last", "--approvals-reviewer=auto-review"]))
+        XCTAssertEqual(try CodexPolicy().context(session: resume).evidence.first?.status, .classifier)
+        XCTAssertNil(Session.match(.codex, ["exec", "--service-tier", "flex"]))
+        XCTAssertEqual(Session.match(.codex, ["exec", "--approvals-reviewer=other"])?.flag, .uncertain)
+        var restricted = CodexPolicy()
+        try restricted.applyRequirements(system: Data("allowed_approvals_reviewers=['user']".utf8), mdm: nil)
+        XCTAssertEqual(try restricted.context().evidence.first?.status, .observed(false))
+    }
+
+    func testCodexReviewerProjectChangeAndOldReminder() throws {
+        let old = try codexWithUserReviewer()
+        let sudo = Evidence(.passwordlessHighImpactRule, .user, .observed(true), source: Source(.sudo))
+        func row(_ context: AgentContext) -> Finding { Finding(.administrator, context, facts: [sudo]) }
+        let saved = try XCTUnwrap(Tool.real(row(old)).reminder)
+        let muted = AllowedRisks(version: 1, records: [saved])
+        let current = try CodexPolicy().context()
+        let limited = Evidence(.passwordlessHighImpactRule, .user, .limitedRule, source: Source(.sudo))
+        XCTAssertEqual(Finding(.administrator, old, facts: [limited]).state, .normal)
+        XCTAssertEqual(Finding(.administrator, current, facts: [limited]).state, .unknown)
+        let base = row(current)
+        XCTAssertEqual(muted.state(Tool.real(base).reminder), .changed)
+        var explicit = CodexPolicy()
+        try explicit.apply(Data("approvals_reviewer='auto_review'".utf8), .projectCodex)
+        var same = row(try explicit.context(project: "/project"))
+        XCTAssertNil(ProjectChange.compare(&same, to: base))
+        try explicit.apply(Data("sandbox_mode='danger-full-access'".utf8), .projectCodex)
+        XCTAssertEqual(muted.state(Tool.real(row(try explicit.context())).reminder), .changed)
+        var full = row(try explicit.context(project: "/project"))
+        XCTAssertEqual(ProjectChange.compare(&full, to: base), .wider)
+        XCTAssertEqual(muted.state(Tool.real(full).reminder), .active)
+    }
 }
