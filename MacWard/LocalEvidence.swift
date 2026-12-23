@@ -294,12 +294,23 @@ final class LocalFiles {
         return matches
     }
 
-    func packageVersion(_ agent: Agent) -> String? {
-        for package in packages(agent) {
+    func packageVersion(_ agent: Agent, script: String? = nil) -> String? {
+        let candidates: [(path: String, name: String)]
+        if let script {
+            guard allowed(script) else { return nil }
+            candidates = agent.packages.compactMap { name in
+                guard let end = script.range(of: "/" + name + "/")?.upperBound else { return nil }
+                return (String(script[..<end]), name)
+            }
+        } else {
+            candidates = packages(agent)
+        }
+        for package in candidates {
             guard let bytes = try? data(package.path + "package.json"),
                   let info = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
                   info["name"] as? String == package.name else { continue }
-            return info["version"] as? String
+            guard let version = info["version"] as? String, RuleReview.parts(version) != nil else { return nil }
+            return version
         }
         return nil
     }
@@ -552,6 +563,7 @@ struct Session: Hashable {
     var proxy = false
     var profile = false
     var extraPermissions = false
+    var packageVersion: String?
     var key: String {
         let net = network.map { ["network_access=\($0)"] } ?? []
         let options = net + (proxy ? ["network_proxy"] : []) + (profile ? ["profile"] : [])
@@ -569,7 +581,10 @@ struct Session: Hashable {
         if agent == .pi || agent == .gemini {
             do {
                 let flag = try agent == .pi ? PiPolicy.match(options, environment) : GeminiPolicy.match(options, environment)
-                return flag.map { Session(agent: agent, flag: $0) }
+                guard let flag else { return nil }
+                var session = Session(agent: agent, flag: flag)
+                if case .gemini(let options) = flag { session.extraPermissions = options.skipTrust }
+                return session
             } catch { return unknown }
         }
         var mode = Set<String>(), sandbox = Set<String>(), approval = Set<String>()
@@ -738,7 +753,7 @@ struct Session: Hashable {
             let runtime = name == "node" || name == "bun"
             let native = runtime ? nil : nativeAgent(name, path: path, home: files.home, entries: entries)
             guard native != nil || runtime else { continue }
-            guard let (agent, session) = flags(pid, native, confirmed) else { continue }
+            guard let (agent, session) = flags(pid, native, confirmed, files) else { continue }
             if found[agent] == nil { found[agent] = [:] }
             guard let session else { continue }
             if session.flag == .uncertain { files.sessionsChecked = false }
@@ -786,7 +801,7 @@ struct Session: Hashable {
         return Array(ids.prefix(max(0, Int(count) / 4)))
     }
 
-    private static func flags(_ pid: pid_t, _ native: Agent?, _ confirmed: [Agent]) -> (Agent, Session?)? {
+    private static func flags(_ pid: pid_t, _ native: Agent?, _ confirmed: [Agent], _ files: LocalFiles) -> (Agent, Session?)? {
         let unknown = native.flatMap { $0.packages.isEmpty || confirmed.contains($0) ? ($0, Session(agent: $0, flag: .uncertain)) : nil }
         var mib = [CTL_KERN, KERN_PROCARGS2, pid]
         var size = 0
@@ -807,6 +822,7 @@ struct Session: Hashable {
             rest = rest[(end + 1)...]
         }
         let tool: Agent
+        var packageVersion: String?
         if let agent {
             guard agent.packages.isEmpty || confirmed.contains(agent) else { return nil }
             tool = agent
@@ -814,6 +830,7 @@ struct Session: Hashable {
             guard script.packages.isEmpty || confirmed.contains(script) ||
                     script.packages.contains(where: { args[index].contains("/" + $0 + "/") }) else { return nil }
             tool = script
+            if !tool.packages.isEmpty { packageVersion = files.packageVersion(tool, script: args[index]) }
             args.removeFirst(index + 1)
         } else { return nil }
         var env: [String: String] = [:]
@@ -827,6 +844,11 @@ struct Session: Hashable {
                 rest = rest[(end + 1)...]
             }
         }
-        return (tool, match(tool, args, truncated: argc > limit + 1, environment: env))
+        var session = match(tool, args, truncated: argc > limit + 1, environment: env)
+        if packageVersion != nil, session == nil, files.packageVersion(tool) == nil {
+            session = Session(agent: tool, flag: tool == .pi ? .pi(.init()) : .gemini(.init()))
+        }
+        session?.packageVersion = packageVersion
+        return (tool, session)
     }
 }

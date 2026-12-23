@@ -34,6 +34,15 @@ struct PiPolicy {
     private var source = Source(.defaults, field: .tools)
     private var extensions = false
     private var mcp = false
+
+    private static func builtinMCP(_ settings: Settings) -> Bool? {
+        guard let entries = settings["extensions"] as? [String] else { return nil }
+        for entry in entries.reversed() {
+            if entry == "-builtin:mcp" { return false }
+            if entry == "+builtin:mcp" { return true }
+        }
+        return nil
+    }
     private var project: String?
     private var version: String?
     private(set) var needsTrust = false
@@ -140,6 +149,7 @@ struct PiPolicy {
         guard let fallback = (user["defaultProjectTrust"] ?? "ask") as? String,
               ["always", "never", "ask"].contains(fallback) else { throw invalid }
         policy.extensions = try hasExtensions(user) || !files.directoryEntries(.piExtensions).isEmpty
+        var mcpEnabled = builtinMCP(user) ?? true
         policy.mcp = try files.exists(files.home + "/.pi/agent", "mcp.json")
         if let folder = files.project {
             let trust = try files.settings(.piTrust)
@@ -156,11 +166,13 @@ struct PiPolicy {
                 let local = try files.settings(.projectPi)
                 if let list = local["defaultTools"] { layer = .projectPi; names = list }
                 policy.extensions = try hasExtensions(local) || extensions || policy.extensions
+                mcpEnabled = builtinMCP(local) ?? mcpEnabled
                 policy.mcp = mcp || policy.mcp
             } else {
                 policy.needsTrust = try extensions || mcp || files.hasFile(.projectPi)
             }
         }
+        policy.mcp = policy.mcp && mcpEnabled
         if let names {
             files.reading = layer
             guard let list = names as? [String] else { throw invalid }
@@ -174,6 +186,7 @@ struct PiPolicy {
 
     func context(_ session: Session?) -> AgentContext {
         var result = AgentContext(agent: .pi, session: session, project: project)
+        let version = session?.packageVersion ?? version
         result.versionLimit = version == nil ? .missingVersion : RuleReview.newer(version, than: RuleReview.pi) ? .version : nil
         var active = tools, origin = source
         var extraTools = extensions || mcp
@@ -217,6 +230,9 @@ struct GeminiPolicy {
         var environmentOverride: Bool?
         var rules = false
         var directories = false
+        var skipTrust = false
+
+        var sandboxOnly: Bool { environmentOverride != nil && self == Options(environmentOverride: environmentOverride) }
 
         var key: String {
             [mode ?? "default", (environmentOverride ?? sandbox).map(String.init) ?? "inherit", rules ? "rules" : "", directories ? "extra" : ""]
@@ -294,8 +310,9 @@ struct GeminiPolicy {
             case "--no-sandbox":
                 guard pair.count == 1 else { throw invalid }
                 try sandbox(false)
-            case "--allowed-tools", "--policy", "--admin-policy": options.rules = true
-            case "--include-directories": options.directories = true
+            case "--allowed-tools", "--allowedTools", "--policy", "--admin-policy", "--adminPolicy": options.rules = true
+            case "--include-directories", "--includeDirectories": options.directories = true
+            case "--skip-trust", "--skipTrust": options.skipTrust = value != "false"
             default: break
             }
         }
@@ -399,6 +416,7 @@ struct GeminiPolicy {
 
     func context(_ session: Session?, inside: Set<Source.Path>) throws -> AgentContext {
         var result = AgentContext(agent: .gemini, session: session, project: project)
+        let version = session?.packageVersion ?? version
         result.versionLimit = version == nil ? .missingVersion : RuleReview.newer(version, than: RuleReview.gemini) ? .version : nil
         var options = Options()
         if case .gemini(let flags) = session?.flag { options = flags }

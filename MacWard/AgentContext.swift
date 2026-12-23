@@ -834,6 +834,7 @@ struct Finding {
 
     enum Limitation { case version, missingVersion, options, settings }
     let review: AgentContext.Review?
+    private let piWithBash: Bool
     private(set) var limitation: Limitation?
     let uncertainSession: Bool
     let sessionFlag: Session.Flag?
@@ -847,6 +848,9 @@ struct Finding {
         if uncertainSession || dependsOnRoot || limitation != nil { return .unknown }
         let states = assessments.map(\.state)
         if states.contains(.high) { return review == .extensions ? .attention : .high }
+        if review == .extensions && piWithBash {
+            return assessments.isEmpty || assessments.contains { $0.conclusion == .unknown } ? .unknown : .normal
+        }
         if review != nil { return .attention }
         if states.contains(.attention) { return .attention }
         return states.isEmpty || states.contains(.unknown) ? .unknown : .normal
@@ -869,6 +873,7 @@ struct Finding {
     init(_ risk: Risk, _ context: AgentContext, facts: [Evidence]) {
         self.risk = risk
         review = context.reviews[risk]
+        piWithBash = context.agent == .pi && context.evidence.contains { $0.capability == .automaticCommands && $0.status == .observed(true) }
         configured = context.configured
         usesAuto = context.usesAuto
         gitOnlySSH = risk == .sshLogin && context.gitOnlySSH
@@ -892,7 +897,7 @@ struct Finding {
         }
         if context.invalidSettings {
             limitation = .settings
-        } else if review == nil && !assessments.isEmpty && assessments.allSatisfy({ $0.state == .normal }) {
+        } else if state == .normal {
             limitation = context.versionLimit ?? (extraPermissions ? .options : nil)
         } else {
             limitation = nil
@@ -912,8 +917,8 @@ enum AgentScan {
         var claudeVersionMissing = false
     }
 
-    static func review(files: LocalFiles, folders: [String]) async -> Results {
-        let sessions = files.isolated ? [:] : Session.running(files: files)
+    static func review(files: LocalFiles, folders: [String], running: [Agent: [String: Session.Group]]? = nil) async -> Results {
+        let sessions = running ?? (files.isolated ? [:] : Session.running(files: files))
         var contexts: [AgentContext] = []
         for agent in Agent.allCases where sessions[agent] != nil || files.installed(agent) {
             contexts.append(.load(agent, files: files))
@@ -960,7 +965,16 @@ enum AgentScan {
             return items
         }
         let order: [CheckState] = [.high, .attention, .unknown, .normal, .unchecked]
-        var results = contexts.flatMap { findings($0, managers: managers) }.sorted { lhs, rhs in
+        var results: [Finding] = []
+        for context in contexts {
+            let rows = findings(context, managers: managers)
+            if case .gemini(let options) = context.session?.flag, options.sandboxOnly,
+               rows.allSatisfy({ row in
+                   results.contains { $0.agent == .gemini && $0.scope == .user && $0.risk == row.risk && $0.state == row.state }
+               }) { continue }
+            results += rows
+        }
+        results.sort { lhs, rhs in
             return order.firstIndex(of: lhs.state)! < order.firstIndex(of: rhs.state)!
         }
         if stable { FixPreview.add(to: &results, files: files) }
@@ -988,7 +1002,7 @@ enum AgentScan {
             if $0.state != $1.state { return order.firstIndex(of: $0.state)! < order.firstIndex(of: $1.state)! }
             return ($0.difference?.rawValue ?? 0) < ($1.difference?.rawValue ?? 0)
         }
-        if managers.isEmpty { results.removeAll { $0.risk == .freshPackage && $0.review == nil } }
+        if managers.isEmpty { results.removeAll { $0.risk == .freshPackage && $0.state != .attention } }
         return Results(rows: results + changes, projects: projects, uncheckedTools: files.uncheckedTools,
                        claudeVersionMissing: contexts.contains { $0.claudeVersionMissing })
     }

@@ -49,7 +49,9 @@ enum ProjectChange: Int {
         }
         if current.deltas.isEmpty && !unknown {
             if current.review != base.review {
-                if current.review == .extensions || base.review == .extensions { return .uncertain }
+                if current.review == .extensions || base.review == .extensions {
+                    return current.state == base.state ? nil : .uncertain
+                }
                 return current.review == nil ? .stricter : .wider
             }
             return nil

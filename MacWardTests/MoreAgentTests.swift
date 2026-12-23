@@ -403,7 +403,7 @@ final class MoreAgentTests: XCTestCase {
         try write(".pi/agent/mcp.json", "different")
         XCTAssertTrue(local.unchanged())
         for risk in Risk.allCases {
-            XCTAssertEqual(finding(risk, ctx, local: false).state, .attention)
+            XCTAssertEqual(finding(risk, ctx, local: false).state, .normal)
             XCTAssertEqual(finding(risk, context(.pi, ["--no-mcp"])).state, .high)
             XCTAssertEqual(finding(risk, context(.pi, ["--no-mcp", "-e", "extra"])).state, .attention)
         }
@@ -480,5 +480,64 @@ final class MoreAgentTests: XCTestCase {
         let session = Session.match(.gemini, ["-y", "-s"])
         let ctx = AgentContext.load(.gemini, files: files(["GEMINI_SANDBOX":"false"]), session: session)
         XCTAssertEqual(finding(.administrator, ctx).state, .high)
+    }
+
+    func testGeminiCamelCasePermissions() {
+        for flag in ["--allowedTools", "--adminPolicy"] {
+            XCTAssertEqual(finding(.administrator, context(.gemini, [flag + "=fixture"])).review, .rules)
+        }
+        XCTAssertEqual(finding(.cloudCredential, context(.gemini, ["--includeDirectories", "fixture"])).review, .directories)
+        for flag in ["--skipTrust", "--skip-trust"] {
+            XCTAssertEqual(Session.match(.gemini, [flag])?.extraPermissions, true)
+        }
+    }
+
+    func testVersionFromRunningPackageOnly() throws {
+        for agent in [Agent.pi, .gemini] {
+            let name = try XCTUnwrap(agent.packages.first)
+            let root = ".nvm/synthetic/node_modules/" + name
+            let script = home.appendingPathComponent(root + "/dist/cli.js").path
+            let version = agent == .pi ? RuleReview.pi : RuleReview.gemini
+            try write(root + "/package.json", "{\"name\":\"other\",\"version\":\"\(version)\"}")
+            XCTAssertNil(files().packageVersion(agent, script: script))
+            try write(root + "/package.json", "{\"name\":\"\(name)\",\"version\":\"\(version)\"}")
+            let local = files()
+            XCTAssertNil(local.packageVersion(agent))
+            var session = try XCTUnwrap(Session.match(agent, agent == .pi ? ["-nt"] : ["--approval-mode=plan"]))
+            session.packageVersion = local.packageVersion(agent, script: script)
+            let ctx = AgentContext.load(agent, files: local, session: session)
+            XCTAssertEqual(finding(.cloudCredential, ctx, local: false).state, .normal)
+            XCTAssertFalse(String(reflecting: ctx).contains(script))
+            XCTAssertEqual(finding(.cloudCredential, context(agent), local: false).state, .unknown)
+        }
+    }
+
+    func testPiExtensionReviewRequiresWarningOrMissingBash() throws {
+        try install(.pi)
+        try write(".pi/agent/extensions/fixture")
+        for risk in Risk.allCases {
+            XCTAssertEqual(finding(risk, context(.pi), local: false).state, .normal)
+            XCTAssertEqual(finding(risk, context(.pi)).state, .attention)
+            XCTAssertEqual(finding(risk, context(.pi, ["-xt", "bash"]), local: false).state, .attention)
+        }
+    }
+
+    func testBuiltinMCPDisabledAndProjectOverride() throws {
+        try write(".pi/agent/mcp.json")
+        try write(".pi/agent/settings.json", #"{"extensions":["-builtin:mcp"],"defaultProjectTrust":"always"}"#)
+        XCTAssertEqual(finding(.administrator, context(.pi)).state, .high)
+        try write("project/.pi/settings.json", #"{"extensions":["+builtin:mcp"]}"#)
+        let local = try XCTUnwrap(ProjectReview(project, base: files(), agents: [.pi], installers: []).contexts.first)
+        XCTAssertEqual(finding(.administrator, local).state, .attention)
+    }
+
+    func testOnlyEnvironmentSandboxSuppressesIdenticalResults() async throws {
+        try install(.gemini)
+        try write(".aws/credentials", "aws_secret_access_key = " + String(repeating: "abcdefghij", count: 4))
+        let env = try XCTUnwrap(Session.match(.gemini, [], environment: ["GEMINI_SANDBOX":"false"]))
+        let a = await AgentScan.review(files: files(), folders: [], running: [.gemini: [env.key:(env, [])]])
+        XCTAssertFalse(a.rows.contains { $0.sessionFlag != nil })
+        let b = await AgentScan.review(files: files(), folders: [], running: [.gemini: [env.key:(env, [.aws])]])
+        XCTAssertTrue(b.rows.contains { $0.sessionFlag != nil })
     }
 }
