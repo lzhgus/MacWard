@@ -26,7 +26,7 @@ struct ConfigEdit {
     let record: FixRecord
     let output: Data?
 
-    static func claudeSettings(_ data: Data) throws -> [String: Any] {
+    static func jsonSettings(_ data: Data) throws -> [String: Any] {
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw FixError.invalid }
         var document = Document()
         try document.scanJSON(data, editing: false)

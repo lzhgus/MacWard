@@ -1,0 +1,353 @@
+import Foundation
+
+private typealias Settings = [String: Any]
+private let invalid = LocalFiles.Failure.invalid
+
+private func boolean(_ value: Any) throws -> Bool {
+    guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { throw invalid }
+    return number.boolValue
+}
+
+private extension LocalFiles {
+    func settings(_ path: Source.Path) throws -> Settings {
+        guard let bytes = try read(path) else { return [:] }
+        return try ConfigEdit.jsonSettings(bytes)
+    }
+}
+
+private extension AgentContext {
+    mutating func commands(_ allowed: Bool?, source: Source, sandbox: Source? = nil) {
+        for cap in [Capability.automaticCommands, .automaticSSH, .automaticInstall] {
+            add(cap, allowed, source)
+        }
+        for cap in [Capability.permitsAdminTool, .permitsSSHClient, .canReadKey, .permitsConnection,
+                    .writableDestination, .resolvesNewVersions] {
+            add(cap, sandbox == nil ? true : nil, sandbox ?? source)
+        }
+    }
+}
+
+struct PiPolicy {
+    private static let builtins: Set<String> = ["read", "bash", "edit", "write", "grep", "find", "ls",
+                                                "powershell", "codemode", "tool_search"]
+    private var tools: Set<String> = ["read", "bash", "edit", "write"]
+    private var source = Source(.defaults, field: .tools)
+    private var extensions = false
+    private var project: String?
+    private var newer = false
+    private(set) var needsTrust = false
+
+    struct Selection: Hashable {
+        var replace = false
+        var add = Set<String>()
+        var remove = Set<String>()
+
+        var key: String {
+            (replace ? "only:" : "add:") + add.sorted().joined(separator: ",") + "-" + remove.sorted().joined(separator: ",")
+        }
+
+        func apply(_ tools: Set<String>) -> Set<String> {
+            (replace ? add : tools.union(add)).subtracting(remove)
+        }
+
+        mutating func select(_ names: [String], patterns: Bool) throws {
+            let relative = names.first.map { $0.hasPrefix("+") || $0.hasPrefix("-") } ?? false
+            replace = !relative
+            for name in names {
+                if !relative {
+                    add.formUnion(try expand(name, patterns: patterns))
+                } else {
+                    let tool = String(name.dropFirst())
+                    guard builtins.contains(tool) else { throw invalid }
+                    switch name.first {
+                    case "+": add.insert(tool); remove.remove(tool)
+                    case "-": remove.insert(tool); add.remove(tool)
+                    default: throw invalid
+                    }
+                }
+            }
+        }
+
+        func expand(_ pattern: String, patterns: Bool = true) throws -> Set<String> {
+            if builtins.contains(pattern) { return [pattern] }
+            guard patterns, pattern.contains("*"), pattern.utf8.count <= 64,
+                  pattern.allSatisfy({ $0.isLetter || $0 == "_" || $0 == "*" }) else { throw invalid }
+            let matches = builtins.filter { fnmatch(pattern, $0, 0) == 0 }
+            guard !matches.isEmpty else { throw invalid }
+            return matches
+        }
+    }
+
+    static func match(_ args: ArraySlice<String>, _ env: [String: String]) throws -> Session.Flag? {
+        guard env["PI_CODING_AGENT_DIR"] == nil else { throw invalid }
+        var selection = Selection(), excluded = Set<String>()
+        var supplied = false
+        for (i, arg) in args.enumerated() {
+            let pair = arg.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            let value = pair.count == 2 ? String(pair[1]) : args.dropFirst(i + 1).first ?? ""
+            switch pair[0] {
+            case "--agent-dir": throw invalid
+            case "-nt", "--no-tools", "-nbt", "--no-builtin-tools":
+                guard pair.count == 1, !supplied else { throw invalid }
+                supplied = true
+                selection.replace = true
+            case "-t", "--tools":
+                guard !supplied else { throw invalid }
+                supplied = true
+                try selection.select(value.components(separatedBy: ","), patterns: true)
+            case "-xt", "--exclude-tools":
+                for name in value.components(separatedBy: ",") { excluded.formUnion(try selection.expand(name)) }
+            default: break // -a and --approve affect project trust only.
+            }
+        }
+        selection.remove.formUnion(excluded)
+        return supplied || !excluded.isEmpty ? .pi(selection) : nil
+    }
+
+    static func load(_ files: LocalFiles) throws -> PiPolicy {
+        files.reading = .pi
+        guard files.environment["PI_CODING_AGENT_DIR"] == nil else { throw invalid }
+        var policy = PiPolicy()
+        policy.project = files.project
+        policy.newer = RuleReview.newer(files.packageVersion(.pi), than: RuleReview.pi)
+        let user = try files.settings(.pi)
+        var layer: Source.Path = .pi
+        var names = user["defaultTools"]
+        guard let fallback = (user["defaultProjectTrust"] ?? "ask") as? String,
+              ["always", "never", "ask"].contains(fallback) else { throw invalid }
+        policy.extensions = try !files.directoryEntries(.piExtensions).isEmpty
+        if let folder = files.project {
+            let trust = try files.settings(.piTrust)
+            var trusted = fallback == "always"
+            for path in trust.keys.sorted(by: { $0.count > $1.count }) {
+                guard let value = trust[path], !(value is NSNull),
+                      path == folder || path == "/" || folder.hasPrefix(path + "/") else { continue }
+                trusted = try boolean(value)
+                break
+            }
+            let extensions = try !files.directoryEntries(.projectExtensions).isEmpty
+            if trusted {
+                if let local = try files.settings(.projectPi)["defaultTools"] { layer = .projectPi; names = local }
+                if extensions { policy.extensions = true }
+            } else {
+                policy.needsTrust = try extensions || files.hasFile(.projectPi)
+            }
+        }
+        if let names {
+            files.reading = layer
+            guard let list = names as? [String] else { throw invalid }
+            var selection = Selection()
+            try selection.select(list, patterns: false)
+            policy.tools = selection.apply(policy.tools)
+            policy.source = Source(.configuration, layer, field: .tools)
+        }
+        return policy
+    }
+
+    func context(_ session: Session?) -> AgentContext {
+        var result = AgentContext(agent: .pi, session: session, project: project)
+        result.newerVersion = newer
+        var active = tools, origin = source
+        if case .pi(let selection) = session?.flag {
+            active = selection.apply(active)
+            origin = Source(.session)
+        }
+        let commands = active.contains("bash")
+        let reads = commands || active.contains("read") || active.contains("grep")
+        result.commands(commands, source: origin)
+        result.add(.automaticRead, reads, origin)
+        result.add(.coversCredentialFile, reads, origin)
+        if extensions {
+            for risk in Risk.allCases { result.reviews[risk] = .extensions }
+        }
+        return result
+    }
+}
+
+struct GeminiPolicy {
+    private static let modes = ["default", "auto_edit", "plan"]
+    private var mode = "default"
+    private var origin = Source(.defaults, field: .geminiMode)
+    private var sandbox: Bool?
+    private var sandboxSource = Source(.defaults, field: .geminiSandbox)
+    private var allowed: Source?
+    private var directories: Source?
+    private var disableYolo = false
+    private var secure = false
+    private var folderTrust = true
+    private var project: String?
+    private var newer = false
+    private(set) var needsTrust = false
+
+    struct Options: Hashable {
+        var mode: String?
+        var sandbox: Bool?
+        var rules = false
+        var directories = false
+
+        var key: String {
+            [mode ?? "default", sandbox.map(String.init) ?? "inherit", rules ? "rules" : "", directories ? "extra" : ""]
+                .joined(separator: "/")
+        }
+    }
+
+    private static func checkPaths(_ env: [String: String]) throws {
+        if env.keys.contains(where: { $0 == "GEMINI_CLI_HOME" || ($0.hasPrefix("GEMINI_CLI_") && $0.hasSuffix("_PATH")) }) {
+            throw invalid
+        }
+    }
+
+    private static func sandboxEnabled(_ value: Any) throws -> Bool {
+        if let object = value as? Settings {
+            guard let enabled = object["enabled"] else { throw invalid }
+            return try sandboxEnabled(enabled)
+        }
+        if let text = value as? String {
+            switch text {
+            case "docker", "podman", "sandbox-exec", "true": return true
+            case "false": return false
+            default: throw invalid
+            }
+        }
+        return try boolean(value)
+    }
+
+    static func match(_ args: ArraySlice<String>, _ env: [String: String]) throws -> Session.Flag? {
+        try checkPaths(env)
+        var options = Options()
+        for (i, arg) in args.enumerated() {
+            let pair = arg.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            let value = pair.count == 2 ? String(pair[1]) : args.dropFirst(i + 1).first ?? ""
+            switch pair[0] {
+            case "--approval-mode", "-y", "--yolo":
+                let mode = pair[0] == "--approval-mode" ? value : "yolo"
+                guard (pair[0] == "--approval-mode" || pair.count == 1),
+                      modes.contains(mode) || mode == "yolo", options.mode == nil || options.mode == mode else { throw invalid }
+                options.mode = mode
+            case "--sandbox", "-s", "--no-sandbox":
+                let enabled = try pair.count == 2 ? sandboxEnabled(value) : arg != "--no-sandbox"
+                guard options.sandbox == nil || options.sandbox == enabled else { throw invalid }
+                options.sandbox = enabled
+            case "--allowed-tools", "--policy", "--admin-policy": options.rules = true
+            case "--include-directories": options.directories = true
+            default: break
+            }
+        }
+        if options.sandbox == nil, let value = env["GEMINI_SANDBOX"] { options.sandbox = try sandboxEnabled(value) }
+        return options == Options() ? nil : .gemini(options)
+    }
+
+    private mutating func apply(_ data: Settings, _ path: Source.Path) throws {
+        let kind: Source.Kind = path == .geminiSystem || path == .geminiDefaults ? .managed : .configuration
+        func field(_ name: String) throws -> Any? {
+            var value: Any = data
+            for key in name.components(separatedBy: ".") {
+                guard let object = value as? Settings else { throw invalid }
+                guard let next = object[key] else { return nil }
+                value = next
+            }
+            return value
+        }
+        if let value = try field("general.defaultApprovalMode") {
+            guard let name = value as? String, Self.modes.contains(name) else { throw invalid }
+            mode = name
+            origin = Source(kind, path, field: .geminiMode)
+        }
+        if let value = try field("tools.sandbox") {
+            sandbox = try Self.sandboxEnabled(value)
+            sandboxSource = Source(kind, path, field: .geminiSandbox)
+        }
+        if let value = try field("tools.allowed") {
+            guard let list = value as? [String] else { throw invalid }
+            allowed = list.isEmpty ? nil : Source(kind, path, field: .allowedTools)
+        }
+        if let value = try field("context.includeDirectories") {
+            guard let list = value as? [String] else { throw invalid }
+            if !list.isEmpty { directories = Source(kind, path, field: .includeDirectories) }
+        }
+        if let value = try field("security.disableYoloMode") { disableYolo = try boolean(value) }
+        if let value = try field("admin.secureModeEnabled") { secure = try boolean(value) }
+        if let value = try field("security.folderTrust.enabled") { folderTrust = try boolean(value) }
+    }
+
+    private func trusted(_ folder: String, _ files: LocalFiles) throws -> Bool {
+        if let override = files.environment["GEMINI_CLI_TRUST_WORKSPACE"] {
+            guard let value = Bool(override) else { throw invalid }
+            return value
+        }
+        if !folderTrust { return true }
+        let trust = try files.settings(.geminiTrust)
+        for path in trust.keys.sorted(by: { $0.count > $1.count }) {
+            guard let rule = trust[path] as? String,
+                  ["TRUST_FOLDER", "TRUST_PARENT", "DO_NOT_TRUST"].contains(rule) else { throw invalid }
+            let base = rule == "TRUST_PARENT" ? (path as NSString).deletingLastPathComponent : path
+            if folder == base || base == "/" || folder.hasPrefix(base + "/") { return rule != "DO_NOT_TRUST" }
+        }
+        return false
+    }
+
+    static func load(_ files: LocalFiles) throws -> GeminiPolicy {
+        files.reading = .gemini
+        try checkPaths(files.environment)
+        var policy = GeminiPolicy()
+        policy.project = files.project
+        policy.newer = RuleReview.newer(files.packageVersion(.gemini), than: RuleReview.gemini)
+        for path in [Source.Path.geminiDefaults, .gemini] {
+            try policy.apply(files.settings(path), path)
+        }
+        let system = try files.settings(.geminiSystem)
+        var trusted = true
+        if let folder = files.project {
+            var base = policy
+            try base.apply(system, .geminiSystem)
+            trusted = try base.trusted(folder, files)
+            if trusted {
+                try policy.apply(files.settings(.projectGemini), .projectGemini)
+            } else {
+                policy.needsTrust = try files.hasFile(.projectGemini)
+            }
+        }
+        files.reading = .geminiSystem
+        try policy.apply(system, .geminiSystem)
+        if let value = files.environment["GEMINI_SANDBOX"] {
+            policy.sandbox = try sandboxEnabled(value)
+            policy.sandboxSource = Source(.configuration, field: .geminiSandbox)
+        }
+        if trusted {
+            if try !files.directoryEntries(.policies).isEmpty { policy.allowed = Source(.configuration, .policies) }
+            if try !files.directoryEntries(.adminPolicies).isEmpty { policy.allowed = Source(.managed, .adminPolicies) }
+        } else {
+            policy.mode = "default"
+            policy.origin = Source(.configuration, .geminiTrust)
+            policy.allowed = nil
+        }
+        return policy
+    }
+
+    func context(_ session: Session?, inside: Set<Source.Path>) throws -> AgentContext {
+        var result = AgentContext(agent: .gemini, session: session, project: project)
+        result.newerVersion = newer
+        var options = Options()
+        if case .gemini(let flags) = session?.flag { options = flags }
+        let effective = options.mode ?? mode
+        let yolo = effective == "yolo"
+        if yolo && (disableYolo || secure) { throw invalid }
+        let rules = options.rules ? Source(.session) : allowed
+        let extra = options.directories ? Source(.session) : directories
+        let source = options.mode == nil ? origin : Source(.session)
+        // Only explicit, unsandboxed YOLO establishes unrestricted command access.
+        let bounded = (options.sandbox ?? sandbox) ?? yolo
+        let boundary = options.sandbox == nil ? sandboxSource : Source(.session)
+        result.commands(yolo ? true : rules == nil ? false : nil, source: yolo ? source : rules ?? source,
+                        sandbox: bounded ? boundary : nil)
+        if rules != nil { result.reviews[.administrator] = .rules }
+        else if effective == "auto_edit" { result.reviews[.administrator] = .edits }
+        if extra != nil { result.reviews[.cloudCredential] = .directories }
+        for path in AgentContext.targets {
+            let outside: Bool? = inside.contains(path) || (yolo && !bounded) ? true : extra != nil || yolo ? nil : false
+            result.add(.automaticRead, true, source, target: path)
+            result.add(.coversCredentialFile, outside, extra ?? (yolo && bounded ? boundary : source), target: path)
+        }
+        return result
+    }
+}

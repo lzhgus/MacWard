@@ -788,9 +788,10 @@ final class AgentTests: XCTestCase {
     }
 
     func testConfigAloneCountsAsInstalled() throws {
-        try fixture { _, files in
+        try fixture { root, _ in
+            let files = LocalFiles(home: root.path, isolated: true)
             for agent in Agent.allCases {
-                let file = URL(fileURLWithPath: files.resolve(agent == .claude ? .claude : .codex))
+                let file = URL(fileURLWithPath: files.resolve(agent.settings))
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try Data().write(to: file)
                 XCTAssertTrue(files.installed(agent))
@@ -860,9 +861,10 @@ final class AgentTests: XCTestCase {
     }
 
     func testSymlinkSettingsHaveSeparateReason() throws {
-        try fixture { root, files in
+        try fixture { root, _ in
+            let files = LocalFiles(home: root.path, isolated: true)
             for agent in Agent.allCases {
-                let file = URL(fileURLWithPath: files.resolve(agent == .claude ? .claude : .codex))
+                let file = URL(fileURLWithPath: files.resolve(agent.settings))
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try FileManager.default.createSymbolicLink(at: file, withDestinationURL: root.appendingPathComponent("missing"))
                 let context = AgentContext.load(agent, files: files)

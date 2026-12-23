@@ -31,6 +31,7 @@ struct Reminder: Codable {
 extension Session.Flag {
     var reminderMethod: String {
         switch self {
+        case .pi, .gemini: return key
         case .bypass: return "skip"
         case .auto: return "review"
         case .claudeMode(let mode): return mode ?? "settings"
@@ -172,7 +173,12 @@ struct IssueBaseline {
             next = next.filter { !$0.key.hasPrefix(folder + "|") }
         }
         for tool in tools where tool.finding != nil {
-            let agent = tool.finding?.agent == .claude ? "1" : "2"
+            let agent = switch tool.finding?.agent {
+            case .claude: "1"
+            case .codex, nil: "2"
+            case .pi: "3"
+            case .gemini: "4"
+            }
             let scope = tool.scope.folderID ?? (tool.currentProcess ? "session" : "user")
             let method = tool.finding?.sessionFlag?.reminderMethod ?? ""
             record("\(scope)|\(agent)|\(tool.risk.rawValue)|\(method)", tool.state, tool.reminder)

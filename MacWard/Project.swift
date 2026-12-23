@@ -47,7 +47,13 @@ enum ProjectChange: Int {
             else if new.status == .observed(true) { wider = true }
             else { stricter = true }
         }
-        if current.deltas.isEmpty && !unknown { return nil }
+        if current.deltas.isEmpty && !unknown {
+            if current.review != base.review {
+                if current.review == .extensions || base.review == .extensions { return .uncertain }
+                return current.review == nil ? .stricter : .wider
+            }
+            return nil
+        }
         if current.state == .unknown && base.state != .unknown { return .uncertain }
         if wider { return stricter ? .mixed : .wider }
         if stricter { return .stricter }
@@ -167,7 +173,7 @@ struct ProjectReview {
 
     init(_ folder: String, base: LocalFiles, agents: [Agent], installers: [Evidence]) {
         self.folder = folder
-        let files = LocalFiles(home: base.home, isolated: base.isolated, project: folder)
+        let files = LocalFiles(home: base.home, isolated: base.isolated, project: folder, environment: base.environment)
         do {
             try root.inspect(folder, files: files, pnpmReadsRC: base.pnpmSupported)
         } catch {
@@ -209,14 +215,14 @@ struct ProjectReview {
     }
 }
 
-private extension LocalFiles {
+extension LocalFiles {
     func hasFile(_ source: Source.Path) throws -> Bool {
         guard let fd = try descriptor(resolve(source), directory: false) else { return false }
         close(fd)
         return true
     }
 
-    func projectContext(_ agent: Agent, _ folder: String, root: inout ProjectRoot,
+    fileprivate func projectContext(_ agent: Agent, _ folder: String, root: inout ProjectRoot,
                         notices: inout [ProjectNotice]) throws -> AgentContext {
         // Check only the directory entry. Never open an MCP or hooks file.
         func exists(_ directory: String, _ name: String) throws -> Bool {
@@ -228,6 +234,15 @@ private extension LocalFiles {
             return false
         }
         switch agent {
+        case .pi:
+            let policy = try PiPolicy.load(self)
+            if policy.needsTrust { notices.append(.trust(agent)) }
+            return policy.context(nil)
+        case .gemini:
+            let policy = try GeminiPolicy.load(self)
+            if policy.needsTrust { notices.append(.trust(agent)) }
+            let inside = Set(AgentContext.targets.filter { resolve($0).hasPrefix(folder + "/") })
+            return try policy.context(nil, inside: inside)
         case .claude:
             let version = claudeVersion()
             let inside = Set(AgentContext.targets.filter { resolve($0).hasPrefix(folder + "/") })

@@ -16,6 +16,7 @@ final class LocalFiles {
     let home: String
     let isolated: Bool
     let project: String?
+    let environment: [String: String]
     var knownVersions = Set<String>()
     var npmSupported = false
     var pnpmSupported = false
@@ -52,7 +53,9 @@ final class LocalFiles {
         versions[path] = version
     }
 
-    init(home: String = NSHomeDirectory(), isolated: Bool = false, project: String? = nil) {
+    init(home: String = NSHomeDirectory(), isolated: Bool = false, project: String? = nil,
+         environment: [String: String]? = nil) {
+        self.environment = environment ?? (isolated ? [:] : Agent.settingsEnvironment())
         self.project = project
         self.isolated = isolated
         self.home = home
@@ -85,7 +88,8 @@ final class LocalFiles {
 
     func resolve(_ path: Source.Path) -> String {
         let raw = path.rawValue
-        if let project, [.projectClaude, .projectLocal, .projectCodex, .projectRC, .workspace].contains(path) {
+        if let project, [.projectClaude, .projectLocal, .projectCodex, .projectRC, .workspace,
+                         .projectPi, .projectExtensions, .projectGemini].contains(path) {
             return project + "/" + raw
         }
         if raw.hasPrefix("~/") { return home + raw.dropFirst() }
@@ -147,9 +151,9 @@ final class LocalFiles {
         } catch { throw Failure.changed }
     }
 
-    func fragments() throws -> [String] {
-        reading = .claudeFragments
-        let path = resolve(.claudeFragments)
+    func directoryEntries(_ source: Source.Path) throws -> [String] {
+        reading = source
+        let path = resolve(source)
         guard let fd = try descriptor(path, directory: true) else {
             remember(path, stat())
             return []
@@ -163,6 +167,12 @@ final class LocalFiles {
         errno = 0
         while let entry = readdir(dir) {
             let name = withUnsafeBytes(of: entry.pointee.d_name) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            if name == "." || name == ".." { continue }
+            if source != .claudeFragments {
+                if source == .policies && !name.hasSuffix(".toml") { continue }
+                // For policies and extensions we only need to know whether a matching entry exists.
+                return [path + "/" + name]
+            }
             if name.hasSuffix(".json") && !name.hasPrefix(".") { paths.append(path + "/" + name) }
             if paths.count > 64 || Task.isCancelled { throw Failure.blocked }
             errno = 0
@@ -172,9 +182,10 @@ final class LocalFiles {
     }
 
     func unchanged() -> Bool {
-        !changed && versions.allSatisfy { path, version in
+        let directories = [Source.Path.claudeFragments, .ssh, .piExtensions, .projectExtensions, .policies, .adminPolicies].map(resolve)
+        return !changed && versions.allSatisfy { path, version in
             do {
-                guard let fd = try descriptor(path, directory: path == resolve(.claudeFragments) || path == resolve(.ssh)) else {
+                guard let fd = try descriptor(path, directory: directories.contains(path)) else {
                     return version == Version(stat())
                 }
                 defer { close(fd) }
@@ -184,11 +195,15 @@ final class LocalFiles {
         }
     }
 
-    private func entries(_ agent: Agent) -> [String] {
-        let name = agent == .claude ? "claude" : "codex"
+    private func binaries(_ name: String) -> [String] {
         let root = isolated ? home : ""
-        var paths = [home + "/.local/bin/", root + "/opt/homebrew/bin/", root + "/usr/local/bin/", home + "/.npm-global/bin/"]
+        return [home + "/.local/bin/", root + "/opt/homebrew/bin/", root + "/usr/local/bin/", home + "/.npm-global/bin/"]
             .map { $0 + name }
+    }
+
+    private func entries(_ agent: Agent) -> [String] {
+        let root = isolated ? home : ""
+        var paths = binaries(agent.command)
         if agent == .codex { paths.append(root + "/Applications/Codex.app/Contents/Resources/codex") }
         return paths
     }
@@ -263,20 +278,61 @@ final class LocalFiles {
         return nil
     }
 
-    func installed(_ agent: Agent) -> Bool {
-        let directory = home + (agent == .claude ? "/.claude" : "/.codex")
-        return ([directory] + entries(agent)).contains { path in
-            guard allowed(path) else { return false }
-            // Inspect the directory entry only, including package-manager shims.
-            let url = URL(fileURLWithPath: path, isDirectory: false)
-            let fd = open(url.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
-            guard fd >= 0 else { return false }
-            defer { close(fd) }
-            var info = stat()
-            guard fstatat(fd, url.lastPathComponent, &info, AT_SYMLINK_NOFOLLOW) == 0 else { return false }
-            if path == directory { return [S_IFDIR, S_IFLNK].contains(info.st_mode & S_IFMT) }
-            return info.st_mode & S_IFMT == S_IFLNK || (info.st_mode & S_IFMT == S_IFREG && info.st_mode & 0o111 != 0)
+    func packageVersion(_ agent: Agent) -> String? {
+        for entry in entries(agent) {
+            guard let target = linkTarget(entry) else { continue }
+            for name in agent.packages {
+                guard let end = target.range(of: "/node_modules/" + name + "/")?.upperBound,
+                      let bytes = try? data(String(target[..<end]) + "package.json"),
+                      let info = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+                      info["name"] as? String == name else { continue }
+                return info["version"] as? String
+            }
         }
+        return nil
+    }
+
+    private func mode(_ path: String) -> mode_t? {
+        guard allowed(path) else { return nil }
+        let url = URL(fileURLWithPath: path, isDirectory: false)
+        let fd = open(url.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        var info = stat()
+        return fstatat(fd, url.lastPathComponent, &info, AT_SYMLINK_NOFOLLOW) == 0 ? info.st_mode : nil
+    }
+
+    private static let unchecked: [(String, [String])] = [
+        ("Antigravity", ["/Applications/Antigravity.app", "~/.local/bin/agy", "~/.gemini/antigravity-cli/settings.json"]),
+        ("Grok Build", ["~/.grok/bin/grok", "~/.grok/config.toml"]),
+        ("OpenCode", ["opencode", "~/.opencode/bin/opencode", "~/.config/opencode/opencode.json", "~/.config/opencode/opencode.jsonc"]),
+        ("Copilot CLI", ["copilot", "~/.copilot/settings.json"]),
+        ("Kimi Code", ["kimi", "~/.kimi-code/config.toml"]),
+        ("Zed", ["/Applications/Zed.app", "~/.config/zed/settings.json"]),
+        ("Cline", ["cline", "~/.cline/data/globalState.json"])
+    ]
+
+    var uncheckedTools: [String] {
+        Self.unchecked.compactMap { name, paths in
+            paths.contains { path in
+                if !path.contains("/") { return binaries(path).contains(where: executable) }
+                let full = path.hasPrefix("~") ? home + path.dropFirst() : (isolated ? home : "") + path
+                return mode(full) != nil
+            } ? name : nil
+        }
+    }
+
+    func installed(_ agent: Agent) -> Bool {
+        // Antigravity uses the same parent directory as Gemini CLI.
+        let directory = (resolve(agent.settings) as NSString).deletingLastPathComponent
+        if agent == .gemini && (mode(resolve(.gemini)) != nil || mode(resolve(.policies)) != nil) { return true }
+        if agent != .gemini, let type = mode(directory), [S_IFDIR, S_IFLNK].contains(type & S_IFMT) { return true }
+        return entries(agent).contains(where: executable)
+    }
+
+    private func executable(_ path: String) -> Bool {
+        guard let mode = mode(path) else { return false }
+        return mode & S_IFMT == S_IFLNK || (mode & S_IFMT == S_IFREG && mode & 0o111 != 0)
     }
 }
 
@@ -412,17 +468,58 @@ enum SudoRule {
 }
 
 enum Agent: String, CaseIterable {
-    case claude = "Claude Code", codex = "Codex"
+    case claude = "Claude Code", codex = "Codex", pi = "Pi", gemini = "Gemini CLI"
+
+    var command: String {
+        switch self {
+        case .claude: "claude"
+        case .codex: "codex"
+        case .pi: "pi"
+        case .gemini: "gemini"
+        }
+    }
+
+    var settings: Source.Path {
+        switch self {
+        case .claude: .claude
+        case .codex: .codex
+        case .pi: .pi
+        case .gemini: .gemini
+        }
+    }
+
+    var packages: [String] {
+        switch self {
+        case .pi: ["@earendil-works/pi-coding-agent", "@mariozechner/pi-coding-agent"]
+        case .gemini: ["@google/gemini-cli"]
+        default: []
+        }
+    }
+
+    static let environmentKeys = ["PI_CODING_AGENT_DIR", "GEMINI_CLI_HOME", "GEMINI_CLI_SYSTEM_SETTINGS_PATH",
+                                  "GEMINI_CLI_SYSTEM_DEFAULTS_PATH", "GEMINI_CLI_TRUSTED_FOLDERS_PATH",
+                                  "GEMINI_SANDBOX", "GEMINI_CLI_TRUST_WORKSPACE"]
+
+    static func settingsEnvironment() -> [String: String] {
+        var result: [String: String] = [:]
+        for key in environmentKeys {
+            if let value = getenv(key) { result[key] = String(cString: value) }
+        }
+        return result
+    }
 }
 
 struct Session: Hashable {
     enum Flag: Hashable {
         case bypass, auto, uncertain
+        case pi(PiPolicy.Selection), gemini(GeminiPolicy.Options)
         case claudeMode(String?)
         case codex(sandbox: String?, approval: String?, reviewer: String?)
 
         var key: String {
             switch self {
+            case .pi(let tools): return tools.key
+            case .gemini(let options): return options.key
             case .bypass: return "bypass"
             case .auto: return "auto"
             case .claudeMode(let mode): return mode ?? ""
@@ -447,12 +544,18 @@ struct Session: Hashable {
     }
     private static let limit = 128
 
-    static func match(_ agent: Agent, _ args: [String], truncated: Bool = false) -> Session? {
+    static func match(_ agent: Agent, _ args: [String], truncated: Bool = false, environment: [String: String] = [:]) -> Session? {
         let unknown = Session(agent: agent, flag: .uncertain)
         // A rewritten process title can leave argv padded with empty strings.
         if args.count > 1 && args.prefix(limit).allSatisfy(\.isEmpty) { return unknown }
         let options = args.prefix(limit).prefix { $0 != "--" }
         if options.count == min(args.count, limit) && (truncated || args.count > limit) { return unknown }
+        if agent == .pi || agent == .gemini {
+            do {
+                let flag = try agent == .pi ? PiPolicy.match(options, environment) : GeminiPolicy.match(options, environment)
+                return flag.map { Session(agent: agent, flag: $0) }
+            } catch { return unknown }
+        }
         var mode = Set<String>(), sandbox = Set<String>(), approval = Set<String>()
         var reviewer = Set<String>()
         var execReviewer: String?
@@ -562,16 +665,13 @@ struct Session: Hashable {
     }
 
     private static func toolName(_ name: String) -> Agent? {
-        switch name {
-        case "claude": .claude
-        case "codex": .codex
-        default: nil
-        }
+        Agent.allCases.first { $0.command == name }
     }
 
     private static func nativeAgent(_ name: String, path: String, home: String, entries: [String: Agent]) -> Agent? {
-        if name == "claude" || path.hasPrefix(home + "/.local/share/claude/versions/") { return .claude }
-        if name == "codex" || path.hasPrefix(home + "/.local/share/codex/versions/") { return .codex }
+        if let agent = toolName(name) { return agent }
+        if path.hasPrefix(home + "/.local/share/claude/versions/") { return .claude }
+        if path.hasPrefix(home + "/.local/share/codex/versions/") { return .codex }
         return entries[path]
     }
 
@@ -588,6 +688,9 @@ struct Session: Hashable {
             if let agent = toolName((arg as NSString).lastPathComponent) { return (agent, index) }
             if arg.contains("/@anthropic-ai/claude-code/") { return (.claude, index) }
             if arg.contains("/@openai/codex/") { return (.codex, index) }
+            for agent in [Agent.pi, .gemini] where agent.packages.contains(where: { arg.contains("/" + $0 + "/") }) {
+                return (agent, index)
+            }
             if arg.hasSuffix(".js") || arg.hasSuffix(".mjs") || arg.hasSuffix(".cjs") { break }
         }
         return nil
@@ -686,8 +789,23 @@ struct Session: Hashable {
             args.append(String(decoding: rest[..<end], as: UTF8.self))
             rest = rest[(end + 1)...]
         }
-        if let agent { return (agent, match(agent, args, truncated: argc > limit + 1)) }
-        guard let (agent, index) = script(args) else { return nil }
-        return (agent, match(agent, Array(args.dropFirst(index + 1)), truncated: argc > limit + 1))
+        let tool: Agent
+        if let agent { tool = agent }
+        else if let (script, index) = script(args) {
+            tool = script
+            args.removeFirst(index + 1)
+        } else { return nil }
+        var env: [String: String] = [:]
+        if (tool == .pi || tool == .gemini) && argc <= limit + 1 {
+            while let end = rest.firstIndex(of: 0), end > rest.startIndex {
+                let entry = rest[..<end]
+                if let equal = entry.firstIndex(of: 61),
+                   let key = Agent.environmentKeys.first(where: { entry[..<equal].elementsEqual($0.utf8) }) {
+                    env[key] = String(decoding: entry[(equal + 1)...], as: UTF8.self)
+                }
+                rest = rest[(end + 1)...]
+            }
+        }
+        return (tool, match(tool, args, truncated: argc > limit + 1, environment: env))
     }
 }

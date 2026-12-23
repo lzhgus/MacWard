@@ -4,6 +4,8 @@ enum RuleReview {
     static let date = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 23).date!
     static let claude = "2.1.357"
     static let codex = "0.180.0"
+    static let pi = "1.10.0"
+    static let gemini = "0.72.0"
 
     static func parts(_ version: String?) -> [Int]? {
         guard let parts = version?.wholeMatch(of: #/([0-9]+)\.([0-9]+)\.([0-9]+)/#),
@@ -12,9 +14,13 @@ enum RuleReview {
     }
 
     static func newerClaude(_ version: String?) -> Bool {
+        newer(version, than: claude)
+    }
+
+    static func newer(_ version: String?, than reviewed: String) -> Bool {
         guard let version else { return false }
         guard let match = version.prefixMatch(of: #/v?([0-9]+)\.([0-9]+)/#),
-              let major = Int(match.1), let minor = Int(match.2), let checked = parts(claude) else { return true }
+              let major = Int(match.1), let minor = Int(match.2), let checked = parts(reviewed) else { return true }
         return checked.prefix(2).lexicographicallyPrecedes([major, minor])
     }
 }
@@ -27,7 +33,10 @@ struct AgentContext {
     var scope: Scope { project.map(Scope.project) ?? session.map { .session($0.key) } ?? .user }
     var evidence: [Evidence] = []
     var configured: Bool?
-    var newerClaude = false
+    var newerVersion = false
+    enum Review { case extensions, rules, edits, directories }
+    var reviews: [Risk: Review] = [:]
+    var invalidSettings = false
     var claudeVersionMissing = false
     var usesAuto = false
     var gitOnlySSH = false
@@ -57,26 +66,32 @@ struct AgentContext {
         }
         let version = agent == .claude ? files.claudeVersion() : nil
         do {
-            if agent == .claude {
+            switch agent {
+            case .claude:
                 let policy = try ClaudePolicy.load(files)
                 result = policy.context(home: files.home, version: version, session: session, inside: inside)
-            } else {
+            case .codex:
                 result = try CodexPolicy.load(files).context(session: session)
+            case .pi:
+                result = try PiPolicy.load(files).context(session)
+            case .gemini:
+                result = try GeminiPolicy.load(files).context(session, inside: inside)
             }
         } catch {
-            let path = files.reading ?? (agent == .claude ? .claude : .codex)
-            let source = Source(path == .claude || path == .codex || path == .system ? .configuration : .managed, path)
+            let path = files.reading ?? agent.settings
+            let source = Source(path == agent.settings || path == .system || path == .policies || path == .piExtensions ? .configuration : .managed, path)
             let status: SourceStatus
             switch error {
             case LocalFiles.Failure.symlink: status = .symlink
             case LocalFiles.Failure.blocked: status = .unreadable
             default: status = .unsupported
             }
-            result.newerClaude = RuleReview.newerClaude(version)
+            result.newerVersion = RuleReview.newerClaude(version)
+            result.invalidSettings = agent == .pi || agent == .gemini
             result.unresolved(status, source)
         }
         result.claudeVersionMissing = agent == .claude && version == nil
-        result.configured = files.present(agent == .claude ? .claude : .codex)
+        result.configured = files.present(agent.settings)
         return result
     }
 }
@@ -128,14 +143,14 @@ struct ClaudePolicy {
     static func load(_ files: LocalFiles) throws -> ClaudePolicy {
         func json(_ source: Source.Path, _ path: String? = nil) throws -> [String: Any] {
             guard let data = try files.read(source, at: path) else { return [:] }
-            return try ConfigEdit.claudeSettings(data)
+            return try ConfigEdit.jsonSettings(data)
         }
         let user = try json(.claude)
         let mdm = try files.profile(.claudeProfile)
         var managed: [(Source.Path, [String: Any])] = []
         if mdm.isEmpty || mdm["managedSourcesBehavior"] as? String == "merge" {
             managed.append((.claudeManaged, try json(.claudeManaged)))
-            for file in try files.fragments() { managed.append((.claudeFragments, try json(.claudeFragments, file))) }
+            for file in try files.directoryEntries(.claudeFragments) { managed.append((.claudeFragments, try json(.claudeFragments, file))) }
         }
         if !mdm.isEmpty { managed.append((.claudeProfile, mdm)) }
         var policy = ClaudePolicy()
@@ -241,7 +256,7 @@ struct ClaudePolicy {
     func context(home: String, version: String? = nil, session: Session? = nil,
                  inside: Set<Source.Path> = [], project: String? = nil) -> AgentContext {
         var result = AgentContext(agent: .claude, session: session, project: project)
-        result.newerClaude = RuleReview.newerClaude(version)
+        result.newerVersion = RuleReview.newerClaude(version)
         let effective = startingMode(version: version, session: session)
         result.usesAuto = effective == "auto"
         let bypass = effective == "bypassPermissions" && !disabled
@@ -815,8 +830,9 @@ struct Finding {
     let usesAuto: Bool
     let gitOnlySSH: Bool
 
-    enum Limitation { case version, options }
-    let limitation: Limitation?
+    enum Limitation { case version, options, settings }
+    let review: AgentContext.Review?
+    private(set) var limitation: Limitation?
     let uncertainSession: Bool
     let sessionFlag: Session.Flag?
     private let extraPermissions: Bool
@@ -825,10 +841,13 @@ struct Finding {
         extraPermissions && (state == .high || state == .attention)
     }
 
+    private var needsReview: Bool { review != nil && (review != .extensions || risk == .administrator) }
+
     var state: CheckState {
         if uncertainSession || dependsOnRoot || limitation != nil { return .unknown }
         let states = assessments.map(\.state)
-        if states.contains(.high) { return .high }
+        if states.contains(.high) { return review == .extensions ? .attention : .high }
+        if needsReview { return .attention }
         if states.contains(.attention) { return .attention }
         return states.isEmpty || states.contains(.unknown) ? .unknown : .normal
     }
@@ -849,6 +868,7 @@ struct Finding {
 
     init(_ risk: Risk, _ context: AgentContext, facts: [Evidence]) {
         self.risk = risk
+        review = context.reviews[risk]
         configured = context.configured
         usesAuto = context.usesAuto
         gitOnlySSH = risk == .sshLogin && context.gitOnlySSH
@@ -870,8 +890,10 @@ struct Finding {
             Assessment(risk, in: context.scope, tool: context.agent.rawValue, target: $0,
                        evidence: context.evidence + facts)
         }
-        if !assessments.isEmpty && assessments.allSatisfy({ $0.state == .normal }) {
-            limitation = context.newerClaude ? .version : extraPermissions ? .options : nil
+        if context.invalidSettings {
+            limitation = .settings
+        } else if !needsReview && !assessments.isEmpty && assessments.allSatisfy({ $0.state == .normal }) {
+            limitation = context.newerVersion ? .version : extraPermissions ? .options : nil
         } else {
             limitation = nil
         }
@@ -886,6 +908,7 @@ enum AgentScan {
     struct Results {
         var rows: [Finding] = []
         var projects: [ProjectReview] = []
+        var uncheckedTools: [String] = []
         var claudeVersionMissing = false
     }
 
@@ -906,7 +929,7 @@ enum AgentScan {
             if Task.isCancelled { return Results() }
             projects.append(ProjectReview(folder, base: files, agents: agents, installers: managers))
         }
-        guard !contexts.isEmpty else { return Results(projects: projects) }
+        guard !contexts.isEmpty else { return Results(projects: projects, uncheckedTools: files.uncheckedTools) }
         var credentials = AgentContext.targets.flatMap { Credentials.read($0, files: files) }
         let needsRule = (contexts + projects.flatMap(\.contexts)).contains { context in
             context.evidence.first { $0.capability == .automaticCommands }?.status != .observed(false)
@@ -964,7 +987,7 @@ enum AgentScan {
             if $0.state != $1.state { return order.firstIndex(of: $0.state)! < order.firstIndex(of: $1.state)! }
             return ($0.difference?.rawValue ?? 0) < ($1.difference?.rawValue ?? 0)
         }
-        return Results(rows: results + changes, projects: projects,
+        return Results(rows: results + changes, projects: projects, uncheckedTools: files.uncheckedTools,
                        claudeVersionMissing: contexts.contains { $0.claudeVersionMissing })
     }
 }

@@ -68,6 +68,14 @@ struct Source: Hashable {
         case system = "/etc/codex/config.toml"
         case claude = "~/.claude/settings.json"
         case codex = "~/.codex/config.toml"
+        case pi = "~/.pi/agent/settings.json", projectPi = ".pi/settings.json"
+        case piTrust = "~/.pi/agent/trust.json"
+        case piExtensions = "~/.pi/agent/extensions", projectExtensions = ".pi/extensions"
+        case gemini = "~/.gemini/settings.json", projectGemini = ".gemini/settings.json"
+        case geminiTrust = "~/.gemini/trustedFolders.json", policies = "~/.gemini/policies"
+        case geminiDefaults = "/Library/Application Support/GeminiCli/system-defaults.json"
+        case geminiSystem = "/Library/Application Support/GeminiCli/settings.json"
+        case adminPolicies = "/Library/Application Support/GeminiCli/policies"
         case ssh = "~/.ssh"
         case npm = "npm", pnpm = "pnpm"
         case npmrc = "~/.npmrc", pnpmrc = "~/Library/Preferences/pnpm/rc"
@@ -84,6 +92,9 @@ struct Source: Hashable {
     var minutes: Double?
 
     enum Field: String {
+        case tools = "defaultTools", geminiMode = "general.defaultApprovalMode"
+        case allowedTools = "tools.allowed", includeDirectories = "context.includeDirectories"
+        case geminiSandbox = "tools.sandbox"
         case autoLock = "disableAutoMode", permissionAutoLock = "permissions.disableAutoMode"
         case mode = "permissions.defaultMode", rules = "permissions", sandbox = "sandbox.enabled"
         case approval = "approval_policy", reviewer = "approvals_reviewer"

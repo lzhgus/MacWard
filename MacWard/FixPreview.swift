@@ -8,6 +8,7 @@ extension Finding {
     }
 
     func fixState(_ fix: Fix) -> CheckState? {
+        if agent == .pi || agent == .gemini { return nil }
         if fix == .claude { return scope == .user && agent == .claude ? state : nil }
         return risk == .freshPackage && !uncertainSession ? package(fix)?.state : nil
     }

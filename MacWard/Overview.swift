@@ -32,9 +32,9 @@ struct Overview: View {
                         } else if model.lastWasAutomatic && !model.projectFolders.isEmpty {
                             model.projectTime.note()
                         } else if model.projectFolders.isEmpty {
-                            Text("We checked the default settings and running sessions of Claude Code and Codex. Individual projects may differ.").note()
+                            Text("We checked the default settings and running sessions of the AI tools we support. Individual projects may differ.").note()
                         } else {
-                            Text("We compared the folders you selected with the default settings of Claude Code and Codex. Running sessions were checked separately.").note()
+                            Text("We compared the folders you selected with the default settings of supported AI tools. Running sessions were checked separately.").note()
                         }
                     } else if let first = rows.first {
                         if let tool = model.tools.first(where: { $0.id == first.id }) {

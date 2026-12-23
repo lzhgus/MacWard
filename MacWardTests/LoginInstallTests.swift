@@ -60,7 +60,7 @@ final class LoginInstallTests: XCTestCase {
 
     func testLinkedSettingsDirectoriesCountWithoutFollowing() throws {
         try fixture { home, files in
-            for agent in Agent.allCases {
+            for agent in [Agent.claude, .codex] {
                 try FileManager.default.createSymbolicLink(at: home.appendingPathComponent(agent == .claude ? ".claude" : ".codex"),
                                                           withDestinationURL: home.appendingPathComponent("Documents/absent"))
                 XCTAssertTrue(files.installed(agent))

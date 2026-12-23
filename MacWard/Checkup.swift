@@ -171,6 +171,7 @@ final class Checkup {
             projectCheckedAt = nil
             projectNotices = [:]
             incompleteRoots = []
+            uncheckedTools = []
             claudeVersionMissing = false
         }
         if !enabledChecks.contains(.firewall) { information.removeAll { $0.id == .firewall } }
@@ -236,6 +237,7 @@ final class Checkup {
     var settings: [SystemItem] = []
     var information: [SystemInfo] = []
     private(set) var isSample = false
+    private(set) var uncheckedTools: [String] = []
     private(set) var claudeVersionMissing = false
     private var scanTask: Task<Void, Never>?
     private(set) var applying = false
@@ -476,6 +478,7 @@ final class Checkup {
             projectNotices = Dictionary(results.projects.map { ($0.folder, $0.notices) }, uniquingKeysWith: { first, _ in first })
             incompleteRoots = Set(results.projects.filter { $0.root.incomplete }.map(\.folder))
         }
+        uncheckedTools = results.uncheckedTools
         claudeVersionMissing = results.claudeVersionMissing
         tools = results.rows.map(Tool.real) + retained
         for project in results.projects where !project.issues.isEmpty {
@@ -664,9 +667,40 @@ extension Tool {
             return "We can’t tell what this session is allowed to do from the startup information. Check the current permissions in the AI tool."
         }
         if item.limitation == .version {
-            return "This version of Claude Code is newer than the rules in this version of MacWard."
+            if item.agent == .claude { return "This version of Claude Code is newer than the rules in this version of MacWard." }
+            return "This version of \(item.agent.rawValue) is newer than the rules in this version of MacWard."
+        }
+        if item.limitation == .settings {
+            return "We couldn’t verify which settings apply to \(item.agent.rawValue). Check the settings file and its location."
+        }
+        if item.state == .attention {
+            switch item.review {
+            case .extensions: return "A Pi extension may block this action. MacWard can’t tell whether it will."
+            case .rules: return "Gemini CLI has rules that may allow actions without asking you. Check what they allow."
+            case .directories: return "Gemini CLI can also check other folders. We can’t tell whether it can read your cloud account keys there."
+            case .edits: return "Gemini CLI can edit files without asking you each time. That alone doesn’t give it administrator access."
+            case nil: break
+            }
         }
         return nil
+    }
+
+    private static func firstStep(_ item: Finding, _ fallback: LocalizedStringKey) -> LocalizedStringKey {
+        if item.agent == .pi {
+            return "Pi has no built-in option to ask each time. Remove bash from its tools or run Pi in an isolated environment."
+        }
+        if item.agent == .gemini {
+            switch item.review {
+            case .rules: return "Review the tools Gemini CLI can use without asking and remove any permissions you don’t need."
+            case .edits: return "Choose the default approval mode so Gemini CLI asks before editing files."
+            case .directories: return "Remove folders that Gemini CLI doesn’t need to read."
+            default: break
+            }
+            if case .gemini(let flags) = item.sessionFlag, flags.mode == "yolo" {
+                return "Start Gemini CLI without YOLO mode. To block it, set security.disableYoloMode to true in your settings."
+            }
+        }
+        return fallback
     }
 
     static func real(_ item: Finding) -> Tool {
@@ -724,6 +758,8 @@ extension Tool {
                     summary = "If automatic mode is active, Claude Code may read files in your home folder without asking. We found no unencrypted cloud account keys in the two places we checked."
                 } else if item.agent == .codex {
                     summary = "Codex can read files outside the current project folder without asking you. We found no unencrypted cloud account keys in the two places we checked."
+                } else if item.agent == .pi {
+                    summary = "Pi can read files outside the project without asking you. We found no unencrypted cloud account keys in the two places we checked."
                 } else {
                     summary = "Claude Code can read both files without asking you. We found no unencrypted cloud account keys in either location."
                 }
@@ -735,9 +771,9 @@ extension Tool {
             ? "An administrator can change system files. This check can’t tell whether the tool has changed any."
             : "Anyone with a valid key may be able to access your cloud account. MacWard doesn’t test keys or check whether they’ve been used."
         let steps: [LocalizedStringKey] = admin
-            ? ["Set the tool to ask you before running commands.",
+            ? [firstStep(item, "Set the tool to ask you before running commands."),
                "Ask an administrator to check which actions can run without a password."]
-            : ["Limit the tool’s file access to the project folder.",
+            : [firstStep(item, "Limit the tool’s file access to the project folder."),
                "Store keys securely. If a key may have been exposed, replace it through your cloud provider."]
         let conditions: [LocalizedStringKey] = admin
             ? ["The tool can run commands without asking you",
@@ -797,10 +833,10 @@ extension Tool {
             ? "A server might treat a request made with your key as coming from you."
             : "A new package might have been tampered with. It could be installed before anyone notices."
         let steps: [LocalizedStringKey] = login
-            ? [gitOnly ? "Have AI ask before Git connects to the network. Commands like push, pull, fetch, and clone are examples and may not all be allowed."
-                       : "Have the tool ask before connecting to a server.",
+            ? [firstStep(item, gitOnly ? "Have AI ask before Git connects to the network. Commands like push, pull, fetch, and clone are examples and may not all be allowed."
+                       : "Have the tool ask before connecting to a server."),
                "Protect sign-in keys with a password or use a hardware key."]
-            : ["Have the tool ask before installing packages.", "Set a waiting period for new releases and check for exceptions."]
+            : [firstStep(item, "Have the tool ask before installing packages."), "Set a waiting period for new releases and check for exceptions."]
         let conditions: [LocalizedStringKey] = login
             ? ["AI can start a sign-in attempt without asking",
                "The tool can use the sign-in program",

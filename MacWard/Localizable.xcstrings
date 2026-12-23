@@ -225,22 +225,6 @@
         }
       }
     },
-    "We checked the default settings and running sessions of Claude Code and Codex. Individual projects may differ.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We checked the default settings and running sessions of Claude Code and Codex. Individual projects may differ."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检查了 Claude Code 和 Codex 的默认设置和正在运行的会话。各项目的设置可能不同。"
-          }
-        }
-      }
-    },
     "The tool has access to the file containing the key": {
       "localizations": {
         "en": {
@@ -5041,22 +5025,6 @@
         }
       }
     },
-    "We compared the folders you selected with the default settings of Claude Code and Codex. Running sessions were checked separately.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We compared the folders you selected with the default settings of Claude Code and Codex. Running sessions were checked separately."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已比较所选项目和 Claude Code、Codex 的默认设置。正在运行的会话单独检查。"
-          }
-        }
-      }
-    },
     "Remove": {
       "localizations": {
         "en": {
@@ -5485,54 +5453,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "看到了这个文件夹里的设置，但无法确认哪些会生效。建议改选项目根目录再检查。"
-          }
-        }
-      }
-    },
-    "No Claude Code or Codex found.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Claude Code or Codex found."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未发现 Claude Code 或 Codex。"
-          }
-        }
-      }
-    },
-    "MacWard currently checks Claude Code and Codex. Other AI tools aren’t checked. Rules last checked %@, with Claude Code %@ and Codex %@. Newer versions of Codex may work differently.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacWard currently checks Claude Code and Codex. Other AI tools aren’t checked. Rules last checked %@, with Claude Code %@ and Codex %@. Newer versions of Codex may work differently."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacWard 目前检查 Claude Code 和 Codex，不检查其他 AI 工具。规则最近核对于 %@，对应 Claude Code %@ 和 Codex %@。更新版本的 Codex 可能有所不同。"
-          }
-        }
-      }
-    },
-    "This version of Claude Code is newer than the rules in this version of MacWard.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This version of Claude Code is newer than the rules in this version of MacWard."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个版本的 Claude Code 比 MacWard 当前的规则更新。"
           }
         }
       }
@@ -8109,6 +8029,294 @@
           "stringUnit": {
             "state": "translated",
             "value": "之后也可以从菜单栏的 MacWard 图标打开。"
+          }
+        }
+      }
+    },
+    "This version of %@ is newer than the rules in this version of MacWard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of %@ is newer than the rules in this version of MacWard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本的 %@ 比 MacWard 当前的规则更新。"
+          }
+        }
+      }
+    },
+    "We checked the default settings and running sessions of the AI tools we support. Individual projects may differ.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We checked the default settings and running sessions of the AI tools we support. Individual projects may differ."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查了受支持的 AI 工具的默认设置和正在运行的会话。各项目的设置可能不同。"
+          }
+        }
+      }
+    },
+    "We compared the folders you selected with the default settings of supported AI tools. Running sessions were checked separately.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We compared the folders you selected with the default settings of supported AI tools. Running sessions were checked separately."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已比较所选项目和受支持的 AI 工具的默认设置。正在运行的会话单独检查。"
+          }
+        }
+      }
+    },
+    "No Claude Code, Codex, Pi or Gemini CLI found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Claude Code, Codex, Pi or Gemini CLI found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现 Claude Code、Codex、Pi 或 Gemini CLI。"
+          }
+        }
+      }
+    },
+    "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions of Codex may work differently.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked %@, with Claude Code %@, Codex %@, Pi %@ and Gemini CLI %@. Newer versions of Codex may work differently."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 目前检查 Claude Code、Codex、Pi 和 Gemini CLI。规则最近核对于 %@，对应 Claude Code %@、Codex %@、Pi %@ 和 Gemini CLI %@。更新版本的 Codex 可能有所不同。"
+          }
+        }
+      }
+    },
+    "Not checked yet: %@. MacWard doesn’t support these tools yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet: %@. MacWard doesn’t support these tools yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没检查：%@。MacWard 暂时不会检查这些工具。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify which settings apply to %@. Check the settings file and its location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify which settings apply to %@. Check the settings file and its location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认 %@ 用的是哪些设置。请核对设置文件和它的位置。"
+          }
+        }
+      }
+    },
+    "A Pi extension may block this action. MacWard can’t tell whether it will.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Pi extension may block this action. MacWard can’t tell whether it will."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pi 的扩展可能会拦截这项操作，MacWard 无法确认。"
+          }
+        }
+      }
+    },
+    "Gemini CLI has rules that may allow actions without asking you. Check what they allow.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI has rules that may allow actions without asking you. Check what they allow."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI 有些规则可能让它不问你就操作。建议看看这些规则放行了什么。"
+          }
+        }
+      }
+    },
+    "Gemini CLI can also check other folders. We can’t tell whether it can read your cloud account keys there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI can also check other folders. We can’t tell whether it can read your cloud account keys there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI 还可以读取其他文件夹。无法确认它能否从中读到云账号密钥。"
+          }
+        }
+      }
+    },
+    "Gemini CLI can edit files without asking you each time. That alone doesn’t give it administrator access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI can edit files without asking you each time. That alone doesn’t give it administrator access."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini CLI 修改文件时可以不逐次问你。单凭这一点，它还拿不到管理员权限。"
+          }
+        }
+      }
+    },
+    "Pi can read files outside the project without asking you. We found no unencrypted cloud account keys in the two places we checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pi can read files outside the project without asking you. We found no unencrypted cloud account keys in the two places we checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pi 可以不问你就读取项目外的文件。检查的两个位置都没发现明文云账号密钥。"
+          }
+        }
+      }
+    },
+    "Pi has no built-in option to ask each time. Remove bash from its tools or run Pi in an isolated environment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pi has no built-in option to ask each time. Remove bash from its tools or run Pi in an isolated environment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pi 没有逐次询问的开关。可以从可用工具里去掉 bash，或在隔离环境里使用 Pi。"
+          }
+        }
+      }
+    },
+    "Review the tools Gemini CLI can use without asking and remove any permissions you don’t need.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the tools Gemini CLI can use without asking and remove any permissions you don’t need."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看看 Gemini CLI 可以直接使用哪些工具，去掉不需要的授权。"
+          }
+        }
+      }
+    },
+    "Choose the default approval mode so Gemini CLI asks before editing files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the default approval mode so Gemini CLI asks before editing files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以切回默认模式，让 Gemini CLI 改文件前先问你。"
+          }
+        }
+      }
+    },
+    "Remove folders that Gemini CLI doesn’t need to read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove folders that Gemini CLI doesn’t need to read."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以移除 Gemini CLI 不需要读取的文件夹。"
+          }
+        }
+      }
+    },
+    "Start Gemini CLI without YOLO mode. To block it, set security.disableYoloMode to true in your settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Gemini CLI without YOLO mode. To block it, set security.disableYoloMode to true in your settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动 Gemini CLI 时可以不用 YOLO 模式。想禁止这个模式，可以在设置里把 security.disableYoloMode 设为 true。"
+          }
+        }
+      }
+    },
+    "This version of Claude Code is newer than the rules in this version of MacWard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of Claude Code is newer than the rules in this version of MacWard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本的 Claude Code 比 MacWard 当前的规则更新。"
           }
         }
       }

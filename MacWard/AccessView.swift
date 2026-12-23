@@ -62,7 +62,10 @@ struct AccessView: View {
                     .onAppear { model.reconcileSelection() }
                     .onChange(of: model.showMuted) { model.reconcileSelection() }
             } else {
-                Text("No Claude Code or Codex found.").note()
+                Text("No Claude Code, Codex, Pi or Gemini CLI found.").note()
+            }
+            if !model.uncheckedTools.isEmpty {
+                Text("Not checked yet: \(model.uncheckedTools.formatted(.list(type: .and))). MacWard doesn’t support these tools yet.").note(12)
             }
         }
         .onChange(of: pending != nil) { model.previewing = pending != nil }
@@ -339,7 +342,8 @@ struct AccessView: View {
                         if let configured = finding.configured {
                             Text(configured ? "User settings file present" : "No user settings file")
                         }
-                        if let mode = finding.sessionFlag, !finding.uncertainSession, !mode.key.isEmpty {
+                        if let mode = finding.sessionFlag, !finding.uncertainSession, !mode.key.isEmpty,
+                           finding.agent == .claude || finding.agent == .codex {
                             if mode == .bypass { Text("Skips confirmation (bypass)") }
                             else { Text(verbatim: mode.key) }
                         }

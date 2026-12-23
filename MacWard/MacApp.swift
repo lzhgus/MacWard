@@ -229,7 +229,7 @@ private struct MainView: View {
                 Color.rule.frame(height: 0.5)
                 if model.page == .access && model.accessEnabled && !model.isSample {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("MacWard currently checks Claude Code and Codex. Other AI tools aren’t checked. Rules last checked \(RuleReview.date.formatted(date: .long, time: .omitted)), with Claude Code \(RuleReview.claude) and Codex \(RuleReview.codex). Newer versions of Codex may work differently.").note(12)
+                        Text("MacWard checks Claude Code, Codex, Pi and Gemini CLI. Rules last checked \(RuleReview.date.formatted(date: .long, time: .omitted)), with Claude Code \(RuleReview.claude), Codex \(RuleReview.codex), Pi \(RuleReview.pi) and Gemini CLI \(RuleReview.gemini). Newer versions of Codex may work differently.").note(12)
                         if model.claudeVersionMissing {
                             Text("We couldn’t read your version of Claude Code.").note(12)
                         }
