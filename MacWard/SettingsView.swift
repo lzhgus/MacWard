@@ -14,6 +14,10 @@ struct SettingsView: View {
                     Text("Automatic checks")
                     Text("After your first check, MacWard checks while open. Project folders are skipped.")
                 }.pickerStyle(.menu)
+                Toggle(isOn: Binding(get: { model.updates.enabled }, set: { model.updates.setEnabled($0) })) {
+                    Text("Check for app updates")
+                    Text(UpdateView.privacy).fixedSize(horizontal: false, vertical: true)
+                }.disabled(model.isSample || model.isolated)
             }
             Section("Reminders") {
                 Toggle(isOn: Binding(get: { model.notifications }, set: { value in

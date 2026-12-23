@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct MacWardApp: App {
@@ -8,8 +9,8 @@ struct MacWardApp: App {
         MenuBarExtra {
             MenuPanel(model: delegate.model, show: delegate.show)
         } label: {
-            if delegate.model.newIssues {
-                Image(systemName: "bell.badge.fill").accessibilityLabel(Text("MacWard, new issues"))
+            if delegate.model.newIssues, let icon = NSImage(named: "MenuBarIcon") {
+                Image(nsImage: icon.addingIssueDot()).accessibilityLabel(Text("MacWard, new issues"))
             } else {
                 Image("MenuBarIcon", label: Text(verbatim: "MacWard"))
                     .accessibilityLabel(Text(verbatim: "MacWard"))
@@ -24,7 +25,7 @@ struct MacWardApp: App {
 private let minimumWindowSize = NSSize(width: 960, height: 640)
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     let model = Checkup()
     private let window = NSWindow(
         contentRect: NSRect(origin: .zero, size: minimumWindowSize),
@@ -32,7 +33,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         backing: .buffered, defer: true
     )
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            didReceive response: UNNotificationResponse) async {
+        if let page = Page.notificationTarget(for: response.actionIdentifier) {
+            await show(page)
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.mainWindowIsFrontmost = { [weak window] in NSApp.isActive && window?.isKeyWindow == true }
         window.delegate = self
         window.title = "MacWard"
         window.titleVisibility = .hidden
@@ -54,11 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let launch = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !atLogin { window.makeKeyAndOrderFront(nil) }
+        model.updates.refresh(cacheOnly: true)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)
         workspace.addObserver(self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
-        Timer.scheduledTimer(timeInterval: 15, target: self, selector: #selector(tick),
-                             userInfo: nil, repeats: true).tolerance = 3
+        for timer in model.checkTimers(target: self, selector: #selector(tick)) {
+            RunLoop.main.add(timer, forMode: .default)
+        }
     }
 
     @objc private func sleeping(_ notification: Notification) { model.willSleep() }
@@ -207,7 +222,7 @@ private struct MainView: View {
                             Label("Check project folder", systemImage: "folder.badge.plus").actionStyle()
                         }.disabled(model.isChecking)
                     }
-                    if model.timedOut { Text("Check timed out. Results weren’t updated.").note(12) }
+                    if model.timedOut && model.page != .updates { Text("Check timed out. Results weren’t updated.").note(12) }
                     headerButton
                 }
                 .padding(.horizontal, 30).frame(height: 58)
@@ -281,14 +296,23 @@ private struct MainView: View {
             }
             Spacer()
             Color.rule.frame(height: 0.5)
-            Label("On this Mac only", systemImage: "lock")
+            Label(model.updates.enabled ? "Compared on this Mac" : "On this Mac only", systemImage: "lock")
                 .note(12).frame(maxWidth: .infinity, alignment: .leading).padding(8)
         }
         .padding(.horizontal, 13).padding(.bottom, 12).frame(width: 196).background(Color.sidebar)
     }
 
     @ViewBuilder private var headerButton: some View {
-        if model.isChecking {
+        if model.page == .updates {
+            if model.updates.enabled && !model.isSample {
+                TimelineView(.explicit([Date.now, model.updates.retryAt].compactMap { $0 }.sorted())) { _ in
+                    Button { model.updates.refresh() } label: {
+                        Label("Check again", systemImage: "arrow.clockwise").actionStyle()
+                    }.disabled(model.updates.busy || (model.updates.retryAt ?? .distantPast) > .now)
+                        .keyboardShortcut("r")
+                }
+            }
+        } else if model.isChecking {
             checking
         } else if model.checkedAt != nil {
             Button { model.scan() } label: {
@@ -306,7 +330,7 @@ private struct MainView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.checkedAt == nil {
+        if model.checkedAt == nil && model.page != .updates {
             VStack(spacing: 18) {
                 Image(systemName: "circle").font(.system(size: 78, weight: .ultraLight)).foregroundStyle(Color.unknown)
                 model.headline.font(.system(size: 26, weight: .semibold))
@@ -329,6 +353,7 @@ private struct MainView: View {
                 if model.accessChecked { AccessView(model: model) }
                 else { Text("Not checked").note() }
             case .system: SystemView(model: model)
+            case .updates: UpdateView(updates: model.updates)
             }
         }
     }
@@ -365,13 +390,25 @@ private struct MenuPanel: View {
                 if model.isSample { Text("Sample data").note(12) }
             }.padding(8)
             Divider()
-            let height = [Page.access, .system].reduce(CGFloat(62)) { total, page in
+            let height = [Page.access, .system].reduce(CGFloat(93)) { total, page in
                 total + (collapsed.contains(page) ? 0 : CGFloat(model.menuItems(page).count) * (page == .access ? 48 : 32))
             }
             ScrollView {
                 VStack(spacing: 0) {
                     group(.access)
                     group(.system)
+                    Button {
+                        dismiss()
+                        show(.updates)
+                    } label: {
+                        HStack {
+                            Label(Page.updates.title, systemImage: Page.updates.icon).bold()
+                            Spacer()
+                            if let count = model.count(.updates) {
+                                Text("\(count) available").note(12)
+                            }
+                        }.padding(.leading, 21).padding(.trailing, 8).frame(height: 31).contentShape(Rectangle())
+                    }.keyboardShortcut("4")
                 }
             }.frame(height: min(244, height))
             Divider()
@@ -439,7 +476,7 @@ private struct MenuPanel: View {
         func updateNSView(_ nsView: NSView, context: Context) {}
     }
 
-    private func dismiss() { anchor.window?.orderOut(nil) }
+    private func dismiss() { anchor.window?.close() }
 
     private func open(_ path: String) {
         dismiss()

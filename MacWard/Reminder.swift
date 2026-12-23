@@ -146,23 +146,24 @@ struct IssueBaseline {
         if let saved, saved.values.allSatisfy({ $0 == 1 || $0 == 2 }) { levels = saved }
     }
 
+    mutating func removeProject(_ folder: String) {
+        guard let id = Scope.project(folder).folderID else { return }
+        levels = levels?.filter { !$0.key.hasPrefix(id + "|") }
+    }
+
     mutating func compare(tools: [Tool], settings: [SystemItem], allowed: AllowedRisks,
                           checkedProjects: Set<String> = [], sessionsChecked: Bool = false) -> Int {
         let previous = levels
         var next = previous ?? [:]
-        var count = 0
+        // Several sessions can share a key. Only the highest level participates,
+        // with an active reminder winning a tie over a muted one.
+        var current: [String: (level: Int, notify: Bool)] = [:]
         func record(_ key: String, _ state: CheckState, _ reminder: Reminder?) {
-            if state == .unknown || state == .unchecked {
-                next[key] = previous?[key]
-            } else if let reminder {
-                let level = reminder.warning ? 2 : 1
-                if let previous, level > previous[key, default: 0], allowed.state(reminder) != .allowed {
-                    count += 1
-                }
-                next[key] = level
-            } else {
-                next.removeValue(forKey: key)
-            }
+            let unresolved = state == .unknown || state == .unchecked
+            let level = reminder.map { $0.warning ? 2 : 1 } ?? (unresolved ? previous?[key] ?? 0 : 0)
+            let notify = reminder != nil && allowed.state(reminder) != .allowed
+            if let old = current[key], old.level > level || (old.level == level && old.notify) { return }
+            current[key] = (level, notify)
         }
         // Project scans only return differences. A complete scan with no
         // difference clears an earlier finding for that folder.
@@ -178,6 +179,11 @@ struct IssueBaseline {
         }
         for item in settings {
             record(item.id, item.state, item.reminder)
+        }
+        var count = 0
+        for (key, result) in current {
+            if let previous, result.notify, result.level > previous[key, default: 0] { count += 1 }
+            next[key] = result.level == 0 ? nil : result.level
         }
         levels = next
         return count

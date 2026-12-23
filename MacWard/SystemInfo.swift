@@ -145,6 +145,11 @@ struct SystemInfo: Identifiable {
                                        width: .wide, maximumUnitCount: 2))
     }
 
+    static func decodePackageConfig(clearing bytes: inout Data) -> String? {
+        defer { bytes.resetBytes(in: bytes.indices) }
+        return String(data: bytes, encoding: .utf8)
+    }
+
     static func packageDelays(_ files: LocalFiles) -> SystemInfo? {
         let home = files.home
         let env = files.isolated ? [:] : ProcessInfo.processInfo.environment
@@ -157,8 +162,8 @@ struct SystemInfo: Identifiable {
             do {
                 for path in paths {
                     guard path.hasPrefix(home + "/") else { return }
-                    if let bytes = try files.data(path) {
-                        guard let content = String(data: bytes, encoding: .utf8) else { return }
+                    if var bytes = try files.data(path) {
+                        guard let content = decodePackageConfig(clearing: &bytes) else { return }
                         text += "\n" + content
                     }
                 }

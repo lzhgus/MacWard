@@ -3,13 +3,18 @@ import ServiceManagement
 import UserNotifications
 
 enum Page: CaseIterable {
-    case overview, access, system
+    case overview, access, system, updates
+
+    static func notificationTarget(for action: String) -> Page? {
+        action == UNNotificationDefaultActionIdentifier ? .overview : nil
+    }
 
     var title: LocalizedStringKey {
         switch self {
         case .overview: "Overview"
         case .access: "AI Access"
         case .system: "System Security"
+        case .updates: "App Updates"
         }
     }
 
@@ -18,7 +23,27 @@ enum Page: CaseIterable {
         case .overview: "rectangle.3.group"
         case .access: "text.viewfinder"
         case .system: "desktopcomputer"
+        case .updates: "arrow.down.to.line"
         }
+    }
+}
+
+extension NSImage {
+    func addingIssueDot() -> NSImage {
+        let image = NSImage(size: size, flipped: false) { [self] bounds in
+            draw(in: bounds)
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            let dot = CGRect(x: bounds.maxX - 5, y: bounds.maxY - 5, width: 5, height: 5)
+            // A transparent gap keeps the dot distinct on either menu bar appearance.
+            context.setBlendMode(.clear)
+            context.fillEllipse(in: dot.insetBy(dx: -1.25, dy: -1.25))
+            context.setBlendMode(.normal)
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            context.fillEllipse(in: dot)
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 }
 
@@ -72,11 +97,14 @@ struct SystemControls {
 @MainActor
 @Observable
 final class Checkup {
+    @ObservationIgnored lazy var updates = AppUpdates(defaults: defaults, home: LocalFiles.current().home,
+                                                     sample: isSample, now: now)
     private let controls: SystemControls
     let now: () -> Date
     var frequency: Frequency {
         didSet {
             guard !isSample else { return }
+            retryPending = false
             defaults.set(frequency.rawValue, forKey: "frequency")
             if defaults.bool(forKey: "manualCheckCompleted") { schedule(from: checkedAt ?? now()) }
         }
@@ -163,7 +191,7 @@ final class Checkup {
     }
 
     func menuItems(_ page: Page) -> [Priority] {
-        guard checkedAt != nil else { return [] }
+        guard checkedAt != nil, page == .access || page == .system else { return [] }
         let items = priorities.filter { ($0.order == 0) == (page == .access) }
         return [CheckState.high, .attention, .unknown].flatMap { state in items.filter { $0.state == state } }
     }
@@ -245,14 +273,18 @@ final class Checkup {
         }
         #endif
         if !isSample && frequency != .manual && defaults.bool(forKey: "manualCheckCompleted") {
-            nextCheck = now().addingTimeInterval(15)
+            nextCheck = now().addingTimeInterval(180)
         }
     }
 
     @discardableResult
     func changeProjects(adding paths: [String] = [], removing removed: String? = nil) -> Task<Void, Never> {
         guard accessEnabled, !isSample, !applying else { return Task {} }
-        projectFolders.removeAll { $0 == removed }
+        if let removed {
+            projectFolders.removeAll { $0 == removed }
+            baseline.removeProject(removed)
+            defaults.set(baseline.levels, forKey: "issueBaseline")
+        }
         for path in paths where !projectFolders.contains(path) { projectFolders.append(path) }
         defaults.set(projectFolders, forKey: "projectFolders")
         return scan()
@@ -285,9 +317,22 @@ final class Checkup {
     private(set) var newIssues = false
     var previewing = false
     private var asleep = false
+    private var automaticScan = false
+    private var retryPending = false
     private var baseline: IssueBaseline
     private var watchdog: Task<Void, Never>?
-    var timeout: Duration = .seconds(15)
+    var manualTimeout: Duration = .seconds(60)
+    var automaticTimeout: Duration = .seconds(15)
+    @ObservationIgnored var mainWindowIsFrontmost: () -> Bool = { false }
+
+    func checkTimers(target: Any, selector: Selector) -> [Timer] {
+        let regular = Timer(fireAt: now().addingTimeInterval(60), interval: 60, target: target,
+                            selector: selector, userInfo: nil, repeats: true)
+        regular.tolerance = 10
+        guard let due = nextCheck else { return [regular] }
+        let startup = Timer(fireAt: due, interval: 0, target: target, selector: selector, userInfo: nil, repeats: false)
+        return [startup, regular]
+    }
 
     func clearBadge() { newIssues = false }
 
@@ -296,7 +341,17 @@ final class Checkup {
             date.addingTimeInterval(TimeInterval(frequency.rawValue * 3600))
     }
 
-    func willSleep() { asleep = true }
+    func willSleep() {
+        asleep = true
+        let interrupted = updates.cancelAutomatic()
+        let scanning = scanTask != nil && automaticScan
+        if scanning {
+            watchdog?.cancel()
+            scanTask?.cancel()
+            scanTask = nil
+        }
+        if (scanning || interrupted) && frequency != .manual { nextCheck = now() }
+    }
 
     func didWake() {
         asleep = false
@@ -305,9 +360,11 @@ final class Checkup {
 
     @discardableResult
     func checkIfDue() -> Task<Void, Never>? {
+        updates.markExpired()
         guard !asleep, let due = nextCheck, now() >= due,
-              !isChecking, !previewing, accessEnabled || !enabledChecks.isEmpty else { return nil }
+              !isChecking, !previewing, accessEnabled || !enabledChecks.isEmpty || updates.enabled else { return nil }
         schedule(from: now())
+        if !accessEnabled && enabledChecks.isEmpty { return updates.refresh(automatic: true) }
         return scan(automatic: true)
     }
 
@@ -321,7 +378,7 @@ final class Checkup {
         let count = baseline.compare(tools: freshTools, settings: settings, allowed: allowed, checkedProjects: Set(complete),
                                      sessionsChecked: sessionsChecked)
         defaults.set(baseline.levels, forKey: "issueBaseline")
-        guard count > 0, !pauseActive else { return }
+        guard automatic, count > 0, !pauseActive, !mainWindowIsFrontmost() else { return }
         newIssues = true
         if notifications && !isolated { await controls.send(count) }
     }
@@ -333,17 +390,25 @@ final class Checkup {
     @discardableResult
     func scan(automatic: Bool = false, read: (@Sendable () async -> [SystemItem])? = nil) -> Task<Void, Never> {
         guard !applying else { return Task {} }
+        if read == nil && !isSample { updates.refresh(automatic: automatic) }
         if !automatic { fixNotice = nil }
         timedOut = false
+        automaticScan = automatic
         scanTask?.cancel()
         watchdog?.cancel()
         // Never wait for a cancelled reader to cooperate before releasing the UI.
-        watchdog = Task { [weak self, timeout] in
+        let timeout = automatic ? automaticTimeout : manualTimeout
+        watchdog = Task { [weak self] in
             do { try await Task.sleep(for: timeout) } catch { return }
             guard let self, !Task.isCancelled else { return }
             scanTask?.cancel()
             scanTask = nil
             timedOut = true
+            if automatic && frequency != .manual {
+                if retryPending { schedule(from: now()) }
+                else { nextCheck = now().addingTimeInterval(900) }
+                retryPending.toggle()
+            }
         }
         let task = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
@@ -374,11 +439,12 @@ final class Checkup {
             watchdog?.cancel()
             accessChecked = accessEnabled
             reconcileSelection()
+            retryPending = false
             lastWasAutomatic = automatic
             checkedAt = now()
             scanTask = nil
             if !isSample && read == nil {
-                if !automatic && (accessEnabled || !enabledChecks.isEmpty) {
+                if !automatic && (accessEnabled || !enabledChecks.isEmpty || updates.enabled) {
                     defaults.set(true, forKey: "manualCheckCompleted")
                 }
                 guard defaults.bool(forKey: "manualCheckCompleted") else { return }
@@ -419,7 +485,11 @@ final class Checkup {
     }
 
     func confirm(_ plan: FixPlan) async {
-        guard accessEnabled, !isSample, !isChecking else { return }
+        guard accessEnabled, !isSample, !applying else { return }
+        guard scanTask == nil else {
+            fixNotice = "A check is in progress. Please try again shortly."
+            return
+        }
         applying = true
         defer { applying = false }
         let files = LocalFiles.current()
@@ -496,6 +566,7 @@ final class Checkup {
     var normal: Int { summary.normal }
 
     func count(_ page: Page) -> Int? {
+        if page == .updates { return updates.count }
         guard checkedAt != nil else { return nil }
         switch page {
         case .access: return tools.compactMap(\.reminder).filter { reminderState($0) != .allowed }.count
