@@ -115,7 +115,8 @@ jobs:
           {
             echo "VERSION=$VERSION"
             echo "ZIP=build/releases/MacWard-$VERSION.zip"
-            echo "DMG=build/releases/MacWard-$VERSION.dmg"
+            # Unversioned, so releases/latest/download/MacWard.dmg always works.
+            echo "DMG=build/releases/MacWard.dmg"
           } >> "$GITHUB_ENV"
 
       - name: Verify release app
@@ -216,7 +217,7 @@ jobs:
 
       - name: Generate checksums
         working-directory: build/releases
-        run: shasum -a 256 "MacWard-$VERSION.zip" "MacWard-$VERSION.dmg" > SHA256SUMS
+        run: shasum -a 256 "MacWard-$VERSION.zip" MacWard.dmg > SHA256SUMS
 
       - uses: actions/upload-artifact@v7
         with:

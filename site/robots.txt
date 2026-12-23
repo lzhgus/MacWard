@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://macward.lzhgus.com/sitemap.xml

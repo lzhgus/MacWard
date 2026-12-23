@@ -6,9 +6,9 @@
 
 MacWard 检查 Claude Code 和 Codex 的权限，以及 12 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
 
-**下载**　发布后补上下载链接。目前可以[从源码构建](#从源码构建)。
+**[下载 Mac 版](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [官网](https://macward.lzhgus.com/zh/) · [从源码构建](#从源码构建)
 
-<!-- 截图占位：使用合成数据展示概览和 AI 权限。 -->
+![MacWard 的“AI 权限”页面，列出管理员权限警告的三项条件。示例数据。](.github/assets/macward-zh.png)
 
 ## 开始体检
 

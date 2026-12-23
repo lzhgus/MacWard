@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MacWard — See what AI can do on your Mac.</title>
+  <meta name="description" content="MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings.">
+  <link rel="alternate" hreflang="x-default" href="https://macward.lzhgus.com/">
+  <link rel="canonical" href="https://macward.lzhgus.com/">
+  <link rel="alternate" hreflang="en" href="https://macward.lzhgus.com/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://macward.lzhgus.com/zh/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://macward.lzhgus.com/">
+  <meta property="og:title" content="MacWard — See what AI can do on your Mac.">
+  <meta property="og:description" content="MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings.">
+  <link rel="icon" href="/favicon-32.png">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:image" content="https://macward.lzhgus.com/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/logo.png" width="44" height="44" alt="">MacWard</a>
+  <nav><a href="#privacy">Privacy</a><a href="https://github.com/lzhgus/MacWard">GitHub ↗</a><a lang="zh-Hans" href="/zh/">简体中文</a></nav>
+</header>
+<main>
+<div class="hero">
+  <div>
+    <h1>See what AI can do <em>on your Mac.</em></h1>
+    <p>MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings. It shows what these tools <strong>could do</strong> with their current access. It can’t tell you what they actually did.</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download for Mac</a>
+      <a href="https://github.com/lzhgus/MacWard">View source ↗</a>
+    </div>
+    <small>Free · macOS 14 or later · GPL-3.0</small>
+    <p><small>Checks run on your Mac. The app makes no network requests.</small></p>
+  </div>
+  <figure class="access">
+    <a href="/media/en-Light.webp" class="light"><img src="/media/en-Light-access.webp" alt="AI Access · Administrator access"></a>
+    <a href="/media/en-Dark.webp" class="dark"><img src="/media/en-Dark-access.webp" alt="AI Access · Administrator access"></a>
+    <figcaption>AI Access · Administrator access · Sample data · <span>Open full window ↗</span></figcaption>
+  </figure>
+</div>
+<section>
+  <div><h2>Could it change your Mac without asking?</h2>
+    <p>MacWard warns when three conditions line up. The tool can run any command without asking, it can use administrator commands, and a password-free rule gives it broad access as root.</p>
+    <p>AI Access also checks three other risks involving SSH and Git, package installation, and cloud account keys.</p>
+  </div>
+  <figure>
+    <video controls muted playsinline preload="none" width="1920" height="1080" poster="/media/poster-en.webp" src="/media/demo-en.mp4" aria-label="MacWard checkup with sample data"></video>
+    <figcaption>Administrator access · 26 seconds · Sample data</figcaption>
+  </figure>
+</section>
+<section class="pair">
+  <div><h2>What changes in this folder?</h2><p>Choose <strong>Check project folder</strong> to see where permissions are broader or narrower than your defaults. Some only apply once you trust the project.</p>
+  <p>Running sessions are checked separately using startup options. MacWard can’t see later changes within a session or approvals handled by another app.</p></div>
+  <figure class="project">
+    <img class="light" src="/media/en-Light-difference.webp" alt="Project permissions">
+    <img class="dark" src="/media/en-Dark-difference.webp" alt="Project permissions">
+    <figcaption>Project permissions · Sample data</figcaption>
+  </figure>
+</section>
+<section class="pair">
+  <div><h2>12 macOS settings in one checkup.</h2></div>
+  <figure class="settings">
+    <a href="/media/en-Light-system.webp" class="light"><picture><source media="(max-width:560px)" srcset="/media/en-Light-mobile.webp"><img src="/media/en-Light-settings.webp" alt="System Security · FileVault"></picture></a>
+    <a href="/media/en-Dark-system.webp" class="dark"><picture><source media="(max-width:560px)" srcset="/media/en-Dark-mobile.webp"><img src="/media/en-Dark-settings.webp" alt="System Security · FileVault"></picture></a>
+    <figcaption>System Security · FileVault · Sample data · <span>Open full window ↗</span></figcaption>
+  </figure>
+  <ul><li>FileVault</li><li>Automatic login</li><li>System Integrity Protection</li><li>Gatekeeper</li><li>Remote Login</li><li>Screen Sharing</li><li>File Sharing</li><li>Automatic updates</li><li>Password after wake</li><li>Firewall</li><li>AirDrop</li><li>AirPlay Receiver</li></ul>
+</section>
+<section class="pair">
+  <div><h2>You decide what needs attention.</h2>
+    <p>Accept the risk? <strong>Stop reminding me</strong> changes reminders only. Choose <strong>Remind me again</strong> to bring them back. A riskier result can also restore a reminder.</p>
+  </div>
+  <dl>
+    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path fill="currentColor" stroke="none" d="M10 3Q12 0 14 3L23 20Q24 22 21 22H3Q0 22 1 20Z"/><path stroke="var(--paper)" d="M12 9v5m0 4v.1"/></svg>Warning</dt><dd>All conditions for a risk are present. Changing one may lower the risk.</dd>
+    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M1 12Q12 -4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>Review</dt><dd>A specific finding deserves a look, even if the full combination is unclear.</dd>
+    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>Unverified</dt><dd>There isn’t enough evidence. Open the details to see what’s missing.</dd>
+    <dt class="state"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>Normal</dt><dd>This check found no issue under its rules. It doesn’t guarantee safety.</dd>
+  </dl>
+</section>
+<section class="pair" id="privacy">
+  <div><h2>Checked on your Mac.</h2>
+  <p>No account, analytics or upload service. The app makes no network requests.</p></div>
+  <div>
+    <details><summary>What can a check read?</summary><p>Tool and package settings, installation details, session startup options, selected project settings, system information and certain credential files or key headers. MacWard doesn’t save secret values.</p></details>
+    <details><summary>What stays in local preferences?</summary><p>Selected folder paths, reminder choices and supporting summaries, window size and position, and undo information.</p></details>
+    <details><summary>Will a scan change my settings?</summary><p>Scanning leaves settings unchanged. For supported changes, MacWard shows the file and value first, waits for confirmation and checks again afterward. Undo checks the current value before restoring the old one.</p></details>
+    <details><summary>What are the limits?</summary><p>Only Claude Code and Codex are covered. MacWard doesn’t inspect the behavior of project scripts, hooks or MCP servers. Newer tool versions may behave differently.</p></details>
+    <p><a href="https://github.com/lzhgus/MacWard#readme">Read the full scope and version notes ↗</a></p>
+  </div>
+</section>
+</main>
+<footer><div><div class="actions">
+      <a class="button" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download for Mac</a>
+      <a href="https://github.com/lzhgus/MacWard">View source ↗</a>
+    </div>
+    <small>Free · macOS 14 or later · GPL-3.0</small></div><small>MacWard is not affiliated with Anthropic or OpenAI.</small></footer>
+</body>
+</html>

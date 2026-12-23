@@ -6,9 +6,9 @@
 
 MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
 
-**Download** — Release link to come. For now, [build from source](#build-from-source).
+**[Download for Mac](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [Website](https://macward.lzhgus.com) · [Build from source](#build-from-source)
 
-<!-- Screenshot placeholder: Overview and AI Access, using synthetic data. -->
+![AI Access in MacWard, showing the three conditions behind an administrator access warning. Sample data.](.github/assets/macward-en.png)
 
 ## Run a checkup
 
