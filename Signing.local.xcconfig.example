@@ -1,0 +1,4 @@
+// Copy to Signing.local.xcconfig and replace the team ID. Do not commit the copy.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+CODE_SIGN_IDENTITY = Developer ID Application
+OTHER_CODE_SIGN_FLAGS = $(inherited) --timestamp

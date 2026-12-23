@@ -1,0 +1,5606 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld normal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld normal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项正常"
+          }
+        }
+      }
+    },
+    "%lld seconds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld seconds"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒"
+          }
+        }
+      }
+    },
+    "Found %lld tools. These results show what AI can do, not what it has done.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %lld tools. These results show what AI can do, not what it has done."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %lld 个工具。这里显示 AI 可能做什么，不能证明它做过这些事。"
+          }
+        }
+      }
+    },
+    "%lld unverified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld unverified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项无法确认"
+          }
+        }
+      }
+    },
+    "1 second": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 second"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 秒"
+          }
+        }
+      }
+    },
+    "Found 1 tool. These results show what AI can do, not what it has done.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found 1 tool. These results show what AI can do, not what it has done."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 1 个工具。这里显示 AI 可能做什么，不能证明它做过这些事。"
+          }
+        }
+      }
+    },
+    "A password is required within one minute of waking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A password is required within one minute of waking."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唤醒后一分钟内需要密码。"
+          }
+        }
+      }
+    },
+    "Your account allows a wide range of administrator actions without a password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account allows a wide range of administrator actions without a password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的账号允许免输密码执行多种管理员操作"
+          }
+        }
+      }
+    },
+    "A required preference was missing or unreadable. Verify it at the location below.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A required preference was missing or unreadable. Verify it at the location below."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要的偏好值缺失或无法读取，请在下方位置手动核对。"
+          }
+        }
+      }
+    },
+    "Only some actions can run without a password. Check which ones and what they can change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only some actions can run without a password. Check which ones and what they can change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有部分操作可以免输密码。请核对具体是哪些操作，以及它们能改动什么。"
+          }
+        }
+      }
+    },
+    "A source changed during the check. Check again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A source changed during the check. Check again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查期间文件发生变化，请重新检查。"
+          }
+        }
+      }
+    },
+    "Anyone with a valid key may be able to access your cloud account. MacWard doesn’t test keys or check whether they’ve been used.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone with a valid key may be able to access your cloud account. MacWard doesn’t test keys or check whether they’ve been used."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拿到有效密钥的人可能访问你的云账号。MacWard 不会试用密钥，也无法判断它是否被用过。"
+          }
+        }
+      }
+    },
+    "AI Access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 权限"
+          }
+        }
+      }
+    },
+    "We checked the default settings and running sessions of Claude Code and Codex. Individual projects may differ.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We checked the default settings and running sessions of Claude Code and Codex. Individual projects may differ."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查了 Claude Code 和 Codex 的默认设置和正在运行的会话。各项目的设置可能不同。"
+          }
+        }
+      }
+    },
+    "The tool has access to the file containing the key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool has access to the file containing the key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具能读取保存密钥的文件"
+          }
+        }
+      }
+    },
+    "An administrator can change system files. This check can’t tell whether the tool has changed any.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An administrator can change system files. This check can’t tell whether the tool has changed any."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有了管理员权限，工具就能修改系统文件。这次检查无法判断它是否改过。"
+          }
+        }
+      }
+    },
+    "Administrator access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrator access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理员权限"
+          }
+        }
+      }
+    },
+    "Administrator command allowed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrator command allowed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许调用管理员程序"
+          }
+        }
+      }
+    },
+    "AirDrop is not open to everyone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop is not open to everyone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔空投送未向所有人开放。"
+          }
+        }
+      }
+    },
+    "AirDrop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        }
+      }
+    },
+    "AirPlay Receiver is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay Receiver is off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay 接收已关闭。"
+          }
+        }
+      }
+    },
+    "AirPlay Receiver is on. Check who can connect at the location below.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay Receiver is on. Check who can connect at the location below."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay 接收已开启，无法确认谁能连接。请在下方位置手动核对。"
+          }
+        }
+      }
+    },
+    "AirPlay Receiver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay Receiver"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay 接收"
+          }
+        }
+      }
+    },
+    "These conditions all apply. Changing any one of them reduces the risk.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These conditions all apply. Changing any one of them reduces the risk."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以下情况同时存在。改变其中任意一项就能降低风险。"
+          }
+        }
+      }
+    },
+    "Ask an administrator to check which actions can run without a password.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask an administrator to check which actions can run without a password."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请管理员核对哪些操作可以免输密码。"
+          }
+        }
+      }
+    },
+    "Automatic Login": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic Login"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动登录"
+          }
+        }
+      }
+    },
+    "Automatic Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动更新"
+          }
+        }
+      }
+    },
+    "Automatic commands": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic commands"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动执行命令"
+          }
+        }
+      }
+    },
+    "Automatic downloads and installation of system and security updates are enabled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic downloads and installation of system and security updates are enabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统和安全更新已开启自动下载与安装。"
+          }
+        }
+      }
+    },
+    "The tool can’t run arbitrary commands on its own, so we didn’t check password exemptions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool can’t run arbitrary commands on its own, so we didn’t check password exemptions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具不能自行运行任意命令，因此没有检查哪些管理员操作可以免输密码。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether this tool needs to ask before reading files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether this tool needs to ask before reading files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确认工具读取文件前是否需要先问你。"
+          }
+        }
+      }
+    },
+    "Automatic login is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic login is off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动登录已关闭。"
+          }
+        }
+      }
+    },
+    "Automatic reading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic reading"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动读取"
+          }
+        }
+      }
+    },
+    "Avoid sharing files unintentionally.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid sharing files unintentionally."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "避免意外共享文件。"
+          }
+        }
+      }
+    },
+    "Broad passwordless access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broad passwordless access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高影响免密权限"
+          }
+        }
+      }
+    },
+    "If automatic mode is active, Claude Code may read files in your home folder without asking. We found no unencrypted cloud account keys in the two places we checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If automatic mode is active, Claude Code may read files in your home folder without asking. We found no unencrypted cloud account keys in the two places we checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果自动模式生效，Claude Code 可能不先问你就读取个人文件夹里的文件。我们在检查的两处都没找到未加密的云账号密钥。"
+          }
+        }
+      }
+    },
+    "By default, Codex can run commands but can’t directly make changes as an administrator. It may also be able to read files outside the project.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By default, Codex can run commands but can’t directly make changes as an administrator. It may also be able to read files outside the project."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按默认设置，Codex 能运行命令，但不能直接用管理员权限更改系统。它还可能读取项目以外的文件。"
+          }
+        }
+      }
+    },
+    "By potential impact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By potential impact"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按可能影响排序"
+          }
+        }
+      }
+    },
+    "Can the tool read files without approval?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can the tool read files without approval?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具能否不经确认读取文件？"
+          }
+        }
+      }
+    },
+    "Can’t read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取"
+          }
+        }
+      }
+    },
+    "Changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已变化"
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新检查"
+          }
+        }
+      }
+    },
+    "Check where apps come from.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check where apps come from."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查应用来源。"
+          }
+        }
+      }
+    },
+    "Checked only ~/.aws/credentials and ~/.config/gcloud/application_default_credentials.json. Didn't check ~/.aws/config, gcloud’s credentials.db and legacy_credentials.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked only ~/.aws/credentials and ~/.config/gcloud/application_default_credentials.json. Didn't check ~/.aws/config, gcloud’s credentials.db and legacy_credentials."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只检查 ~/.aws/credentials 和 ~/.config/gcloud/application_default_credentials.json。未检查 ~/.aws/config、gcloud 的 credentials.db 和 legacy_credentials。"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查中…"
+          }
+        }
+      }
+    },
+    "AI reviews each request (classifier)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI reviews each request (classifier)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 AI 逐次审核（分类器）"
+          }
+        }
+      }
+    },
+    "Claude Code can read both files without asking you. We found no unencrypted cloud account keys in either location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code can read both files without asking you. We found no unencrypted cloud account keys in either location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 可以不先问你就读取这两个位置的文件。我们在两处都没找到未加密的云账号密钥。"
+          }
+        }
+      }
+    },
+    "Cloud account keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud account keys"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云账号密钥"
+          }
+        }
+      }
+    },
+    "Codex can read files outside the current project folder without asking you. We found no unencrypted cloud account keys in the two places we checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex can read files outside the current project folder without asking you. We found no unencrypted cloud account keys in the two places we checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 可以不先问你就读取当前项目文件夹以外的文件。我们在检查的两处都没找到未加密的云账号密钥。"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收起"
+          }
+        }
+      }
+    },
+    "The tool can run commands without asking you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool can run commands without asking you"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具可以不先问你就运行命令"
+          }
+        }
+      }
+    },
+    "Can run commands automatically (confirmed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can run commands automatically (confirmed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可自动运行命令（成立）"
+          }
+        }
+      }
+    },
+    "Contacts Only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contacts Only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅联系人"
+          }
+        }
+      }
+    },
+    "Conversion in progress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversion in progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加密或解密"
+          }
+        }
+      }
+    },
+    "Access to the key file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access to the key file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能否访问密钥文件"
+          }
+        }
+      }
+    },
+    "Cloud account key file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud account key file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云账号密钥文件"
+          }
+        }
+      }
+    },
+    "Custom configuration": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom configuration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义配置"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认"
+          }
+        }
+      }
+    },
+    "Disk conversion is still in progress. Check FileVault again when it finishes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk conversion is still in progress. Check FileVault again when it finishes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘仍在加密或解密，请在完成后复查 FileVault。"
+          }
+        }
+      }
+    },
+    "Disk encryption helps protect data if your Mac is lost.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk encryption helps protect data if your Mac is lost."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘加密可降低设备丢失后的数据暴露风险。"
+          }
+        }
+      }
+    },
+    "Can the tool read the key file?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can the tool read the key file?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具能读取密钥文件吗？"
+          }
+        }
+      }
+    },
+    "Enable automatic downloads and installation of system and security updates.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable automatic downloads and installation of system and security updates."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启系统与安全更新的自动下载和安装。"
+          }
+        }
+      }
+    },
+    "Everyone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有人"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已展开"
+          }
+        }
+      }
+    },
+    "File Sharing is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Sharing is off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件共享已关闭。"
+          }
+        }
+      }
+    },
+    "File Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件共享"
+          }
+        }
+      }
+    },
+    "FileVault": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FileVault"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FileVault"
+          }
+        }
+      }
+    },
+    "The tool can read files without asking you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool can read files without asking you"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具可以不先问你就读取文件"
+          }
+        }
+      }
+    },
+    "Firewall": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firewall"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防火墙"
+          }
+        }
+      }
+    },
+    "Gatekeeper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gatekeeper"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gatekeeper"
+          }
+        }
+      }
+    },
+    "General › AirDrop & Continuity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General › AirDrop & Continuity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用 › 隔空投送与连续互通"
+          }
+        }
+      }
+    },
+    "General › AirDrop & Handoff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General › AirDrop & Handoff"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用 › 隔空投送与接力"
+          }
+        }
+      }
+    },
+    "General › Sharing › File Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General › Sharing › File Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用 › 共享 › 文件共享"
+          }
+        }
+      }
+    },
+    "General › Sharing › Remote Login": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General › Sharing › Remote Login"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用 › 共享 › 远程登录"
+          }
+        }
+      }
+    },
+    "General › Sharing › Screen Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General › Sharing › Screen Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用 › 共享 › 屏幕共享"
+          }
+        }
+      }
+    },
+    "General › Software Update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General › Software Update"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用 › 软件更新"
+          }
+        }
+      }
+    },
+    "Immediately": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immediately"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即"
+          }
+        }
+      }
+    },
+    "AI reviews requests without asking you each time. We can’t tell whether it would allow changes to your Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI reviews requests without asking you each time. We can’t tell whether it would allow changes to your Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 会自行审核请求，不会逐次询问你。我们无法确定它会不会允许修改系统。"
+          }
+        }
+      }
+    },
+    "Limit AirDrop to contacts or turn it off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit AirDrop to contacts or turn it off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请将隔空投送设为“仅联系人”或关闭。"
+          }
+        }
+      }
+    },
+    "Lock Screen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定屏幕"
+          }
+        }
+      }
+    },
+    "Managed policy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Managed policy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "托管设置"
+          }
+        }
+      }
+    },
+    "No reliable receiver preference was available. Check AirPlay Receiver manually.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reliable receiver preference was available. Check AirPlay Receiver manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未读到明确的接收设置，不能判定已关闭。请手动核对 AirPlay 接收。"
+          }
+        }
+      }
+    },
+    "No user settings file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No user settings file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有用户配置文件"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        }
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未检查"
+          }
+        }
+      }
+    },
+    "Not fully enabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not fully enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未全部开启"
+          }
+        }
+      }
+    },
+    "Can’t run arbitrary commands automatically (not present)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t run arbitrary commands automatically (not present)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不能自动运行任意命令（不成立）"
+          }
+        }
+      }
+    },
+    "Not queried": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not queried"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未查询"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭"
+          }
+        }
+      }
+    },
+    "On this Mac only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this Mac only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在本机检查"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启"
+          }
+        }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "体检概览"
+          }
+        }
+      }
+    },
+    "Unencrypted cloud account key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unencrypted cloud account key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未加密的云账号密钥"
+          }
+        }
+      }
+    },
+    "Preview AI access and system settings with sample data. No files or settings are read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview AI access and system settings with sample data. No files or settings are read."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用示例数据预览 AI 权限和系统设置，不读取本机文件或配置。"
+          }
+        }
+      }
+    },
+    "Privacy & Security › FileVault": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy & Security › FileVault"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私与安全性 › FileVault"
+          }
+        }
+      }
+    },
+    "Privacy & Security": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy & Security"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私与安全性"
+          }
+        }
+      }
+    },
+    "Quit MacWard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit MacWard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出 MacWard"
+          }
+        }
+      }
+    },
+    "Remote Login is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote Login is off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "远程登录已关闭。"
+          }
+        }
+      }
+    },
+    "Remote Login": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote Login"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "远程登录"
+          }
+        }
+      }
+    },
+    "Require Password After Sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Require Password After Sleep"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唤醒时要求密码"
+          }
+        }
+      }
+    },
+    "Require a password within one minute of waking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Require a password within one minute of waking."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将唤醒后的密码等待时间设为不超过一分钟。"
+          }
+        }
+      }
+    },
+    "Set the tool to ask you before running commands.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the tool to ask you before running commands."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让工具在运行命令前先问你。"
+          }
+        }
+      }
+    },
+    "Restrict changes to protected system files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restrict changes to protected system files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "限制对受保护系统文件的修改。"
+          }
+        }
+      }
+    },
+    "Limit the tool’s file access to the project folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit the tool’s file access to the project folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只允许工具读取项目文件夹里的文件。"
+          }
+        }
+      }
+    },
+    "Only some actions are password-free (restricted rule)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only some actions are password-free (restricted rule)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅部分操作免输密码（受限规则）"
+          }
+        }
+      }
+    },
+    "Run checkup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run checkup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始体检"
+          }
+        }
+      }
+    },
+    "Running session": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在运行的会话"
+          }
+        }
+      }
+    },
+    "SIP uses a custom configuration. Review the protection status in System Information.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIP uses a custom configuration. Review the protection status in System Information."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIP 使用自定义配置，请在“系统信息”中核对保护状态。"
+          }
+        }
+      }
+    },
+    "Sample data · Only while MacWard is open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample data · Only while MacWard is open"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例数据 · 仅在 MacWard 打开时可用"
+          }
+        }
+      }
+    },
+    "Sample data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例数据"
+          }
+        }
+      }
+    },
+    "Scan again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新扫描"
+          }
+        }
+      }
+    },
+    "Screen Sharing is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Sharing is off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享已关闭。"
+          }
+        }
+      }
+    },
+    "Screen Sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享"
+          }
+        }
+      }
+    },
+    "Select a row for its settings location": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a row for its settings location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一项查看设置位置"
+          }
+        }
+      }
+    },
+    "Settings file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置文件"
+          }
+        }
+      }
+    },
+    "Some items couldn’t be verified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some items couldn’t be verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有项目无法确认"
+          }
+        }
+      }
+    },
+    "Sources disagree. Review the conflicting settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources disagree. Review the conflicting settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源互相矛盾，请核对生效设置。"
+          }
+        }
+      }
+    },
+    "System Information › Software": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Information › Software"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统信息 › 软件"
+          }
+        }
+      }
+    },
+    "System Integrity Protection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Integrity Protection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统完整性保护"
+          }
+        }
+      }
+    },
+    "System Security": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Security"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统安全"
+          }
+        }
+      }
+    },
+    "System Settings › Network › Firewall": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Settings › Network › Firewall"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统设置 › 网络 › 防火墙"
+          }
+        }
+      }
+    },
+    "Technical details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technical details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技术详情"
+          }
+        }
+      }
+    },
+    "Requests that need review go to AI first, so you may not be asked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests that need review go to AI first, so you may not be asked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要审核的请求会先交给 AI 判断，不一定会问你。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell when the tool needs to ask before running a command.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell when the tool needs to ask before running a command."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确认工具运行哪些命令前需要先问你。"
+          }
+        }
+      }
+    },
+    "We couldn’t read the cloud account key file or recognize its format.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t read the cloud account key file or recognize its format."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们没能读取云账号密钥文件，或无法识别它的格式。"
+          }
+        }
+      }
+    },
+    "The firewall can limit unwanted incoming connections.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The firewall can limit unwanted incoming connections."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后可限制不需要的传入连接。"
+          }
+        }
+      }
+    },
+    "That file contains an unencrypted cloud account key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file contains an unencrypted cloud account key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件里有未加密的云账号密钥"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether this tool is allowed to run commands as an administrator.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether this tool is allowed to run commands as an administrator."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确认这个工具能否以管理员身份运行命令。"
+          }
+        }
+      }
+    },
+    "The service status couldn’t be read. Check its switch in General → Sharing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service status couldn’t be read. Check its switch in General → Sharing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取服务状态，请在“通用 → 共享”中核对对应开关。"
+          }
+        }
+      }
+    },
+    "We couldn’t safely open the settings file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t safely open the settings file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们没能安全地打开设置文件。"
+          }
+        }
+      }
+    },
+    "We can’t tell what this session is allowed to do from the startup information. Check the current permissions in the AI tool.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can’t tell what this session is allowed to do from the startup information. Check the current permissions in the AI tool."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅凭这次启动的信息，无法确认 AI 能做什么。请在 AI 工具里查看当前权限。"
+          }
+        }
+      }
+    },
+    "We couldn’t check which administrator actions are allowed without a password.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t check which administrator actions are allowed without a password."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们没能查清哪些管理员操作可以免输密码。"
+          }
+        }
+      }
+    },
+    "The system didn’t return a recognized status. Verify it at the location below.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system didn’t return a recognized status. Verify it at the location below."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统未返回可识别的状态，请在下方位置手动核对。"
+          }
+        }
+      }
+    },
+    "The tool is allowed to run administrator commands": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool is allowed to run administrator commands"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具可以调用管理员命令"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether this tool can read the file that stores cloud account keys.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether this tool can read the file that stores cloud account keys."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确认这个工具能否读取存放云账号密钥的文件。"
+          }
+        }
+      }
+    },
+    "Individual projects may use different settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Individual projects may use different settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各项目的设置可能不同。"
+          }
+        }
+      }
+    },
+    "This Mac  /": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac  /"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac  /"
+          }
+        }
+      }
+    },
+    "This assumes auto mode is available. If the model doesn’t support it or the service disables it, Claude Code falls back to manual mode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This assumes auto mode is available. If the model doesn’t support it or the service disables it, Claude Code falls back to manual mode."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此判断假设自动模式可用。如果模型不支持或服务端关闭自动模式，Claude Code 会退回手动模式。"
+          }
+        }
+      }
+    },
+    "This session was started with extra options, so it may have more access than shown here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session was started with extra options, so it may have more access than shown here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个会话启动时带了额外选项，实际权限可能比这里显示的更大。"
+          }
+        }
+      }
+    },
+    "This session can read files in both locations without asking you. We found no unencrypted cloud account keys there and can’t tell whether AI accessed the files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session can read files in both locations without asking you. We found no unencrypted cloud account keys there and can’t tell whether AI accessed the files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次启动允许 AI 不先问你就读取这两处的文件。我们没在那里找到未加密的云账号密钥，也不知道 AI 是否访问过这些文件。"
+          }
+        }
+      }
+    },
+    "This tool can read an unencrypted cloud account key without asking you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This tool can read an unencrypted cloud account key without asking you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个工具可以不先问你就读取文件里未加密的云账号密钥。"
+          }
+        }
+      }
+    },
+    "This tool can run commands without asking you. We couldn’t tell whether it can make administrator changes without a password.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This tool can run commands without asking you. We couldn’t tell whether it can make administrator changes without a password."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个工具可以不先问你就运行命令。我们无法确认它能否免输密码，以管理员身份修改系统。"
+          }
+        }
+      }
+    },
+    "This tool could make changes to your Mac as an administrator without asking you or requiring a password.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This tool could make changes to your Mac as an administrator without asking you or requiring a password."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个工具可能不先问你，也不用输入密码，就能以管理员身份修改系统。"
+          }
+        }
+      }
+    },
+    "Turn off Remote Login when you don’t need remote terminal access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off Remote Login when you don’t need remote terminal access."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不需要远程终端访问时，请关闭远程登录。"
+          }
+        }
+      }
+    },
+    "Turn off Screen Sharing when no one needs to view this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off Screen Sharing when no one needs to view this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不需要他人查看这台 Mac 的屏幕时，请关闭屏幕共享。"
+          }
+        }
+      }
+    },
+    "Turn off automatic login to require authentication at startup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off automatic login to require authentication at startup."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭自动登录，确保开机时需要验证身份。"
+          }
+        }
+      }
+    },
+    "Unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreadable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取"
+          }
+        }
+      }
+    },
+    "Unrecognized or uncertain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unrecognized or uncertain"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法识别或确定"
+          }
+        }
+      }
+    },
+    "Unverified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unverified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认"
+          }
+        }
+      }
+    },
+    "Store keys securely. If a key may have been exposed, replace it through your cloud provider.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Store keys securely. If a key may have been exposed, replace it through your cloud provider."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把密钥保存在安全的地方。如果密钥可能已经泄露，请到云服务商那里更换。"
+          }
+        }
+      }
+    },
+    "User settings file present": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User settings file present"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有用户配置文件"
+          }
+        }
+      }
+    },
+    "Users & Groups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Users & Groups"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户与群组"
+          }
+        }
+      }
+    },
+    "View AI access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View AI access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 AI 权限"
+          }
+        }
+      }
+    },
+    "View System Information": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View System Information"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看系统信息"
+          }
+        }
+      }
+    },
+    "View System Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View System Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看系统设置"
+          }
+        }
+      }
+    },
+    "View overview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View overview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看体检概览"
+          }
+        }
+      }
+    },
+    "We only checked the options used when the AI tool started. We can’t see later changes in a chat or permissions set in the app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We only checked the options used when the AI tool started. We can’t see later changes in a chat or permissions set in the app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们只看了 AI 启动时的选项。之后在聊天里改过的权限和应用内设置的权限，这里看不到。"
+          }
+        }
+      }
+    },
+    "We couldn’t fully check both locations for unencrypted cloud account keys.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t fully check both locations for unencrypted cloud account keys."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们没能查清这两处是否存有未加密的云账号密钥。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether this tool can use administrator privileges without asking you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether this tool can use administrator privileges without asking you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确认这个工具能否不先问你就使用管理员权限。"
+          }
+        }
+      }
+    },
+    "We found a cloud account key stored in plain text.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found a cloud account key stored in plain text."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们发现一份云账号密钥直接写在文件里，没有加密。"
+          }
+        }
+      }
+    },
+    "We found no unencrypted cloud account keys in the two places we checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found no unencrypted cloud account keys in the two places we checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们在检查的两处都没找到未加密的云账号密钥。"
+          }
+        }
+      }
+    },
+    "Under these settings, we found no way for the tool to use administrator privileges on its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under these settings, we found no way for the tool to use administrator privileges on its own."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按当前设置，我们没有发现这个工具能自行使用管理员权限。"
+          }
+        }
+      }
+    },
+    "The settings file is a link to another file, so we didn’t open it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The settings file is a link to another file, so we didn’t open it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置文件是指向其他文件的链接，我们没有打开它。"
+          }
+        }
+      }
+    },
+    "What it can access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it can access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能访问什么"
+          }
+        }
+      }
+    },
+    "What’s still unclear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s still unclear"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无法确认的部分"
+          }
+        }
+      }
+    },
+    "Why it matters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why it matters"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为什么要留意"
+          }
+        }
+      }
+    },
+    "Your account allows some administrator actions without a password. We couldn’t tell whether this tool can perform them on its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account allows some administrator actions without a password. We couldn’t tell whether this tool can perform them on its own."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的账号允许免输密码执行一些管理员操作。我们无法确认这个工具能否自行执行这些操作。"
+          }
+        }
+      }
+    },
+    "sudo rules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo rules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo 规则"
+          }
+        }
+      }
+    },
+    "This session can run commands without asking you. Only some actions can run without a password, and we couldn’t verify what they can change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session can run commands without asking you. Only some actions can run without a password, and we couldn’t verify what they can change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次启动允许 AI 不先问你就运行命令。只有部分操作可以免输密码，具体影响还需核对。"
+          }
+        }
+      }
+    },
+    "These settings let AI run commands without asking you. Only some actions can run without a password, and we couldn’t verify what they can change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These settings let AI run commands without asking you. Only some actions can run without a password, and we couldn’t verify what they can change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按当前设置，AI 可以不先问你就运行命令。只有部分操作可以免输密码，具体影响还需核对。"
+          }
+        }
+      }
+    },
+    "This session can run commands but can’t directly make changes as an administrator.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session can run commands but can’t directly make changes as an administrator."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次启动的 Codex 能运行命令，但不能直接用管理员权限更改系统。"
+          }
+        }
+      }
+    },
+    "Skips confirmation (bypass)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skips confirmation (bypass)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过确认（bypass）"
+          }
+        }
+      }
+    },
+    "Can try to run administrator commands (confirmed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can try to run administrator commands (confirmed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以尝试运行管理员命令（成立）"
+          }
+        }
+      }
+    },
+    "Administrator access blocked (not present)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrator access blocked (not present)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不允许使用管理员权限（不成立）"
+          }
+        }
+      }
+    },
+    "Broad access without a password (confirmed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broad access without a password (confirmed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多种管理员操作免输密码（成立）"
+          }
+        }
+      }
+    },
+    "No broad password exemption found (not present)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No broad password exemption found (not present)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现大范围免输密码权限（不成立）"
+          }
+        }
+      }
+    },
+    "Can read without asking (confirmed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can read without asking (confirmed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可不经询问读取文件（成立）"
+          }
+        }
+      }
+    },
+    "Can’t read automatically (not present)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read automatically (not present)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不能自动读取文件（不成立）"
+          }
+        }
+      }
+    },
+    "File is within reach (confirmed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File is within reach (confirmed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许访问此文件（成立）"
+          }
+        }
+      }
+    },
+    "File is outside the allowed area (not present)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File is outside the allowed area (not present)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件不在允许范围内（不成立）"
+          }
+        }
+      }
+    },
+    "Unencrypted key found (confirmed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unencrypted key found (confirmed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到未加密的密钥（成立）"
+          }
+        }
+      }
+    },
+    "No unencrypted key found (not present)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No unencrypted key found (not present)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到未加密的密钥（不成立）"
+          }
+        }
+      }
+    },
+    "Git repository access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git repository access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 Git 连接代码仓库"
+          }
+        }
+      }
+    },
+    "Server sign-in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server sign-in"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器登录"
+          }
+        }
+      }
+    },
+    "Package installation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package installation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装软件包"
+          }
+        }
+      }
+    },
+    "AI can use your key to connect to a Git repository without asking you. Some Git commands can also run other programs on the server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI can use your key to connect to a Git repository without asking you. Some Git commands can also run other programs on the server."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 可以不问你，就用你的密钥通过 Git 连接代码仓库。有些 Git 命令还能在服务器上运行别的程序。"
+          }
+        }
+      }
+    },
+    "AI may try to sign in to a server as you. We don’t know whether the server would let it in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI may try to sign in to a server as you. We don’t know whether the server would let it in."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 可能用你的身份尝试登录服务器。我们不知道服务器会不会允许登录。"
+          }
+        }
+      }
+    },
+    "We found a sign-in key with no password. That alone doesn’t mean AI can sign in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found a sign-in key with no password. That alone doesn’t mean AI can sign in."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现了没有密码保护的登录密钥。仅凭这一点，无法确定 AI 能否登录。"
+          }
+        }
+      }
+    },
+    "We couldn’t check every sign-in key for password protection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t check every sign-in key for password protection."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们没能确认所有登录密钥是否都有密码保护。"
+          }
+        }
+      }
+    },
+    "We found no unprotected sign-in keys in the folder we checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found no unprotected sign-in keys in the folder we checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在检查的文件夹里，没找到缺少密码保护的登录密钥。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether AI can start a sign-in attempt without asking you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether AI can start a sign-in attempt without asking you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确定 AI 能否不问你就尝试登录。"
+          }
+        }
+      }
+    },
+    "AI could install a package as soon as it’s published, without asking you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI could install a package as soon as it’s published, without asking you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 可能不问你就装上刚发布的软件包。"
+          }
+        }
+      }
+    },
+    "The wait for new releases is less than a day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wait for new releases is less than a day."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本发布后，等不到一天就可以安装。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell how long the installer waits before using a new release.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell how long the installer waits before using a new release."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确定新版本发布后需要等多久才能安装。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether AI can install new releases on its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether AI can install new releases on its own."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们无法确定 AI 能否自行安装刚发布的软件包。"
+          }
+        }
+      }
+    },
+    "We found no way for AI to install a new release immediately on its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found no way for AI to install a new release immediately on its own."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按这些设置，没发现 AI 能自行装上刚发布的软件包。"
+          }
+        }
+      }
+    },
+    "A server might treat a request made with your key as coming from you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A server might treat a request made with your key as coming from you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器可能把使用这把密钥的请求当作你本人的操作。"
+          }
+        }
+      }
+    },
+    "A new package might have been tampered with. It could be installed before anyone notices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new package might have been tampered with. It could be installed before anyone notices."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚发布的软件包可能被动过手脚，发现前就装上了。"
+          }
+        }
+      }
+    },
+    "Have AI ask before Git connects to the network. Commands like push, pull, fetch, and clone are examples and may not all be allowed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have AI ask before Git connects to the network. Commands like push, pull, fetch, and clone are examples and may not all be allowed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让 AI 在用 Git 连接网络前先问你。push、pull、fetch 和 clone 只是例子，不代表都已放行。"
+          }
+        }
+      }
+    },
+    "Have the tool ask before connecting to a server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have the tool ask before connecting to a server."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让工具在连接服务器前先问你。"
+          }
+        }
+      }
+    },
+    "Protect sign-in keys with a password or use a hardware key.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protect sign-in keys with a password or use a hardware key."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给登录密钥加上密码，或使用硬件密钥。"
+          }
+        }
+      }
+    },
+    "Have the tool ask before installing packages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have the tool ask before installing packages."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让工具在安装软件包前先问你。"
+          }
+        }
+      }
+    },
+    "Set a waiting period for new releases and check for exceptions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a waiting period for new releases and check for exceptions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为新版本设置等待期，并检查有没有例外。"
+          }
+        }
+      }
+    },
+    "AI can start a sign-in attempt without asking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI can start a sign-in attempt without asking"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 可以不问你就尝试登录"
+          }
+        }
+      }
+    },
+    "The tool can use the sign-in program": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool can use the sign-in program"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具可以调用登录程序"
+          }
+        }
+      }
+    },
+    "The program can read your sign-in key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The program can read your sign-in key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录程序可以读取你的密钥"
+          }
+        }
+      }
+    },
+    "The tool’s settings allow a network connection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool’s settings allow a network connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具的设置允许连接网络"
+          }
+        }
+      }
+    },
+    "A sign-in key has no password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sign-in key has no password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有登录密钥没有密码保护"
+          }
+        }
+      }
+    },
+    "AI can start installing packages without asking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI can start installing packages without asking"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 可以不问你就开始安装软件包"
+          }
+        }
+      }
+    },
+    "The tool can write to the installation folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool can write to the installation folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具可以写入安装文件夹"
+          }
+        }
+      }
+    },
+    "The tool can look up new versions online": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool can look up new versions online"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具可以联网查找新版本"
+          }
+        }
+      }
+    },
+    "The installer doesn’t wait before using new releases": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installer doesn’t wait before using new releases"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装工具不用等待就能采用新版本"
+          }
+        }
+      }
+    },
+    "If auto mode is available, AI reviews requests first and may not ask you. We can't tell whether it would allow changes to your Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If auto mode is available, AI reviews requests first and may not ask you. We can't tell whether it would allow changes to your Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果自动模式可用，AI 会先审核请求，不一定会问你。我们无法确定它会不会允许修改系统。"
+          }
+        }
+      }
+    },
+    "Normal results (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal results (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常项（%lld 项）"
+          }
+        }
+      }
+    },
+    "%lld sign-in keys without a password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sign-in keys without a password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有密码保护的登录密钥共 %lld 把"
+          }
+        }
+      }
+    },
+    "Some files couldn’t be checked. The count may be incomplete.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files couldn’t be checked. The count may be incomplete."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分文件无法检查，数量可能不完整。"
+          }
+        }
+      }
+    },
+    "Only files directly in ~/.ssh were checked. Keys elsewhere weren’t checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only files directly in ~/.ssh were checked. Keys elsewhere weren’t checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只检查了 ~/.ssh 目录下的文件，未检查其他位置的密钥。"
+          }
+        }
+      }
+    },
+    "Password-protected keys may still work through ssh-agent or Keychain. We didn’t check those or try to connect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password-protected keys may still work through ssh-agent or Keychain. We didn’t check those or try to connect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设了密码的密钥仍可能通过 ssh-agent 或钥匙串使用。我们没检查这两处，也没有尝试连接。"
+          }
+        }
+      }
+    },
+    "Environment variables and project settings may override these values. We didn’t check uv, bun or yarn.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment variables and project settings may override these values. We didn’t check uv, bun or yarn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环境变量和项目设置可能覆盖这些值。未检查 uv、bun 和 yarn。"
+          }
+        }
+      }
+    },
+    "One sign-in key has no password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One sign-in key has no password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 1 把登录密钥没有密码保护"
+          }
+        }
+      }
+    },
+    "Some packages may be exempt. We couldn’t verify which ones.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some packages may be exempt. We couldn’t verify which ones."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分软件包可能不用等待。我们无法确认哪些包适用。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether AI can start a sign-in attempt on its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether AI can start a sign-in attempt on its own."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定 AI 能否自行尝试登录。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether the tool can use the sign-in program.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether the tool can use the sign-in program."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定工具能否调用登录程序。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether the sign-in program can read the key.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether the sign-in program can read the key."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定登录程序能否读取密钥。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether the tool can connect to the server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether the tool can connect to the server."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定工具能否连接服务器。"
+          }
+        }
+      }
+    },
+    "We couldn’t read a key or recognize its format.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t read a key or recognize its format."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有登录密钥无法读取或识别。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether AI needs to ask before installing packages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether AI needs to ask before installing packages."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定 AI 安装软件包前是否需要问你。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether the tool can write to the installation folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether the tool can write to the installation folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定工具能否写入安装文件夹。"
+          }
+        }
+      }
+    },
+    "We couldn’t tell whether the tool can look up new versions online.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t tell whether the tool can look up new versions online."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定工具能否联网查找新版本。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify the installer version or its waiting period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify the installer version or its waiting period."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认安装工具的版本或等待期。"
+          }
+        }
+      }
+    },
+    "Automatic SSH or Git sign-in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic SSH or Git sign-in"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动通过 SSH 或 Git 登录"
+          }
+        }
+      }
+    },
+    "SSH client allowed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH client allowed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可调用 SSH 客户端"
+          }
+        }
+      }
+    },
+    "Access to the SSH key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access to the SSH key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取 SSH 密钥"
+          }
+        }
+      }
+    },
+    "Outbound connection allowed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outbound connection allowed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许对外连接"
+          }
+        }
+      }
+    },
+    "SSH key without a passphrase": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH key without a passphrase"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有密码保护的 SSH 密钥"
+          }
+        }
+      }
+    },
+    "Automatic package installation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic package installation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动安装软件包"
+          }
+        }
+      }
+    },
+    "Writable installation folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writable installation folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装目录可写"
+          }
+        }
+      }
+    },
+    "Online version lookup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online version lookup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联网解析新版本"
+          }
+        }
+      }
+    },
+    "No waiting period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No waiting period"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有等待期"
+          }
+        }
+      }
+    },
+    "Yes (confirmed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes (confirmed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是（成立）"
+          }
+        }
+      }
+    },
+    "No (not present)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No (not present)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "否（不成立）"
+          }
+        }
+      }
+    },
+    "SSH key headers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH key headers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH 密钥文件头"
+          }
+        }
+      }
+    },
+    "Exemptions need review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemptions need review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需确认等待期例外"
+          }
+        }
+      }
+    },
+    "Wait after release is %@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait after release is %@ min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布后等待 %@ 分钟"
+          }
+        }
+      }
+    },
+    "We found one SSH key without a password. Under the current settings, %@ can’t use it to connect over the network.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found one SSH key without a password. Under the current settings, %@ can’t use it to connect over the network."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 1 个没有密码保护的 SSH 密钥。按当前设置，%@ 不能联网使用它。"
+          }
+        }
+      }
+    },
+    "We found %lld SSH keys without a password. Under the current settings, %@ can’t use them to connect over the network.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found %lld SSH keys without a password. Under the current settings, %@ can’t use them to connect over the network."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %lld 个没有密码保护的 SSH 密钥。按当前设置，%@ 不能联网使用它们。"
+          }
+        }
+      }
+    },
+    "These settings prevent the tool from signing in on its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These settings prevent the tool from signing in on its own."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按当前设置，这个工具无法自行登录。"
+          }
+        }
+      }
+    },
+    "The current network settings prevent this tool from downloading new releases directly.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current network settings prevent this tool from downloading new releases directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按当前网络设置，这个工具无法直接下载新版本。"
+          }
+        }
+      }
+    },
+    "Warning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警告"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议查看"
+          }
+        }
+      }
+    },
+    "%lld to review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld to review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项建议查看"
+          }
+        }
+      }
+    },
+    "1 item to review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 item to review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 项建议查看"
+          }
+        }
+      }
+    },
+    "%lld items to review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld items to review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项建议查看"
+          }
+        }
+      }
+    },
+    "No items to review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No items to review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次没有建议查看的项目"
+          }
+        }
+      }
+    },
+    "Suggested for review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested for review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议先看"
+          }
+        }
+      }
+    },
+    "To lower the risk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To lower the risk"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果想降低风险"
+          }
+        }
+      }
+    },
+    "Remind me again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复提醒"
+          }
+        }
+      }
+    },
+    "This only stops reminders. The risk is still there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This only stops reminders. The risk is still there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只是不再提醒，风险仍然存在。"
+          }
+        }
+      }
+    },
+    "Things have changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Things have changed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "情况有变化"
+          }
+        }
+      }
+    },
+    "Reminders off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再提醒"
+          }
+        }
+      }
+    },
+    "Reminders off (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders off (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项不再提醒"
+          }
+        }
+      }
+    },
+    "Stop reminding me": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop reminding me"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我知道了，不再提醒"
+          }
+        }
+      }
+    },
+    "Checks don’t change your settings. MacWard only makes changes when you confirm.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks don’t change your settings. MacWard only makes changes when you confirm."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查时不会更改设置。只有你确认后，MacWard 才会帮你处理。"
+          }
+        }
+      }
+    },
+    "New versions can be installed as soon as they’re released": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New versions can be installed as soon as they’re released"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本一发布就能安装"
+          }
+        }
+      }
+    },
+    "Undo Claude Code change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Claude Code change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销 Claude Code 的更改"
+          }
+        }
+      }
+    },
+    "Undo npm change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo npm change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销 npm 的更改"
+          }
+        }
+      }
+    },
+    "Undo this change?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo this change?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销这次更改？"
+          }
+        }
+      }
+    },
+    "Make this change?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make this change?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要帮你处理吗？"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Confirm change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认更改"
+          }
+        }
+      }
+    },
+    "Ask me first in Claude Code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask me first in Claude Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让 Claude Code 先问我"
+          }
+        }
+      }
+    },
+    "Wait one day in npm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait one day in npm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让 npm 等一天"
+          }
+        }
+      }
+    },
+    "We couldn’t verify the change. Please check the file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify the change. Please check the file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能确认更改是否生效。请查看文件。"
+          }
+        }
+      }
+    },
+    "Done. We checked again and the risk is lower.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done. We checked again and the risk is lower."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已处理。复查确认风险已降低。"
+          }
+        }
+      }
+    },
+    "The setting was saved, but we couldn’t confirm a lower risk. You can undo it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The setting was saved, but we couldn’t confirm a lower risk. You can undo it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置已保存，但复查未能确认风险降低。你可以撤销。"
+          }
+        }
+      }
+    },
+    "We couldn’t preserve the file’s permissions or other properties. Nothing was changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t preserve the file’s permissions or other properties. Nothing was changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保留文件权限或其他属性。没有更改文件。"
+          }
+        }
+      }
+    },
+    "The file or settings changed. Please check again before making a change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file or settings changed. Please check again before making a change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件或设置有变化。请重新检查后再决定。"
+          }
+        }
+      }
+    },
+    "Someone changed this setting later. We left it alone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone changed this setting later. We left it alone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这项设置后来被改过。已保留后来的更改。"
+          }
+        }
+      }
+    },
+    "We couldn’t save the change. The original file is untouched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t save the change. The original file is untouched."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能保存更改。原文件保持不变。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify that your version and settings allow this change. Please check manually.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify that your version and settings allow this change. Please check manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认当前版本和设置是否支持这项更改。请手动查看。"
+          }
+        }
+      }
+    },
+    "Undo pnpm change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo pnpm change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销 pnpm 的更改"
+          }
+        }
+      }
+    },
+    "Wait one day in pnpm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait one day in pnpm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让 pnpm 等一天"
+          }
+        }
+      }
+    },
+    "npm now waits one day. pnpm can still install new releases immediately.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "npm now waits one day. pnpm can still install new releases immediately."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "npm 已改为等待一天。pnpm 仍可直接安装新版本。"
+          }
+        }
+      }
+    },
+    "pnpm now waits one day. npm can still install new releases immediately.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pnpm now waits one day. npm can still install new releases immediately."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pnpm 已改为等待一天。npm 仍可直接安装新版本。"
+          }
+        }
+      }
+    },
+    "npm now waits one day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "npm now waits one day."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "npm 已改为等待一天。"
+          }
+        }
+      }
+    },
+    "pnpm now waits one day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pnpm now waits one day."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pnpm 已改为等待一天。"
+          }
+        }
+      }
+    },
+    "Undone. The previous setting was restored in the file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone. The previous setting was restored in the file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销。已恢复文件中原来的设置。"
+          }
+        }
+      }
+    },
+    "Switching modes could let more actions run without asking. Review broad permissions in Claude Code before switching to Manual.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching modes could let more actions run without asking. Review broad permissions in Claude Code before switching to Manual."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换模式后，更多操作可能不再问你。可以先在 Claude Code 里缩小已放行的范围，再切到手动模式。"
+          }
+        }
+      }
+    },
+    "Switching modes could let commands run without asking. Turn off automatic command approval in Claude Code before switching to Manual.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching modes could let commands run without asking. Turn off automatic command approval in Claude Code before switching to Manual."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换模式后，一些命令可能不再问你就能运行。可以先在 Claude Code 里关闭命令自动放行，再切到手动模式。"
+          }
+        }
+      }
+    },
+    "Switching modes could let more actions run without asking. Review broad permissions and turn off automatic command approval before switching to Manual.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching modes could let more actions run without asking. Review broad permissions and turn off automatic command approval before switching to Manual."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换模式后，更多操作可能不再问你。可以先缩小已放行的范围并关闭命令自动放行，再切到手动模式。"
+          }
+        }
+      }
+    },
+    "In new sessions, Claude Code will ask before acting unless you’ve already allowed the action. You can undo this change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In new sessions, Claude Code will ask before acting unless you’ve already allowed the action. You can undo this change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开新会话时，Claude Code 会先问你再操作，已经放行的操作除外。可以撤销。"
+          }
+        }
+      }
+    },
+    "Running sessions and sessions that specify a mode at startup won’t change. A project’s automatic approvals or saved rules may let commands run without asking again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running sessions and sessions that specify a mode at startup won’t change. A project’s automatic approvals or saved rules may let commands run without asking again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在运行的会话、启动时另选了权限方式的会话不受影响。项目里以前设的自动放行或保存的规则可能重新生效，不再先问你。"
+          }
+        }
+      }
+    },
+    "The next time you run %@, it will use the previous waiting period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next time you run %@, it will use the previous waiting period."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次运行 %@ 时，会恢复原来的等待期。"
+          }
+        }
+      }
+    },
+    "New versions may be available sooner. Installations already in progress won’t change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New versions may be available sooner. Installations already in progress won’t change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本可能更早就能安装。正在进行的安装不受影响。"
+          }
+        }
+      }
+    },
+    "Starting with your next command, %@ will wait one day before installing new releases. You can undo this change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting with your next command, %@ will wait one day before installing new releases. You can undo this change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次运行 %@ 起，新版本发布满一天才能安装。可以撤销。"
+          }
+        }
+      }
+    },
+    "Security fixes may also have to wait a day. Installations already in progress won’t change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security fixes may also have to wait a day. Installations already in progress won’t change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全修复也可能要等一天。正在进行的安装不受影响。"
+          }
+        }
+      }
+    },
+    "(days)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(days)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（天）"
+          }
+        }
+      }
+    },
+    "(minutes)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(minutes)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（分钟）"
+          }
+        }
+      }
+    },
+    "MacWard will remove the file it created only if nothing else is in it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard will remove the file it created only if nothing else is in it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 新建的文件没有其他内容时才会删除。"
+          }
+        }
+      }
+    },
+    "MacWard will remove the file and folder it created only if they’re empty.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard will remove the file and folder it created only if they’re empty."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 新建的文件和文件夹只有在各自为空时才会删除。"
+          }
+        }
+      }
+    },
+    "MacWard will create the pnpm folder and settings file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard will create the pnpm folder and settings file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 会新建 pnpm 文件夹和设置文件。"
+          }
+        }
+      }
+    },
+    "MacWard will create the settings file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard will create the settings file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 会新建设置文件。"
+          }
+        }
+      }
+    },
+    "not set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not set"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置"
+          }
+        }
+      }
+    },
+    "In new sessions, Claude Code will take actions without asking you first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In new sessions, Claude Code will take actions without asking you first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开新会话时，Claude Code 会不经询问就执行操作。"
+          }
+        }
+      }
+    },
+    "In new Claude Code sessions, AI will review requests when auto mode is available and may not ask you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In new Claude Code sessions, AI will review requests when auto mode is available and may not ask you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开 Claude Code 新会话时，如果自动模式可用，AI 会先审核请求，不一定会问你。"
+          }
+        }
+      }
+    },
+    "In new sessions, Claude Code will start by planning before editing files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In new sessions, Claude Code will start by planning before editing files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开新会话时，Claude Code 会先做计划，再修改文件。"
+          }
+        }
+      }
+    },
+    "In new sessions, Claude Code can edit project files without asking you first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In new sessions, Claude Code can edit project files without asking you first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开新会话时，Claude Code 可以不问你就修改项目文件。"
+          }
+        }
+      }
+    },
+    "In new sessions, Claude Code will deny requests that would normally need your approval.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In new sessions, Claude Code will deny requests that would normally need your approval."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开新会话时，Claude Code 会拒绝原本需要你同意的请求。"
+          }
+        }
+      }
+    },
+    "In new sessions, Claude Code will ask before actions you haven’t already allowed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In new sessions, Claude Code will ask before actions you haven’t already allowed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开新会话时，Claude Code 会先问你再执行尚未放行的操作。"
+          }
+        }
+      }
+    },
+    "New Claude Code sessions will use the built-in mode, which may let AI review actions without asking you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Claude Code sessions will use the built-in mode, which may let AI review actions without asking you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后开新会话时，Claude Code 会使用内置模式，可能由 AI 审核操作，不一定会问你。"
+          }
+        }
+      }
+    },
+    "The pnpm waiting period is set in ~/.npmrc. You can change it there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pnpm waiting period is set in ~/.npmrc. You can change it there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pnpm 的等待期已设在 ~/.npmrc，请在那里改。"
+          }
+        }
+      }
+    },
+    "MacWard can’t set a waiting period for this version of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard can’t set a waiting period for this version of %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 暂不支持为这个版本的 %@ 设置等待期。"
+          }
+        }
+      }
+    },
+    "%@’s settings file (%@) is read-only.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@’s settings file (%@) is read-only."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的设置文件（%@）是只读的，无法修改。"
+          }
+        }
+      }
+    },
+    "We couldn’t safely change %@’s settings (%@). Please check the file and its folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t safely change %@’s settings (%@). Please check the file and its folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法安全修改 %@ 的设置（%@）。请检查文件和所在文件夹。"
+          }
+        }
+      }
+    },
+    "We couldn’t understand the %@ settings file (%@), so we left it alone. Please check the file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t understand the %@ settings file (%@), so we left it alone. Please check the file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看不懂 %@ 的设置文件（%@），没有改动它。请先检查这个文件。"
+          }
+        }
+      }
+    },
+    "The %@ waiting period in %@ needs a number. We left the file alone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %@ waiting period in %@ needs a number. We left the file alone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的等待期需要填写数字（%@）。没有改动这个文件。"
+          }
+        }
+      }
+    },
+    "Check project folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check project folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查项目文件夹"
+          }
+        }
+      }
+    },
+    "We compared the folders you selected with the default settings of Claude Code and Codex. Running sessions were checked separately.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We compared the folders you selected with the default settings of Claude Code and Codex. Running sessions were checked separately."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已比较所选项目和 Claude Code、Codex 的默认设置。正在运行的会话单独检查。"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
+        }
+      }
+    },
+    "We found no differences from the defaults for the risks we checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We found no differences from the defaults for the risks we checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在我们检查的几类风险里，没有发现和默认设置不同的地方。"
+          }
+        }
+      }
+    },
+    "Only differences from the default settings are shown for each project.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only differences from the default settings are shown for each project."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个项目只列出和默认设置不同的地方。"
+          }
+        }
+      }
+    },
+    "In this project": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这个项目里"
+          }
+        }
+      }
+    },
+    "Waiting period  %@ → %@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting period  %@ → %@ min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待期  %@ → %@ 分钟"
+          }
+        }
+      }
+    },
+    "AI decides": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI decides"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 AI 判断"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "否"
+          }
+        }
+      }
+    },
+    "Project folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目文件夹"
+          }
+        }
+      }
+    },
+    "Here, Codex can run commands but can’t directly make changes as an administrator.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here, Codex can run commands but can’t directly make changes as an administrator."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这个项目里，Codex 可以运行命令，但不能直接使用管理员权限修改系统。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify the version of %@, so we can’t set its waiting period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify the version of %@, so we can’t set its waiting period."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认 %@ 的版本，所以不能帮你设置等待期。"
+          }
+        }
+      }
+    },
+    "We couldn’t open this folder safely. It may have moved, or access may be restricted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t open this folder safely. It may have moved, or access may be restricted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法安全打开这个文件夹。它可能已被移动，或没有访问权限。"
+          }
+        }
+      }
+    },
+    "There’s no supported AI tool to compare with this project.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s no supported AI tool to compare with this project."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到可以和这个项目比较的 AI 工具。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify the package settings for this project. Check the project’s waiting period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify the package settings for this project. Check the project’s waiting period."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认这个项目的软件包设置。请查看项目里的等待期。"
+          }
+        }
+      }
+    },
+    "Some %@ settings may only take effect after you trust this folder. Review them before you decide.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some %@ settings may only take effect after you trust this folder. Review them before you decide."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的有些设置可能要等你信任这个文件夹后才生效。先看清楚再决定是否信任。"
+          }
+        }
+      }
+    },
+    "We couldn’t verify the %@ settings for this project. Check the file and its format.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify the %@ settings for this project. Check the file and its format."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认这个项目的 %@ 设置。请检查设置文件和格式。"
+          }
+        }
+      }
+    },
+    "Less restrictive than the default": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less restrictive than the default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比默认更宽松"
+          }
+        }
+      }
+    },
+    "More restrictive than the default": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More restrictive than the default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比默认更严格"
+          }
+        }
+      }
+    },
+    "Some limits are looser and others are stricter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some limits are looser and others are stricter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有放宽也有收紧"
+          }
+        }
+      }
+    },
+    "This project may run commands automatically through %@. We haven’t checked what they do. Only trust projects you know.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This project may run commands automatically through %@. We haven’t checked what they do. Only trust projects you know."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个项目可能通过 %@ 自动运行命令。我们没有检查这些命令做什么，请只信任你了解的项目。"
+          }
+        }
+      }
+    },
+    "Confirmed in this project": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed in this project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这个项目里可以确认"
+          }
+        }
+      }
+    },
+    "Some project settings couldn’t be verified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some project settings couldn’t be verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分项目设置无法确认"
+          }
+        }
+      }
+    },
+    "View differences": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View differences"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看差异"
+          }
+        }
+      }
+    },
+    "Command-line options and environment variables can override these values. We didn’t check uv, bun or yarn.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command-line options and environment variables can override these values. We didn’t check uv, bun or yarn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命令行选项和环境变量可能覆盖这些设置。未检查 uv、bun 和 yarn。"
+          }
+        }
+      }
+    },
+    "This may not be the top-level project folder. Results may be incomplete.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This may not be the top-level project folder. Results may be incomplete."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这可能不是项目的最上层文件夹，结果可能不完整。"
+          }
+        }
+      }
+    },
+    "We can see the settings in this folder, but can’t confirm which ones apply. Try checking the project root.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can see the settings in this folder, but can’t confirm which ones apply. Try checking the project root."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看到了这个文件夹里的设置，但无法确认哪些会生效。建议改选项目根目录再检查。"
+          }
+        }
+      }
+    },
+    "No Claude Code or Codex found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Claude Code or Codex found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现 Claude Code 或 Codex。"
+          }
+        }
+      }
+    },
+    "MacWard currently checks Claude Code and Codex. Other AI tools aren’t checked. Rules last checked %@, with Claude Code %@ and Codex %@. Newer versions of Codex may work differently.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard currently checks Claude Code and Codex. Other AI tools aren’t checked. Rules last checked %@, with Claude Code %@ and Codex %@. Newer versions of Codex may work differently."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacWard 目前检查 Claude Code 和 Codex，不检查其他 AI 工具。规则最近核对于 %@，对应 Claude Code %@ 和 Codex %@。更新版本的 Codex 可能有所不同。"
+          }
+        }
+      }
+    },
+    "This version of Claude Code is newer than the rules in this version of MacWard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of Claude Code is newer than the rules in this version of MacWard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本的 Claude Code 比 MacWard 当前的规则更新。"
+          }
+        }
+      }
+    },
+    "We couldn’t read your version of Claude Code.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t read your version of Claude Code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取你安装的 Claude Code 版本。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

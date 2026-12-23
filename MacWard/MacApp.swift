@@ -1,0 +1,363 @@
+import SwiftUI
+
+@main
+struct MacWardApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    var body: some Scene {
+        MenuBarExtra {
+            MenuPanel(model: delegate.model, show: delegate.show)
+        } label: {
+            Image("MenuBarIcon", label: Text(verbatim: "MacWard"))
+                .accessibilityLabel(Text(verbatim: "MacWard"))
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+private let minimumWindowSize = NSSize(width: 960, height: 640)
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = Checkup()
+    private let window = NSWindow(
+        contentRect: NSRect(origin: .zero, size: minimumWindowSize),
+        styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+        backing: .buffered, defer: true
+    )
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        window.title = "MacWard"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        // Keep SwiftUI's content-dependent sizing off the window itself.
+        let content = NSView(frame: NSRect(origin: .zero, size: minimumWindowSize))
+        let host = NSHostingView(rootView: MainView(model: model))
+        host.sizingOptions = []
+        host.frame = content.bounds
+        host.autoresizingMask = [.width, .height]
+        content.addSubview(host)
+        window.contentView = content
+        window.minSize = minimumWindowSize
+        let frameName = "MacWardMain"
+        if model.isolated || !window.setFrameUsingName(frameName) { window.center() }
+        if !model.isolated { window.setFrameAutosaveName(frameName) }
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func show(_ page: Page) {
+        model.page = page
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        show(model.page)
+        return false
+    }
+}
+
+extension Color {
+    private static func pair(_ light: Int, _ dark: Int) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let rgb = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        })
+    }
+
+    static let canvas = pair(0xfaf9f5, 0x1e1d1b)
+    static let sidebar = pair(0xefede6, 0x252420)
+    static let paper = pair(0xfffefa, 0x2b2926)
+    static let rule = pair(0xdedad1, 0x47433e)
+    static let ink = pair(0x2e2922, 0xf5f0e5)
+    static let muted = pair(0x635c53, 0xbcb6ab)
+    static let gold = pair(0x92511a, 0xf1b878)
+    static let onGold = pair(0xffffff, 0x302115)
+    static let wash = pair(0xf7e8d4, 0x493421)
+    static let warning = pair(0xac4018, 0xff9968)
+    static let pending = pair(0xc67d31, 0xefaf62)
+    static let good = pair(0x306752, 0x90ceb1)
+    static let unknown = pair(0x928a80, 0x908880)
+}
+
+extension View {
+    func card(radius: CGFloat = 12) -> some View {
+        background(Color.paper, in: RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).stroke(Color.rule, lineWidth: 0.75))
+    }
+
+    func note(_ size: CGFloat = 13) -> some View {
+        font(.system(size: size)).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
+    }
+
+    func actionStyle(primary: Bool = false) -> some View {
+        font(.system(size: 13, weight: .medium)).padding(.horizontal, 15).padding(.vertical, 8)
+            .foregroundStyle(primary ? Color.onGold : .ink)
+            .background(primary ? Color.gold : .paper, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(primary ? Color.clear : .rule, lineWidth: 1))
+            .contentShape(Rectangle())
+    }
+}
+
+extension CheckState {
+    var symbol: String {
+        switch self {
+        case .high: "exclamationmark.triangle.fill"
+        case .attention: "eye"
+        case .normal: "checkmark.circle"
+        case .unknown: "questionmark.circle"
+        case .unchecked: "circle"
+        }
+    }
+}
+
+struct Status: View {
+    let state: CheckState
+    var count: Int?
+
+    private var label: (Text, Color) {
+        switch state {
+        case .high: (Text("Warning"), .warning)
+        case .attention: (count.map { Text("\($0) to review") } ?? Text("Review"), .gold)
+        case .normal: (count.map { Text("\($0) normal") } ?? Text("Normal"), .good)
+        case .unknown: (count.map { Text("\($0) unverified") } ?? Text("Unverified"), .muted)
+        case .unchecked: (Text("Not checked yet"), .muted)
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: state.symbol).accessibilityHidden(true)
+            label.0
+        }
+        .font(.system(size: 12, weight: state == .high ? .semibold : .regular)).foregroundStyle(label.1)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct ReminderButton: View {
+    let model: Checkup
+    let reminder: Reminder
+
+    var body: some View {
+        let allowed = model.reminderState(reminder) == .allowed
+        HStack(spacing: 10) {
+            Button {
+                model.toggleReminder(reminder)
+            } label: {
+                Text(allowed ? "Remind me again" : "Stop reminding me").actionStyle()
+            }
+            .fixedSize()
+            .accessibilityHint(allowed ? Text("") : Text("This only stops reminders. The risk is still there."))
+            Text("This only stops reminders. The risk is still there.").note(12)
+        }
+    }
+}
+
+private struct MainView: View {
+    @Bindable var model: Checkup
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar
+            Color.rule.frame(width: 0.5)
+            VStack(spacing: 0) {
+                HStack(spacing: 14) {
+                    Text(model.page.title).font(.system(size: 19, weight: .semibold))
+                    Spacer()
+                    if model.isSample {
+                        Text("Sample data").note(12)
+                    }
+                    if model.page == .access && !model.isSample {
+                        Button {
+                            let panel = NSOpenPanel()
+                            panel.canChooseDirectories = true
+                            panel.canChooseFiles = false
+                            panel.allowsMultipleSelection = true
+                            panel.resolvesAliases = false
+                            panel.canCreateDirectories = false
+                            panel.begin { result in
+                                if result == .OK { model.changeProjects(adding: panel.urls.map(\.path)) }
+                            }
+                        } label: {
+                            Label("Check project folder", systemImage: "folder.badge.plus").actionStyle()
+                        }.disabled(model.isChecking)
+                    }
+                    headerButton
+                }
+                .padding(.horizontal, 30).frame(height: 58)
+                Color.rule.frame(height: 0.5)
+                if model.page == .access && !model.isSample {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("MacWard currently checks Claude Code and Codex. Other AI tools aren’t checked. Rules last checked \(RuleReview.date.formatted(date: .long, time: .omitted)), with Claude Code \(RuleReview.claude) and Codex \(RuleReview.codex). Newer versions of Codex may work differently.").note(12)
+                        if model.claudeVersionMissing {
+                            Text("We couldn’t read your version of Claude Code.").note(12)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 32).padding(.top, 12)
+                }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        content.frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 32).padding(.vertical, 24)
+                    }
+                    .id(model.page)
+                    .onChange(of: model.setting) { _, index in
+                        guard model.page == .system, let index, model.settings.indices.contains(index) else { return }
+                        let id = model.settings[index].id
+                        // Wait for the expanded row to acquire its new height.
+                        DispatchQueue.main.async {
+                            proxy.scrollTo(id, anchor: .center)
+                        }
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .background(Color.canvas)
+        .font(.system(size: 14)).foregroundStyle(Color.ink).tint(.gold)
+        .buttonStyle(.plain)
+        .transaction { if reduceMotion { $0.disablesAnimations = true } }
+    }
+
+    private var sidebar: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 10) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
+                Text(verbatim: "MacWard").font(.system(size: 17, weight: .semibold))
+                Spacer()
+            }.padding(.leading, 8).padding(.top, 70).padding(.bottom, 26)
+            ForEach(Array(Page.allCases.enumerated()), id: \.element) { index, page in
+                let selected = model.page == page
+                Button {
+                    model.page = page
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: page.icon).frame(width: 18).foregroundStyle(selected ? Color.gold : .ink)
+                        Text(page.title).fontWeight(selected ? .semibold : .regular)
+                            .lineLimit(1).minimumScaleFactor(0.9)
+                        Spacer(minLength: 0)
+                        if let count = model.count(page), count > 0 {
+                            Text(verbatim: "\(count)").note(12)
+                        }
+                    }
+                    .padding(.horizontal, 9).frame(height: 40).contentShape(Rectangle())
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 8).fill(Color.paper).shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                        }
+                    }
+                }
+                .accessibilityLabel(Text(page.title))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+            }
+            Spacer()
+            Color.rule.frame(height: 0.5)
+            Label("On this Mac only", systemImage: "lock")
+                .note(12).frame(maxWidth: .infinity, alignment: .leading).padding(8)
+        }
+        .padding(.horizontal, 13).padding(.bottom, 12).frame(width: 196).background(Color.sidebar)
+    }
+
+    @ViewBuilder private var headerButton: some View {
+        if model.isChecking {
+            checking
+        } else if model.checkedAt != nil {
+            Button { model.scan() } label: {
+                Label(model.page == .access ? "Scan again" : "Check again", systemImage: "arrow.clockwise")
+                    .actionStyle(primary: model.page == .overview)
+            }.keyboardShortcut("r")
+        }
+    }
+
+    private var checking: some View {
+        HStack {
+            ProgressView().controlSize(.small)
+            Text("Checking…").note()
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if model.checkedAt == nil {
+            VStack(spacing: 18) {
+                Image(systemName: "circle").font(.system(size: 78, weight: .ultraLight)).foregroundStyle(Color.unknown)
+                model.headline.font(.system(size: 26, weight: .semibold))
+                if model.isSample {
+                    Text("Preview AI access and system settings with sample data. No files or settings are read.").note()
+                } else {
+                    Text("Checks don’t change your settings. MacWard only makes changes when you confirm.").note()
+                }
+                if !model.isChecking {
+                    Button { model.scan() } label: {
+                        Label("Run checkup", systemImage: "magnifyingglass").actionStyle(primary: true)
+                    }.keyboardShortcut(.defaultAction)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 450)
+        } else {
+            switch model.page {
+            case .overview: Overview(model: model)
+            case .access: AccessView(model: model)
+            case .system: SystemView(model: model)
+            }
+        }
+    }
+}
+
+private struct MenuPanel: View {
+    let model: Checkup
+    let show: (Page) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 7) {
+                Label { model.headline.bold() } icon: {
+                    if model.priorities.contains(where: { $0.state == .high }) {
+                        Image(systemName: CheckState.high.symbol).foregroundStyle(Color.warning)
+                    } else if model.state == .normal && model.allowedCount > 0 {
+                        Image(systemName: "bell.slash")
+                    } else {
+                        Image(systemName: model.state.symbol)
+                    }
+                }
+                if let date = model.checkedAt {
+                    HStack {
+                        Text(date, style: .time).note(12)
+                        if model.unknown > 0 { Status(state: .unknown, count: model.unknown) }
+                        if model.allowedCount > 0 { Text("Reminders off (\(model.allowedCount))").note(12) }
+                    }
+                }
+            }.padding(10)
+            Divider()
+            entry(.overview, "View overview")
+            entry(.access, "View AI access")
+            Divider()
+            Button { NSApp.terminate(nil) } label: {
+                menuLabel("Quit MacWard", icon: "power")
+            }.buttonStyle(.plain).keyboardShortcut("q")
+            Text(model.isSample ? "Sample data · Only while MacWard is open" : "On this Mac only").note(12).padding(8)
+        }
+        .padding(10).frame(width: 300).background(Color.paper).foregroundStyle(Color.ink)
+    }
+
+    private func entry(_ page: Page, _ title: LocalizedStringKey) -> some View {
+        Button {
+            dismiss()
+            show(page)
+        } label: {
+            menuLabel(title, icon: page.icon)
+        }.buttonStyle(.plain)
+    }
+
+    private func menuLabel(_ title: LocalizedStringKey, icon: String) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: icon).frame(width: 20).accessibilityHidden(true)
+            Text(title)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(9).contentShape(Rectangle())
+    }
+}

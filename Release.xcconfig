@@ -1,0 +1,2 @@
+// Optional Developer ID signing for distribution builds.
+#include? "Signing.local.xcconfig"

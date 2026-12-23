@@ -1,0 +1,100 @@
+# MacWard
+
+**看看 AI 能在你的 Mac 上做什么。**
+
+[English](README.md) · [私密报告安全问题](SECURITY.md)
+
+MacWard 检查 Claude Code 和 Codex 的权限，以及 12 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
+
+**下载**　发布后补上下载链接。目前可以[从源码构建](#从源码构建)。
+
+<!-- 截图占位：使用合成数据展示概览和 AI 权限。 -->
+
+## 开始体检
+
+在 macOS 14 或更高版本上点 **开始体检**。进入 **AI 权限**，可以查看每条结论的依据。例如，同一把没有密码保护的密钥，如果工具能联网，还能不问你就用它登录，风险就更大。
+
+| 检查项 | 什么情况下会出现警告 |
+| --- | --- |
+| 管理员权限 | 工具能不经询问运行任意命令，可以调用管理员命令，同时有一条权限范围很大的免密 root 规则。 |
+| 安装软件包 | 工具能自动安装、写入目标位置、获取新版本，而 npm 或 pnpm 允许新版本一发布就安装。如果新版本被动过手脚，可能还没被发现就装上了。 |
+| 云账号密钥 | 工具能不经询问读取文件，范围覆盖检查的文件，而且文件里存有明文云账号密钥。 |
+| SSH 和 Git | 工具能不经询问使用 SSH 或 Git，可以运行客户端、连接服务器，还能读到没有密码保护的密钥。它可能用你的身份尝试连接。 |
+
+点 **检查项目文件夹**，可以比较项目和默认设置。列表会标出放宽或收紧的地方。有些权限要等你信任项目后才生效。正在运行的会话按启动选项单独检查。会话里临时切换的模式、其他程序如何代为审批，MacWard 都看不到。
+
+**系统安全**会检查文件保险箱、自动登录、系统完整性保护、Gatekeeper、远程登录、屏幕共享、文件共享、自动更新、唤醒后是否需要密码、防火墙、隔空投送和隔空播放接收。
+
+## 怎么看结果
+
+| 结果 | 含义 |
+| --- | --- |
+| **警告** | 一项组合风险所需的条件都已确认。改变其中一个条件，就可能降低风险。 |
+| **建议查看** | 发现了值得留意的具体情况，即使还不能确认整项组合风险。 |
+| **无法确认** | 现有依据不足以判断。可以在详情里查看缺少什么。 |
+| **正常** | 按本次检查的范围和规则，没有发现这项问题。正常不等于安全。 |
+
+如果你了解并接受风险，可以点 **我知道了，不再提醒**。这只会关闭提醒，风险仍然存在。你可以随时点 **恢复提醒**，情况变得更危险时也可能再次收到提醒。
+
+MacWard 不是杀毒软件。它只检查 Claude Code 和 Codex，不分析项目脚本、钩子或 MCP 服务具体会做什么。规则最近核对于 **2026 年 12 月 23 日**，对应 **Claude Code 2.1.357** 和 **Codex 0.179.0**。如果检测到 Claude Code 高于 2.1.x，原本正常的结论会改成无法确认。Codex 没有同样的版本保护，更新版本的 Codex 可能有所不同。
+
+## 隐私
+
+检查在你的 Mac 上完成。MacWard 不需要账号，没有统计或上传服务，也不发起任何网络请求。检查不会启动 AI 会话、安装软件包、试用密钥或连接服务器。
+
+<details>
+<summary>检查时可能读取哪些内容</summary>
+
+- **工具设置**　读取 `~/.claude/settings.json`、`~/.codex/config.toml`，判断项目信任时还会读取 `~/.claude.json`。也会检查 `/Library/Managed Preferences/` 下两款工具的托管偏好、`/Library/Application Support/ClaudeCode/` 下的 `managed-settings.json` 和 `managed-settings.d/`，以及 `/etc/codex/` 下的 `config.toml`、`managed_config.toml` 和 `requirements.toml`。
+- **安装信息和会话**　检查常见的本地安装位置、程序入口、链接和软件包信息，包括 Homebrew、npm 和版本管理器相关目录。查看当前用户的进程，包括可能启动工具的 Node.js 和 Bun 进程，借助启动参数和工作目录判断权限，不保存命令行原文。
+- **密钥**　检查 `~/.aws/credentials`、`~/.config/gcloud/application_default_credentials.json` 和直接放在 `~/.ssh/` 下的密钥文件头。其他存放位置可能漏检。MacWard 不保存密钥值，不尝试密码，也不查询 SSH 代理或钥匙串。
+- **软件包设置**　根据安装的版本读取 `~/.npmrc`、`~/Library/Preferences/pnpm/rc` 和 `~/Library/Preferences/pnpm/config.yaml`。
+- **你选的项目**　检查 `.claude/settings.json`、`.claude/settings.local.json`、`.codex/config.toml`、`.npmrc` 和 `pnpm-workspace.yaml`。对 `.mcp.json` 和 `.codex/hooks.json` 只看是否存在，不打开文件。可能向上查找项目根目录的标记或配置文件名，不读取上级设置内容。macOS 可能会询问是否允许访问文件夹。
+- **系统信息**　读取 macOS 偏好、系统服务注册情况，并运行本地状态查询命令。当工具可能有管理员权限或暂时无法判断时，MacWard 可能运行 `sudo -k -n -l`，以无需输入密码的方式列出规则。不会执行规则列出的命令。
+
+</details>
+
+MacWard 会在本机偏好里保存所选文件夹路径、提醒选择和相应的判断摘要、窗口位置和大小，以及撤销所需的信息。移除文件夹后，之后的检查就不再包含它。
+
+### 哪些内容可能会改动
+
+扫描不会改动工具、项目或系统设置。如果有能帮上忙的选项，MacWard 会先显示要改的文件和具体值。只有你确认后才会修改，改完会重新检查。
+
+| 可选操作 | 用户级文件和设置 |
+| --- | --- |
+| 让 Claude Code 在新会话里先问你，已放行的操作除外 | `~/.claude/settings.json` → `permissions.defaultMode = "default"` |
+| npm 等一天再安装新版本 | `~/.npmrc` → `min-release-age=1` |
+| pnpm 等一天再安装新版本 | `~/Library/Preferences/pnpm/rc` → `minimum-release-age=1440` |
+
+确认后，如果文件不存在，MacWard 可能会新建文件，也可能创建 pnpm 的设置目录。替换时会在同一目录写入临时文件，其中可能含有原配置里的密钥。写入中断时，临时文件可能会留下。撤销记录只保存原设置值和必要信息，不备份整份文件。**撤销**会先核对当前值，再恢复原设置。如果新建的文件没有其他内容，撤销时会将它删除。由 MacWard 创建的 pnpm 目录如果已空，也会一并删除。项目设置、托管策略和启动选项仍可能覆盖用户设置。
+
+## 从源码构建
+
+需要 Mac、Xcode 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。App 不依赖第三方运行库。以下命令用 Xcode 27.3 和 XcodeGen 2.46.0 验证过，请在仓库根目录执行。
+
+```sh
+xcodegen generate
+xcodebuild -project MacWard.xcodeproj -scheme MacWard -configuration Debug \
+  -destination 'platform=macOS' -derivedDataPath build/local build test
+```
+
+打开 `build/local/Build/Products/Debug/MacWard.app`。本地构建默认使用临时签名，不需要 Apple 开发团队或证书。
+
+<details>
+<summary>可选的 Developer ID 发布签名</summary>
+
+如果钥匙串里已有 Developer ID Application 证书及其私钥，将 `Signing.local.xcconfig.example` 复制为 `Signing.local.xcconfig`，填入自己的团队号。请勿公开该文件。只有 App 的 Release 构建会读取它。
+
+```sh
+xcodegen generate
+xcodebuild -project MacWard.xcodeproj -scheme MacWard -configuration Release \
+  -destination 'generic/platform=macOS' -derivedDataPath build/release build
+```
+
+使用发布签名时会向 Apple 请求安全时间戳。该命令不会提交公证。没有本地配置时，Release 也使用临时签名。
+
+</details>
+
+## 许可证
+
+[GNU 通用公共许可证第 3 版（GPL-3.0）](LICENSE)

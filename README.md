@@ -1,0 +1,100 @@
+# MacWard
+
+**See what AI can do on your Mac.**
+
+[简体中文](README.zh-Hans.md) · [Report a security issue](SECURITY.md)
+
+MacWard checks the permissions of Claude Code and Codex and reviews 12 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
+
+**Download** — Release link to come. For now, [build from source](#build-from-source).
+
+<!-- Screenshot placeholder: Overview and AI Access, using synthetic data. -->
+
+## Run a checkup
+
+On macOS 14 or later, choose **Run checkup**. Open **AI Access** to see which conditions contributed to each result. For example, MacWard checks whether an AI tool can use an SSH key without asking you and whether it can reach a server.
+
+| What MacWard checks | When it warns |
+| --- | --- |
+| Administrator access | The tool can run arbitrary commands without asking, can use administrator commands, and a password-free rule allows broad access as root. |
+| Package installation | The tool can install packages automatically, write to the destination and fetch new versions, and npm or pnpm allows immediate installation. A new release could be installed before anyone spots a problem. |
+| Cloud account keys | The tool can read files without asking, its access includes a checked file, and the file contains an unencrypted cloud secret. |
+| SSH and Git | The tool can use SSH or Git without asking, run the client, reach a server and read a key that has no passphrase. It may be able to connect as you. |
+
+Choose **Check project folder** to compare a folder’s settings with your defaults. The list shows differences in either direction. Some permissions only take effect if you trust the project. Running sessions are checked separately, using their startup options. MacWard can’t see later changes inside a session or how another app handles approvals.
+
+**System Security** checks FileVault, automatic login, System Integrity Protection, Gatekeeper, Remote Login, Screen Sharing, File Sharing, automatic updates, the password requirement after wake, the firewall, AirDrop and the AirPlay Receiver.
+
+## Read the results
+
+| Result | Meaning |
+| --- | --- |
+| **Warning** | All the conditions for one of the risks above are present. Changing one may be enough to lower the risk. |
+| **Review** | There’s a specific setting or finding worth a look, even if the full combination wasn’t confirmed. |
+| **Unverified** | MacWard couldn’t reach a conclusion with the evidence available. Check the details for what’s missing. |
+| **Normal** | This check found no issue under the rules it applied. It doesn’t guarantee safety. |
+
+If you accept a risk, choose **Stop reminding me**. This changes reminders only. You can choose **Remind me again**, and a riskier result can bring a reminder back.
+
+MacWard isn’t antivirus software. It checks only Claude Code and Codex, and it doesn’t inspect the behavior of project scripts, hooks or MCP servers. The rules were last checked on **December 23, 2026**, with **Claude Code 2.1.357** and **Codex 0.179.0**. For a detected Claude Code version above 2.1.x, otherwise normal results become unverified. Codex has no equivalent version check. Newer versions may behave differently.
+
+## Privacy
+
+Checks run on your Mac. MacWard has no account, analytics or upload service. The app makes no network requests. It doesn’t start an AI session, install a package, test a key or connect to a server.
+
+<details>
+<summary>What a check can read</summary>
+
+- **Tool settings** — `~/.claude/settings.json`, `~/.codex/config.toml` and, for project trust, `~/.claude.json`. MacWard also checks managed preferences for both tools under `/Library/Managed Preferences/`, Claude Code’s `managed-settings.json` and `managed-settings.d/` under `/Library/Application Support/ClaudeCode/`, and `config.toml`, `managed_config.toml` and `requirements.toml` under `/etc/codex/`.
+- **Installations and sessions** — Known executable locations, links and package metadata, including local, Homebrew, npm and version-manager locations. MacWard checks processes owned by your account, including potential Node.js and Bun launchers. It examines startup arguments and working directories to identify permissions. It doesn’t save raw arguments.
+- **Keys** — `~/.aws/credentials`, `~/.config/gcloud/application_default_credentials.json` and key headers directly in `~/.ssh/`. These checks don’t cover every credential store. MacWard doesn’t save secret values, try passphrases or query your SSH agent or Keychain.
+- **Package settings** — `~/.npmrc`, `~/Library/Preferences/pnpm/rc` and `~/Library/Preferences/pnpm/config.yaml`, depending on the installed versions.
+- **Folders you select** — `.claude/settings.json`, `.claude/settings.local.json`, `.codex/config.toml`, `.npmrc` and `pnpm-workspace.yaml`. MacWard checks whether `.mcp.json` and `.codex/hooks.json` exist without opening them. It may check for project markers and configuration names above a folder, without reading parent settings. macOS may ask for folder access.
+- **System information** — macOS preferences, service registrations and local status commands. When administrator access is possible or unclear, MacWard may run `sudo -k -n -l` to list rules without a password prompt. It doesn’t run the commands listed in those rules.
+
+</details>
+
+MacWard stores selected folder paths, reminder choices and their supporting summaries, window position and size, and undo information in local preferences. Removing a folder from the list stops future checks of it.
+
+### What can change
+
+Scanning doesn’t edit your tool, project or system settings. When a supported change could help, MacWard shows the file and value before you confirm. It then checks the result again.
+
+| Optional change | User file and setting |
+| --- | --- |
+| Ask first in new Claude Code sessions, subject to existing permissions | `~/.claude/settings.json` → `permissions.defaultMode = "default"` |
+| Wait one day before installing new npm releases | `~/.npmrc` → `min-release-age=1` |
+| Wait one day before installing new pnpm releases | `~/Library/Preferences/pnpm/rc` → `minimum-release-age=1440` |
+
+A confirmed change can create a missing file and, for pnpm, its settings directory. It uses a temporary file in the same directory for replacement. That file can contain existing secrets. An interrupted write may leave it behind. MacWard keeps the previous setting and undo metadata instead of a full backup. **Undo** checks the current value before restoring the old one. It can remove a file it created if nothing else remains, and a pnpm directory it created if empty. Project settings, policies and startup options can override user settings.
+
+## Build from source
+
+Use a Mac with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The app has no third-party runtime dependencies. The commands below were tested with Xcode 27.3 and XcodeGen 2.46.0. Run them in the repository root.
+
+```sh
+xcodegen generate
+xcodebuild -project MacWard.xcodeproj -scheme MacWard -configuration Debug \
+  -destination 'platform=macOS' -derivedDataPath build/local build test
+```
+
+Open `build/local/Build/Products/Debug/MacWard.app`. Local builds use ad hoc signing. You don’t need an Apple Developer team or certificate.
+
+<details>
+<summary>Optional Developer ID signing for distribution</summary>
+
+With a Developer ID Application certificate and its private key in your keychain, copy `Signing.local.xcconfig.example` to `Signing.local.xcconfig` and set your team ID. Keep that file private. Only the Release app reads it.
+
+```sh
+xcodegen generate
+xcodebuild -project MacWard.xcodeproj -scheme MacWard -configuration Release \
+  -destination 'generic/platform=macOS' -derivedDataPath build/release build
+```
+
+The Developer ID build requests a secure timestamp from Apple. This command does not submit the app for notarization. Without the local file, Release also uses ad hoc signing.
+
+</details>
+
+## License
+
+[GNU General Public License v3.0 (GPL-3.0)](LICENSE)
