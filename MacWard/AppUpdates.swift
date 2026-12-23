@@ -95,10 +95,15 @@ final class AppUpdates {
     private(set) var retryAt: Date?
     private var job: Task<Void, Never>?
     private var automaticJob = false
+    private var downloadingSince: Date?
 
     func cancelAutomatic() -> Bool {
         guard automaticJob, let job else { return false }
         job.cancel()
+        if let downloadingSince, defaults.object(forKey: "catalogAttempt") as? Date == downloadingSince {
+            defaults.removeObject(forKey: "catalogAttempt")
+        }
+        downloadingSince = nil
         self.job = nil
         return true
     }
@@ -107,14 +112,12 @@ final class AppUpdates {
     private(set) var validatedAt: Date?
     private(set) var rows: [AppComparison] = []
     var busy: Bool { job != nil }
-    private var expired: Bool {
-        guard let validatedAt, !sample else { return false }
-        let age = now().timeIntervalSince(validatedAt)
-        return age < 0 || age >= 86400
-    }
+    private(set) var expired = false
 
     func markExpired() {
-        if !failed && expired { failed = true }
+        guard let validatedAt, !sample else { return }
+        let age = now().timeIntervalSince(validatedAt)
+        expired = age < 0 || age >= 2 * 86400
     }
 
     var count: Int? {
@@ -141,7 +144,8 @@ final class AppUpdates {
                     .init(id: "Example Player.app", status: .newer, installed: "1.8", listed: "1.9.2"),
                     .init(id: "Example Notes.app", status: .possible, installed: "5.0", listed: "5.1"),
                     .init(id: "Example Clock.app", status: .notNewer, installed: "2.0", listed: "2.0"),
-                    .init(id: "Example Calendar.app", status: .unknown)]
+                    .init(id: "Example Calendar.app", status: .unknown),
+                    .init(id: "Example Maps.app", status: .store)]
         }
         #endif
     }
@@ -153,9 +157,11 @@ final class AppUpdates {
         defaults.set(value, forKey: "appUpdates")
         if value { return refresh() }
         job?.cancel()
+        downloadingSince = nil
         job = nil
         rows = []
         validatedAt = nil
+        expired = false
         failed = false
         retryAt = nil
         defaults.removeObject(forKey: "catalogAttempt")
@@ -198,11 +204,13 @@ final class AppUpdates {
             defer { if !Task.isCancelled { job = nil } }
             guard !Task.isCancelled else { return }
             var saved = cached()
-            let fresh = saved.map { now().timeIntervalSince($0.date) < 86400 } ?? false
+            let start = now()
+            let fresh = saved.map { start.timeIntervalSince($0.date) < 86400 } ?? false
             let last = defaults.object(forKey: "catalogAttempt") as? Date
-            let retry = last.map { now().timeIntervalSince($0) >= (automatic ? 86400 : 300) } ?? true
+            let retry = last.map { start.timeIntervalSince($0) >= (automatic ? 3600 : 300) } ?? true
             if !fresh && !cacheOnly && retry {
-                defaults.set(now(), forKey: "catalogAttempt")
+                downloadingSince = start
+                defaults.set(start, forKey: "catalogAttempt")
                 do {
                     let response = try await fetch(CatalogRequest.request(etag: saved?.etag, modified: saved?.modified))
                     try Task.checkCancellation()
@@ -216,7 +224,7 @@ final class AppUpdates {
                     default: throw URLError(.badServerResponse)
                     }
                     try Task.checkCancellation()
-                    let updated = Snapshot(catalog: catalog, date: now(),
+                    let updated = Snapshot(catalog: catalog, date: start,
                                            etag: response.etag ?? (response.status == 304 ? saved?.etag : nil),
                                            modified: response.modified ?? (response.status == 304 ? saved?.modified : nil))
                     try save(updated)
@@ -224,13 +232,16 @@ final class AppUpdates {
                 } catch {
                     if Task.isCancelled { return }
                 }
+                downloadingSince = nil
             }
             guard !Task.isCancelled else { return }
             let results = await Self.compare(saved?.catalog, installed)
             guard !Task.isCancelled else { return }
             validatedAt = saved?.date
-            failed = results == nil || saved.map { now().timeIntervalSince($0.date) >= 86400 } != false
+            markExpired()
             let attempt = defaults.object(forKey: "catalogAttempt") as? Date
+            // A successful request stamps both dates with the same start time.
+            failed = results == nil || (attempt ?? .distantPast) > (validatedAt ?? .distantPast)
             retryAt = failed ? attempt?.addingTimeInterval(300) : nil
             rows = results ?? []
         }

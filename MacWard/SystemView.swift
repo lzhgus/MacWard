@@ -251,6 +251,11 @@ struct SystemView: View {
                 }.card()
             }
         }
+        #if DEBUG
+        .onChange(of: allowed, initial: true) {
+            if model.isSample && !allowed.isEmpty { showAllowed = true }
+        }
+        #endif
     }
 
     private func informationRow(_ item: SystemInfo) -> some View {

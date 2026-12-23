@@ -635,7 +635,11 @@ struct Tool {
         let warning = Finding(.administrator, claude, facts: [
             Evidence(.passwordlessHighImpactRule, .user, .observed(true), source: Source(.sudo))
         ])
-        return [real(warning), credentialSample, loginSample(.observed(false))]
+        let codex = AgentContext(agent: .codex, session: nil)
+        let login = Finding(.sshLogin, codex, facts: Risk.sshLogin.requirements.map {
+            Evidence($0, .user, .observed($0 != .permitsConnection), source: Source(.sample))
+        })
+        return [real(warning), credentialSample, real(login)]
     }()
     #endif
 }

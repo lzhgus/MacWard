@@ -56,7 +56,9 @@ struct UpdateView: View {
             if let date = updates.validatedAt {
                 Text("Last successful update: \(date.formatted(date: .abbreviated, time: .shortened)). Any results below use that list and may be out of date.").note()
             }
-            if let retry = updates.retryAt, retry > .now {
+            if updates.expired && !updates.failed {
+                Text("The version list is over two days old. Click “Check again” to refresh it.").note()
+            } else if let retry = updates.retryAt, retry > .now {
                 Text("You can try again after \(retry.formatted(date: .omitted, time: .shortened)).").note()
             } else {
                 Text("Check your connection and try again.").note()
@@ -92,7 +94,7 @@ struct UpdateView: View {
                 }
             }.card()
         }
-        if store > 0 {
+        if store > 0 && updates.count != nil {
             if store == 1 { Text("Check the App Store for 1 Apple or App Store app.").note() }
             else { Text("Check the App Store for \(store) Apple or App Store apps.").note() }
         }
@@ -104,7 +106,7 @@ struct UpdateView: View {
             HStack {
                 Text(title).fontWeight(.semibold)
                 Spacer()
-                Text(verbatim: "\(items.count)").note()
+                if updates.count != nil { Text(verbatim: "\(items.count)").note() }
             }
             rows(items).card()
         }
@@ -117,7 +119,7 @@ struct UpdateView: View {
             HStack {
                 Text(title)
                 Spacer()
-                Text(verbatim: "\(items.count)").note()
+                if updates.count != nil { Text(verbatim: "\(items.count)").note() }
             }
         }.padding(14)
     }

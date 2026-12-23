@@ -8000,6 +8000,22 @@
           }
         }
       }
+    },
+    "The version list is over two days old. Click “Check again” to refresh it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The version list is over two days old. Click “Check again” to refresh it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本表已超过两天，请点“重新检查”。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

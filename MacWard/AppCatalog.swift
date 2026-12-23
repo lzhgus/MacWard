@@ -166,16 +166,25 @@ struct AppCatalog: Codable {
         let parts = entry.version.components(separatedBy: ",")
         guard parts.count <= 2, let listed = Self.numbers(parts[0]),
               (local[0] >= 1000) == (listed[0] >= 1000) else { return unknown }
-        var order = Self.compare(local, listed)
+        let order = Self.compare(local, listed)
         var installed = version, target = parts[0]
         if parts.count == 2 {
             guard let build = Self.numbers(parts[1], build: true) else { return unknown }
             if order == 0 {
-                guard let text = app.build, let current = Self.numbers(text, build: true) else { return unknown }
-                order = Self.compare(current, build)
+                guard let text = app.build, let current = Self.numbers(text, build: true),
+                      current.count == build.count, Self.compare(current, build) >= 0 else { return unknown }
                 installed += " (\(text))"
                 target += " (\(parts[1]))"
             }
+        }
+        // Some casks append the build number to the short version.
+        if order < 0 && listed.starts(with: local) {
+            let extra = listed.dropFirst(local.count)
+            if let text = app.build, let build = Self.numbers(text, build: true),
+               build == listed || build.elementsEqual(extra) {
+                return AppComparison(id: app.file, status: .notNewer, installed: version, listed: target)
+            }
+            if extra.contains(where: { $0 >= 100 }) { return unknown }
         }
         let status: AppComparison.Status = order >= 0 ? .notNewer :
             entry.identifiers.contains(id) ? .newer : .possible

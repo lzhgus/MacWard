@@ -83,10 +83,10 @@ final class AppUpdateTests: XCTestCase {
         for target in ["1.8.0", "1.7.999", "1.8,8", "1.8,7"] {
             XCTAssertEqual(try status([cask(version: target)], local), .notNewer)
         }
-        for target in ["1.10", "1.8.1", "1.8,10", "1.8.0,8.1"] {
+        for target in ["1.10", "1.8.1"] {
             XCTAssertEqual(try status([cask(version: target)], local), .newer)
         }
-        for target in ["latest", "2026.12.23", "20261223", "1.9-beta", "1..9", "2,alpha", "1.8,9,0",
+        for target in ["1.8,10", "1.8.0,8.1", "latest", "2026.12.23", "20261223", "1.9-beta", "1..9", "2,alpha", "1.8,9,0",
                        "2.", "v2", "1053", "100000000000000000000", ""] {
             XCTAssertEqual(try status([cask(version: target)], local), .unknown)
         }
@@ -96,6 +96,39 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertEqual(try status([cask()], local), .unknown)
         local.version = nil
         XCTAssertEqual(try status([cask()], local), .unknown)
+    }
+
+    func testEqualShortVersionsNeverSuggestAnUpdate() throws {
+        var local = app
+        local.version = "2.43.0"
+        for ids in [["example.editor"], []] {
+            for (build, listed, expected) in [
+                ("2.43.0", "5263520628080640", AppComparison.Status.unknown),
+                ("89", "90", .unknown), ("2.43.0", "1", .unknown),
+                ("90", "90", .notNewer), ("8.10", "8.9", .notNewer)
+            ] {
+                local.build = build
+                XCTAssertEqual(try status([cask(version: "2.43.0," + listed, ids: ids)], local), expected)
+            }
+        }
+    }
+
+    func testCatalogMayAppendBuildComponentsToShortVersion() throws {
+        var local = app
+        local.version = "6.7.1"
+        for build in ["80000", "6.7.1.80000"] {
+            local.build = build
+            XCTAssertEqual(try status([cask(version: "6.7.1.80000")], local), .notNewer)
+        }
+        local.version = "2.0"
+        local.build = "3.42"
+        XCTAssertEqual(try status([cask(version: "2.0.3.42")], local), .notNewer)
+        XCTAssertEqual(try status([cask(version: "2.0.0")], local), .notNewer)
+        XCTAssertEqual(try status([cask(version: "2.0.1")], local), .newer)
+        XCTAssertEqual(try status([cask(version: "2.0.99", ids: [])], local), .possible)
+        XCTAssertEqual(try status([cask(version: "2.0.100")], local), .unknown)
+        XCTAssertEqual(try status([cask(version: "2.0.1.100", ids: [])], local), .unknown)
+        XCTAssertEqual(try status([cask(version: "2.1.80000")], local), .newer)
     }
 
     func testInventoryIgnoresLinksNestedAppsSelfAndStoreVersions() async throws {
@@ -186,7 +219,7 @@ final class AppUpdateTests: XCTestCase {
         }
     }
 
-    func testFreshCacheRecomparesAndExpiredCacheUsesValidators() async throws {
+    func testFreshCacheRecomparesAndDailyRefreshUsesValidators() async throws {
         try await fixture { defaults, home in
             var time = Date()
             let server = Server([.success(Reply(status: 200, body: try data([cask()]), etag: "\"list\"", modified: "date")),
@@ -203,9 +236,9 @@ final class AppUpdateTests: XCTestCase {
             let calls = await server.calls
             XCTAssertEqual(calls.count, 1)
             time.addTimeInterval(1)
-            XCTAssertNil(initial.count)
             initial.markExpired()
-            XCTAssertTrue(initial.failed)
+            XCTAssertEqual(initial.count, 1)
+            XCTAssertFalse(initial.failed)
             XCTAssertEqual(initial.rows.first?.status, .newer)
             XCTAssertNotNil(initial.validatedAt)
             await next.refresh(automatic: true)?.value
@@ -215,6 +248,126 @@ final class AppUpdateTests: XCTestCase {
             XCTAssertEqual(refreshed.last?.value(forHTTPHeaderField: "If-Modified-Since"), "date")
             XCTAssertEqual(next.validatedAt, time)
             XCTAssertFalse(next.failed)
+        }
+    }
+
+    func testSlowDownloadUsesRequestTimeAndIsDueExactlyADayLater() async throws {
+        try await fixture { defaults, home in
+            let start = Date()
+            var time = start
+            let server = Server([.success(Reply(status: 200, body: try data([cask()]), etag: "list")),
+                                 .success(Reply(status: 304))])
+            let (stream, signal) = AsyncStream<Void>.makeStream()
+            let sent = expectation(description: "First request started")
+            let updates = AppUpdates(defaults: defaults, home: home.path, now: { time }, minimum: 1,
+                                     installed: { [self.app] }, fetch: { request in
+                if request.value(forHTTPHeaderField: "If-None-Match") == nil {
+                    sent.fulfill()
+                    for await _ in stream { break }
+                }
+                return try await server.fetch(request)
+            })
+            let job = updates.setEnabled(true)
+            await fulfillment(of: [sent], timeout: 2)
+            time.addTimeInterval(5)
+            signal.finish()
+            await job?.value
+            XCTAssertEqual(updates.validatedAt, defaults.object(forKey: "catalogAttempt") as? Date)
+            time = start.addingTimeInterval(86400)
+            await updates.refresh(automatic: true)?.value
+            let calls = await server.calls
+            XCTAssertEqual(calls.count, 2)
+            XCTAssertEqual(updates.validatedAt, time)
+        }
+    }
+
+    func testTwoDayExpiryWithoutDownloadFailure() async throws {
+        try await fixture { defaults, home in
+            var time = Date()
+            let server = Server([.success(Reply(status: 200, body: try data([cask()])))])
+            let updates = AppUpdates(defaults: defaults, home: home.path, now: { time }, minimum: 1,
+                                     installed: { [self.app] }, fetch: { try await server.fetch($0) })
+            await updates.setEnabled(true)?.value
+            time.addTimeInterval(172799)
+            updates.markExpired()
+            XCTAssertEqual(updates.count, 1)
+            time.addTimeInterval(1)
+            updates.markExpired()
+            XCTAssertNil(updates.count)
+            XCTAssertFalse(updates.failed)
+            await updates.refresh(cacheOnly: true)?.value
+            XCTAssertFalse(updates.failed)
+            XCTAssertNil(updates.count)
+            XCTAssertNil(updates.retryAt)
+            XCTAssertEqual(updates.rows.first?.status, .newer)
+        }
+    }
+
+    func testFailureCooldownAndDailySuccessLimit() async throws {
+        try await fixture { defaults, home in
+            var time = Date()
+            let server = Server([.failure(URLError(.timedOut)), .failure(URLError(.notConnectedToInternet)),
+                                 .success(Reply(status: 200, body: try data([cask()])))])
+            let updates = AppUpdates(defaults: defaults, home: home.path, now: { time }, minimum: 1,
+                                     installed: { [self.app] }, fetch: { try await server.fetch($0) })
+            await updates.setEnabled(true)?.value
+            time.addTimeInterval(299)
+            await updates.refresh()?.value
+            var calls = await server.calls
+            XCTAssertEqual(calls.count, 1)
+            time.addTimeInterval(1)
+            await updates.refresh()?.value
+            time.addTimeInterval(3599)
+            await updates.refresh(automatic: true)?.value
+            calls = await server.calls
+            XCTAssertEqual(calls.count, 2)
+            time.addTimeInterval(1)
+            await updates.refresh(automatic: true)?.value
+            XCTAssertEqual(updates.count, 1)
+            time.addTimeInterval(86399)
+            await updates.refresh(automatic: true)?.value
+            await updates.refresh()?.value
+            calls = await server.calls
+            XCTAssertEqual(calls.count, 3)
+            XCTAssertEqual(updates.validatedAt, time.addingTimeInterval(-86399))
+        }
+    }
+
+    func testSleepClearsOnlyInFlightAttemptAndWakeRetries() async throws {
+        try await fixture { defaults, home in
+            var time = Date()
+            defaults.set(true, forKey: "appUpdates")
+            defaults.set(true, forKey: "manualCheckCompleted")
+            let model = Checkup(defaults: defaults, now: { time })
+            model.setEnabled(false)
+            model.setEnabled(false, checks: SystemCheck.allCases)
+            let (stream, signal) = AsyncStream<CheckedContinuation<Void, Never>>.makeStream()
+            var iterator = stream.makeAsyncIterator()
+            let success = Reply(status: 200, body: try data([cask()]))
+            let server = Server([.success(success), .success(success)])
+            model.updates = AppUpdates(defaults: defaults, home: home.path, now: { time }, minimum: 1,
+                                       installed: { [self.app] }, fetch: { request in
+                let response = try await server.fetch(request)
+                if await server.calls.count == 1 {
+                    await withCheckedContinuation { signal.yield($0) }
+                }
+                return response
+            })
+            time.addTimeInterval(180)
+            let old = try XCTUnwrap(model.checkIfDue())
+            let pending = await iterator.next()
+            XCTAssertEqual(defaults.object(forKey: "catalogAttempt") as? Date, time)
+            model.willSleep()
+            XCTAssertNil(defaults.object(forKey: "catalogAttempt"))
+            model.didWake()
+            time.addTimeInterval(180)
+            await model.checkIfDue()?.value
+            pending?.resume()
+            await old.value
+            let calls = await server.calls
+            XCTAssertEqual(calls.count, 2)
+            XCTAssertEqual(model.updates.validatedAt, time)
+            XCTAssertEqual(defaults.object(forKey: "catalogAttempt") as? Date, time)
         }
     }
 
@@ -238,6 +391,8 @@ final class AppUpdateTests: XCTestCase {
                 XCTAssertEqual(updates.validatedAt, date)
                 XCTAssertEqual(updates.rows.first?.status, .newer)
                 await updates.refresh()?.value
+                XCTAssertTrue(updates.failed)
+                XCTAssertNil(updates.count)
                 time.addTimeInterval(301)
                 await updates.refresh(automatic: true)?.value
             }
@@ -352,12 +507,48 @@ final class AppUpdateTests: XCTestCase {
         }
     }
 
+    func testIsolatedCacheCanBeEnabledAndRemoved() async throws {
+        try await fixture { defaults, home in
+            let prior = ProcessInfo.processInfo.environment["MACWARD_TEST_HOME"]
+            setenv("MACWARD_TEST_HOME", home.path, 1)
+            defer {
+                if let prior { setenv("MACWARD_TEST_HOME", prior, 1) }
+                else { unsetenv("MACWARD_TEST_HOME") }
+            }
+            let files = LocalFiles.current()
+            guard files.isolated, files.home == home.path else { return XCTFail("Expected isolated home") }
+            let server = Server([.success(Reply(status: 200, body: try data([cask()])))])
+            let updates = AppUpdates(defaults: defaults, home: files.home, minimum: 1,
+                                     installed: { [] }, fetch: { try await server.fetch($0) })
+            let cache = home.appendingPathComponent("Library/Caches/com.macward.app/versions.json")
+            await updates.setEnabled(true)?.value
+            XCTAssertTrue(FileManager.default.fileExists(atPath: cache.path))
+            updates.setEnabled(false)
+            XCTAssertFalse(updates.enabled)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: cache.path))
+        }
+    }
+
+    func testSampleShowsCommandEvidenceAndOneBlockedSignInCondition() throws {
+        let admin = try XCTUnwrap(Tool.samples.first { $0.risk == .administrator }?.finding)
+        XCTAssertTrue(admin.evidence.contains { $0.capability == .automaticCommands && $0.status == .observed(true) })
+        let ssh = try XCTUnwrap(Tool.samples.first { $0.risk == .sshLogin }?.finding)
+        XCTAssertEqual(Set(ssh.evidence.map(\.capability)), Set(Risk.sshLogin.requirements))
+        XCTAssertEqual(ssh.evidence.filter { $0.status == .observed(false) }.count, 1)
+        XCTAssertEqual(ssh.evidence.filter { $0.status == .observed(true) }.count, 4)
+        XCTAssertTrue(ssh.evidence.allSatisfy { $0.source.path == nil && $0.target == nil })
+        for check in [SystemCheck.firewall, .install] {
+            XCTAssertEqual(SystemItem.samples.first { $0.check == check }?.value, .on)
+        }
+    }
+
     func testSampleOnlyUsesFictionalData() async throws {
         try await fixture { defaults, home in
             let updates = AppUpdates(defaults: defaults, home: home.path, sample: true,
                                      installed: { XCTFail(); return [] }, fetch: { _ in XCTFail(); return Reply(status: 500) })
             XCTAssertNil(updates.refresh())
             XCTAssertEqual(updates.count, 2)
+            XCTAssertEqual(Set(updates.rows.map(\.status)), [.newer, .possible, .notNewer, .unknown, .store])
             XCTAssertNil(defaults.object(forKey: "appUpdates"))
         }
     }
