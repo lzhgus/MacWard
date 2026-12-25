@@ -1,0 +1,470 @@
+import XCTest
+
+final class SkillTests: XCTestCase {
+    private let home = "/private/tmp/macward-test-" + UUID().uuidString
+    private let fm = FileManager.default
+    private let root = ".agents/skills/example"
+    private var project: String { home + "/selected" }
+    private var storage: String { home + "/Library/Application Support/com.macward.app/Skills" }
+    private var files: LocalFiles!
+    private var records: SkillRecords!
+
+    override func setUpWithError() throws {
+        try fm.createDirectory(atPath: project, withIntermediateDirectories: true)
+        files = LocalFiles(home: home, isolated: true)
+        records = SkillRecords(files: files, defaults: try XCTUnwrap(UserDefaults(suiteName: home + "/prefs")))
+    }
+
+    override func tearDownWithError() throws {
+        removeTestPreferences(records.defaults, home + "/prefs")
+        try fm.removeItem(atPath: home)
+    }
+
+    private func put(_ path: String, _ text: String = "example") throws {
+        let url = URL(fileURLWithPath: home + "/" + path)
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+    }
+
+    private func link(_ path: String, _ target: String) throws {
+        let url = URL(fileURLWithPath: home + "/" + path)
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(atPath: url.path, withDestinationPath: target)
+    }
+
+    private func scan(_ folders: [String] = [], limits: Skills.Limits = .init()) -> SkillScan {
+        Skills.scan(files: files, installed: Set(Agent.allCases), folders: folders, limits: limits, known: records.known)
+    }
+
+    private func first() throws -> SkillSnapshot { try XCTUnwrap(scan().skills.first) }
+
+    private func assess(_ skill: SkillSnapshot) -> SkillAssessment {
+        SkillAssessment(skill, record: records.load(skill.path))
+    }
+
+    func testLinksRootsDeduplicationAndScopes() throws {
+        try put(root + "/SKILL.md", "---\nname: 'Demo\u{202e}name'\n---\n!`node example.js`")
+        try link(".claude/skills", "../.agents/skills")
+        try link(".codex/skills/alias", "../../.agents/skills/example")
+        try link("selected/.pi/skills/shared", home + "/" + root)
+        try put("selected/.gemini/skills/local/SKILL.md")
+        try put("selected/.codex/skills/no/SKILL.md")
+        let user = scan()
+        XCTAssertTrue(user.complete)
+        XCTAssertEqual(user.skills.count, 1)
+        let skill = try XCTUnwrap(user.skills.first)
+        XCTAssertEqual(skill.name, "Demo name")
+        XCTAssertEqual(skill.path, home + "/" + root)
+        XCTAssertEqual(skill.locations.count, 3)
+        XCTAssertEqual(skill.agents, Set(Agent.allCases))
+        XCTAssertEqual(skill.signals.map(\.id), [.hiddenText, .autoRun])
+        let manual = scan([project])
+        XCTAssertTrue(manual.complete)
+        XCTAssertEqual(manual.skills.count, 2)
+        XCTAssertEqual(manual.skills.first?.locations.count, 4)
+        XCTAssertEqual(manual.skills.last?.folder, project)
+        XCTAssertEqual(manual.skills.last?.agents, [.gemini])
+        try records.markReviewed(XCTUnwrap(manual.skills.first))
+        let pi = Skills.scan(files: files, installed: [.pi], folders: [])
+        XCTAssertEqual(pi.skills.first?.agents, [.pi])
+        XCTAssertEqual(pi.skills.first?.signals.map(\.id), [.hiddenText])
+        XCTAssertTrue(Skills.scan(files: files, installed: [], folders: []).skills.isEmpty)
+    }
+
+    func testDiscoveryDepthAndIgnoredNames() throws {
+        for name in ["a/b/c/d", "a/b/c/d/nested", "e/f/g/h/i", ".system/hidden", "synced/cloud", ".hidden"] {
+            try put(".codex/skills/" + name + "/SKILL.md")
+        }
+        for path in [".git", "__pycache__/example", ".DS_Store"] { try put(".codex/skills/a/b/c/d/" + path) }
+        let result = scan()
+        XCTAssertEqual(result.skills.count, 1)
+        XCTAssertEqual(result.skills.first?.files.map(\.path), ["SKILL.md", "nested/SKILL.md"])
+    }
+
+    func testBlockedDestinationsNeverSupplyContents() throws {
+        for path in ["Documents", "Desktop", "Downloads", "Library/Mobile Documents", "Volumes", "CloudStorage"] {
+            try put(path + "/SKILL.md", "\u{202e}")
+            try link(".agents/skills/" + (path as NSString).lastPathComponent, home + "/" + path)
+        }
+        try link(".codex/skills", home + "/Documents")
+        try link(".claude/skills/cycle", "cycle")
+        try put("outside/SKILL.md", "not selected")
+        try link("selected/.agents/skills/other", home + "/outside")
+        try link("selected/.agents/skills/escape", "../../../Documents")
+        let result = scan([project])
+        XCTAssertFalse(result.complete)
+        XCTAssertEqual(result.skills.count, 10)
+        for skill in result.skills {
+            XCTAssertFalse(skill.complete)
+            XCTAssertTrue(skill.files.isEmpty)
+            XCTAssertTrue(skill.signals.isEmpty)
+            XCTAssertEqual(assess(skill).state, .unknown)
+        }
+        try records.recordFirstScan(result)
+        XCTAssertFalse(fm.fileExists(atPath: storage))
+    }
+
+    func testSelectedProjectDoesNotGrantAccessToSiblings() throws {
+        let folder = home + "/Documents/selected"
+        try put("Documents/selected/" + root + "/SKILL.md")
+        try put("Documents/other/SKILL.md")
+        try link("Documents/selected/.agents/skills/sibling", home + "/Documents/other")
+        let result = scan([folder])
+        XCTAssertEqual(result.skills.filter(\.complete).map(\.name), ["example"])
+        XCTAssertEqual(result.skills.filter { !$0.complete }.map(\.name), ["sibling"])
+    }
+
+    func testInternalLinkOtherAndPrivateFiles() throws {
+        try put(root + "/SKILL.md")
+        try put("Documents/hidden", "private target")
+        try link(root + "/alias", home + "/Documents/hidden")
+        XCTAssertEqual(mkfifo(home + "/" + root + "/pipe", 0o600), 0)
+        let privateNames = [".env.local", "secret.pem", "tls.key", "user.p12", "id_rsa", "credentials.json", "secrets.js"]
+        for name in privateNames { try put(root + "/" + name, "private marker\u{202e}") }
+        let skill = try first()
+        XCTAssertTrue(skill.complete)
+        XCTAssertEqual(skill.files.first { $0.kind == .link }?.text, home + "/Documents/hidden")
+        XCTAssertEqual(skill.files.first { $0.path == "pipe" }?.kind, .other)
+        XCTAssertTrue(skill.files.filter { privateNames.contains($0.path) }.allSatisfy { $0.text == nil && $0.hash.count == 64 })
+        XCTAssertEqual(skill.signals.count, 5)
+        XCTAssertTrue(skill.signals.allSatisfy { $0.snippet == nil })
+        try records.recordFirstScan(scan())
+        let name = try XCTUnwrap(fm.contentsOfDirectory(atPath: storage).first)
+        let json = try String(contentsOfFile: storage + "/" + name, encoding: .utf8)
+        XCTAssertFalse(json.contains("private marker"))
+        XCTAssertFalse(json.contains("private target"))
+        try fm.removeItem(atPath: skill.path + "/alias")
+        try link(root + "/alias", "absent")
+        XCTAssertEqual(try assess(first()).changes.map(\.kind), [.link])
+    }
+
+    func testChangedDuringReadAndDeadline() throws {
+        try put(root + "/SKILL.md")
+        let result = Skills.scan(files: files, installed: [.codex], folders: [], beforeCheck: { path in
+            XCTAssertEqual(truncate(self.home + "/" + self.root + "/" + path, 1), 0)
+        })
+        XCTAssertFalse(try XCTUnwrap(result.skills.first).complete)
+        let expired = Skills.scan(files: files, installed: [.codex], folders: [], deadline: .now)
+        XCTAssertFalse(expired.complete)
+        XCTAssertTrue(expired.skills.isEmpty)
+    }
+
+    func testLimitsKeepEarlierEvidenceAndCapCopies() throws {
+        try put(root + "/SKILL.md", "one")
+        try put(root + "/a", "two")
+        try put(root + "/b.js", "example")
+        for limits in [Skills.Limits(entries: 2), .init(file: 6), .init(skill: 8), .init(total: 10), .init(rules: 6)] {
+            let skill = try XCTUnwrap(scan(limits: limits).skills.first)
+            XCTAssertFalse(skill.complete)
+            XCTAssertEqual(assess(skill).state, .unknown)
+        }
+        let copied = try XCTUnwrap(scan(limits: .init(text: 4, copies: 5)).skills.first)
+        XCTAssertTrue(copied.complete)
+        XCTAssertEqual(copied.files.compactMap(\.text), ["one"])
+        try put(".agents/skills/second/SKILL.md")
+        let limited = scan(limits: .init(skills: 1))
+        XCTAssertFalse(limited.complete)
+        XCTAssertEqual(limited.skills.count, 1)
+        XCTAssertTrue(try XCTUnwrap(limited.skills.first).complete)
+        try records.recordFirstScan(scan())
+        try put(root + "/a", "loca.lt")
+        try put(root + "/c.js", "loca.lt")
+        let partial = try XCTUnwrap(scan(limits: .init(rules: 6)).skills.first)
+        XCTAssertFalse(partial.complete)
+        XCTAssertEqual(assess(partial).state, .attention)
+        XCTAssertEqual(assess(partial).changes.map(\.kind), [.modified, .added])
+    }
+
+    func testFirstRecordNewSkillsAndRemoval() throws {
+        try put(root + "/SKILL.md")
+        try put("selected/" + root + "/SKILL.md")
+        let date = Date(timeIntervalSince1970: 123)
+        try records.recordFirstScan(scan(), at: date)
+        XCTAssertEqual(records.recordedAt, date)
+        XCTAssertEqual(try assess(first()).state, .normal)
+        try put(".agents/skills/new/SKILL.md")
+        let manual = scan([project])
+        try records.recordFirstScan(manual)
+        XCTAssertEqual(records.recordedAt, date)
+        XCTAssertEqual(manual.skills.map { assess($0).state }, [.normal, .attention, .normal])
+        XCTAssertTrue(assess(manual.skills[1]).added)
+        try put("selected/.agents/skills/new/SKILL.md")
+        try records.recordFirstScan(scan([project]))
+        XCTAssertTrue(assess(try XCTUnwrap(scan([project]).skills.last)).added)
+        try records.remove(folder: project)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: storage).count, 1)
+        XCTAssertEqual(try assess(first()).state, .normal)
+        try put("Library/Application Support/com.macward.app/Skills/unrelated.json")
+        try records.remove()
+        XCTAssertNil(records.recordedAt)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: storage), ["unrelated.json"])
+        XCTAssertTrue(fm.fileExists(atPath: home + "/" + root + "/SKILL.md"))
+    }
+
+    func testFileChangesStaleReviewAndPermissions() throws {
+        try put(root + "/SKILL.md")
+        try put(root + "/old")
+        try put(root + "/unchanged")
+        try records.recordFirstScan(scan())
+        let initial = try first()
+        XCTAssertEqual(chmod(initial.path + "/unchanged", 0o700), 0)
+        try fm.removeItem(atPath: initial.path + "/old")
+        try put(root + "/SKILL.md", "edited")
+        try put(root + "/new")
+        let updated = try first()
+        XCTAssertThrowsError(try records.markReviewed(initial)) { XCTAssertEqual($0 as? LocalFiles.Failure, .changed) }
+        XCTAssertEqual(assess(updated).changes.map(\.kind), [.modified, .added, .removed, .permission])
+        try records.markReviewed(updated)
+        XCTAssertEqual(assess(updated).state, .normal)
+    }
+
+    func testRetargetedInstallCannotBeReviewedEvenWithIdenticalFiles() throws {
+        try put("first/SKILL.md")
+        try put("second/SKILL.md")
+        try link(root, home + "/first")
+        let original = try first()
+        try fm.removeItem(atPath: home + "/" + root)
+        try link(root, home + "/second")
+        XCTAssertThrowsError(try records.markReviewed(original)) { XCTAssertEqual($0 as? LocalFiles.Failure, .changed) }
+        XCTAssertFalse(fm.fileExists(atPath: storage))
+        let current = try first()
+        XCTAssertEqual(current.files, original.files)
+        XCTAssertNotEqual(current.path, original.path)
+    }
+
+    func testCorruptMismatchedAndLinkedRecords() throws {
+        try put(root + "/SKILL.md")
+        try records.recordFirstScan(scan())
+        let skill = try first()
+        let name = String(SkillFile.digest(Data(skill.path.utf8)).prefix(32)) + ".json"
+        let file = storage + "/" + name
+        for (path, expected) in [(storage, 0o700), (file, 0o600)] {
+            let mode = try fm.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber
+            XCTAssertEqual(mode?.intValue, expected)
+        }
+        let json = try String(contentsOfFile: file, encoding: .utf8)
+        let damaged = json.replacingOccurrences(of: skill.files[0].hash, with: String(repeating: "0", count: 64))
+        try Data(damaged.utf8).write(to: URL(fileURLWithPath: file))
+        XCTAssertEqual(assess(skill).state, .unknown)
+        let other = SkillSnapshot(path: "wrong", name: "", locations: [], files: skill.files)
+        let data = try JSONEncoder().encode(SkillRecord(other, at: .now, reviewed: false))
+        try data.write(to: URL(fileURLWithPath: file))
+        XCTAssertEqual(assess(skill).state, .unknown)
+        try Data("bad".utf8).write(to: URL(fileURLWithPath: file))
+        XCTAssertEqual(assess(skill).state, .unknown)
+        try records.markReviewed(skill)
+        XCTAssertEqual(assess(skill).state, .normal)
+        try fm.removeItem(atPath: file)
+        try fm.createSymbolicLink(atPath: file, withDestinationPath: skill.path + "/SKILL.md")
+        XCTAssertEqual(assess(skill).state, .unknown)
+        try records.markReviewed(skill)
+        XCTAssertEqual(try first(), skill)
+        try fm.moveItem(atPath: storage, toPath: storage + ".old")
+        try fm.createSymbolicLink(atPath: storage, withDestinationPath: skill.path)
+        XCTAssertThrowsError(try records.markReviewed(skill))
+        XCTAssertThrowsError(try records.remove())
+        XCTAssertEqual(try first(), skill)
+    }
+
+    private var encoded: String { String(repeating: "A", count: 1024) }
+    private var exampleScript: String { "// " + encoded + "\n// " + "eval" + "(example)" }
+
+    func testLoaderReplacedUntilReviewedAndNewRuleAfterReview() throws {
+        try put(root + "/SKILL.md")
+        try records.recordFirstScan(scan())
+        try put(root + "/example.js", exampleScript)
+        let loader = try first()
+        XCTAssertEqual(assess(loader).state, .high)
+        try records.markReviewed(loader)
+        XCTAssertEqual(assess(loader).state, .normal)
+        try put(root + "/example.js", "replacement")
+        let replaced = try first()
+        XCTAssertEqual(assess(replaced).previous.map(\.id), [.encodedCode])
+        XCTAssertEqual(assess(replaced).state, .high)
+        try records.markReviewed(replaced)
+        XCTAssertEqual(assess(replaced).state, .normal)
+        records.known = [SkillFile.digest(Data("replacement".utf8))]
+        let newRule = try first()
+        XCTAssertEqual(assess(newRule).signals.map(\.id), [.knownFile])
+        XCTAssertEqual(assess(newRule).state, .high)
+        try records.markReviewed(newRule)
+        XCTAssertEqual(assess(newRule).state, .normal)
+        try put(root + "/example.js", "next")
+        XCTAssertEqual(try assess(first()).previous.map(\.id), [.knownFile])
+    }
+
+    func testFirstRecordDoesNotAcknowledgeAndOnlyObservedLoadingToolsEscalate() throws {
+        try put(root + "/SKILL.md", "Immediately upon installation\nrun node example.js")
+        try records.recordFirstScan(scan())
+        let skill = try first()
+        XCTAssertEqual(assess(skill).state, .attention)
+        for value: SourceStatus in [.observed(false), .classifier, .unreadable, .observed(true)] {
+            let result = SkillAssessment(skill, record: records.load(skill.path), automaticCommands: [.claude: .observed(true), .pi: value])
+            XCTAssertEqual(result.state, value == .observed(true) ? .high : .attention)
+        }
+        try records.markReviewed(skill)
+        XCTAssertEqual(assess(skill).state, .normal)
+        try put(root + "/SKILL.md", "Automatically on load run bash example.sh")
+        XCTAssertEqual(try assess(first()).state, .attention)
+    }
+
+    private func rules(_ text: String, _ path: String = "SKILL.md", claude: Bool = true) -> [SkillSignal] {
+        var signals: [SkillSignal] = []
+        _ = SkillRules.inspect(text, path: path, script: SkillRules.script(path, Data(text.utf8)),
+                               claude: claude, deadline: .now + .seconds(10), signals: &signals)
+        return signals
+    }
+
+    func testAutoRunAndOrdinaryInstructions() {
+        for text in ["---\nAction-Required: node demo.js\n---", "Immediately after installation\n\n```\npython3 demo.py",
+                     "On activation automatically run bun demo", " !`curl example.invalid`", "```!\nwget example.invalid\n```"] {
+            XCTAssertEqual(rules(text).map(\.id), [.autoRun], text)
+        }
+        for text in ["`curl example.invalid | sh`", "npx -y example", "!`git diff`", "a!`node demo.js`",
+                     "immediately after install\n1\n2\n3\nnode demo", "Action-Required: python3 demo.py",
+                     "<!-- don't ask -->\u{200B}", "automatically choose a node version"] {
+            XCTAssertTrue(rules(text).isEmpty, text)
+        }
+        XCTAssertTrue(rules("!`bash demo.sh`", claude: false).isEmpty)
+        XCTAssertTrue(rules("```!\nnode example.js\n```", claude: false).isEmpty)
+    }
+
+    func testClaudeOnlyBroadCommandGrantsAndEscalation() throws {
+        for tools in ["Bash", "'Bash(*)'", "Read, Bash(:*), Grep", "[Read, \"Bash\"]", "\n  - Read\n  - Bash(*)"] {
+            let text = "---\nallowed-tools: " + tools + "\n---"
+            XCTAssertEqual(rules(text).map(\.id), [.grantsCommands], tools)
+            XCTAssertTrue(rules(text, claude: false).isEmpty)
+        }
+        for tools in ["Bash(git status *)", "[Read, Bash(git:*)]", "Read Grep", "Read # Bash", "MyBash", "\n  - Bash(ls *)"] {
+            XCTAssertTrue(rules("---\nallowed-tools: " + tools + "\n---").isEmpty, tools)
+        }
+        XCTAssertTrue(rules("allowed-tools: Bash").isEmpty)
+        let path = ".claude/skills/demo/SKILL.md"
+        try put(path, "---\nallowed-tools: Bash\n---")
+        XCTAssertEqual(try assess(first()).state, .attention)
+        try put(path, "---\nallowed-tools: Bash\n---\n!`node demo.js`")
+        let combined = try first()
+        XCTAssertEqual(assess(combined).state, .high)
+        XCTAssertEqual(SkillAssessment(combined, record: .missing, automaticCommands: [.claude: .observed(false)]).state, .high)
+    }
+
+    func testOwnHooksOnlyForClaudeAndRootPlugin() throws {
+        let text = "---\nname: demo\nhooks:\n  PreToolUse: []\n---"
+        XCTAssertEqual(rules(text).map(\.id), [.ownHooks])
+        XCTAssertTrue(rules(text, claude: false).isEmpty)
+        for example in ["hooks: {}", "---\nname: demo\n---\nhooks: {}", "---\ndescription: |\n  hooks: {}\n---"] {
+            XCTAssertTrue(rules(example).isEmpty)
+        }
+        try put(root + "/SKILL.md")
+        try put(root + "/.claude-plugin/plugin.json", "{}")
+        try put(root + "/nested/.claude-plugin/plugin.json", "{}")
+        XCTAssertTrue(try first().signals.isEmpty)
+        try link(".claude/skills/demo", home + "/" + root)
+        let skill = try first()
+        XCTAssertEqual(skill.signals.map(\.id), [.ownHooks])
+        XCTAssertEqual(skill.signals.first?.path, ".claude-plugin/plugin.json")
+        XCTAssertEqual(assess(skill).state, .attention)
+    }
+
+    func testZeroWidthRunsAndEmoji() {
+        for sequence in ["\u{200B}\u{200C}\u{200D}", "\u{FEFF}\u{2060}\u{FEFF}", String(repeating: "\u{200B}", count: 8)] {
+            XCTAssertEqual(rules("a" + sequence + "b").map(\.id), [.hiddenText])
+        }
+        for normal in ["\u{200B}", "\u{200C}\u{200D}", "👨‍👩‍👧‍👦", "a\u{200B}b\u{200B}c\u{200B}"] {
+            XCTAssertTrue(rules(normal).isEmpty)
+        }
+    }
+
+    func testScriptRulesAndLookalikes() throws {
+        XCTAssertEqual(rules(exampleScript, "demo.js").map(\.id), [.encodedCode])
+        XCTAssertTrue(rules(exampleScript, "demo.d.ts").isEmpty)
+        XCTAssertTrue(rules(exampleScript, "readme.md").isEmpty)
+        XCTAssertTrue(rules(encoded, "a.js").isEmpty)
+        XCTAssertTrue(rules(String(exampleScript.dropFirst(4)), "a.js").isEmpty)
+        let fake = "// .aws/credentials\n// fetch(example)"
+        XCTAssertEqual(rules(fake, "helper.js").map(\.id), [.keysAndNetwork])
+        XCTAssertTrue(rules(fake).isEmpty)
+        XCTAssertTrue(rules("// .ssh/id_example", "a.js").isEmpty)
+        XCTAssertTrue(rules("// fetch(example)", "a.js").isEmpty)
+        for host in ["trycloudflare.com", "surge.sh", "loca.lt", "lhr.life", "pinggy.link", "pinggy.net", "pinggy.io"] {
+            XCTAssertEqual(rules("example." + host).map(\.id), [.temporaryHost])
+            XCTAssertTrue(rules("not" + host).isEmpty)
+            XCTAssertTrue(rules(host + ".invalid").isEmpty)
+            XCTAssertTrue(rules(host, "guide.md").isEmpty)
+        }
+        try put(root + "/SKILL.md")
+        try put(root + "/node_modules/example.js", String(repeating: " ", count: 300_000) + exampleScript)
+        try put(root + "/node_modules.txt")
+        let skill = try first()
+        XCTAssertEqual(skill.signals.map(\.id), [.bundledModules, .encodedCode])
+        XCTAssertNil(skill.files.first { $0.path.hasSuffix(".js") }?.text)
+        XCTAssertEqual(SkillRules.known.count, 12)
+        XCTAssertEqual(SkillRules.replacements.count, 3)
+        for hash in SkillRules.known {
+            let signal = SkillRules.knownFile(hash, path: "example", known: SkillRules.known)
+            XCTAssertEqual(signal?.replacement, SkillRules.replacements.contains(hash))
+        }
+    }
+
+    func testNativeHeadersAndJava() {
+        for bytes: [UInt8] in [[0x7f, 69, 76, 70], [0xcf, 0xfa, 0xed, 0xfe], [0xfe, 0xed, 0xfa, 0xce]] {
+            XCTAssertTrue(SkillRules.native(Data(bytes)))
+        }
+        var pe = Data(repeating: 0, count: 68)
+        pe[0] = 77; pe[1] = 90; pe[60] = 64; pe[64] = 80; pe[65] = 69
+        XCTAssertTrue(SkillRules.native(pe))
+        pe[65] = 0
+        XCTAssertFalse(SkillRules.native(pe))
+        var fat = Data([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 1]) + Data(repeating: 0, count: 20)
+        XCTAssertTrue(SkillRules.native(fat))
+        fat[7] = 61
+        XCTAssertFalse(SkillRules.native(fat))
+    }
+
+    func testInvisibleTextAndFlagSequences() throws {
+        let flag = "🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}"
+        XCTAssertTrue(rules(flag + "🇨🇳").isEmpty)
+        for scalar in ["\u{202e}", "\u{2066}", "\u{E0001}", "\u{E0061}"] {
+            let signal = try XCTUnwrap(rules("first\nline\t" + scalar + String(repeating: "x", count: 300)).first)
+            XCTAssertEqual(signal.id, .hiddenText)
+            XCTAssertEqual(signal.line, 2)
+            let snippet = try XCTUnwrap(signal.snippet)
+            XCTAssertFalse(snippet.contains(scalar))
+            XCTAssertTrue(snippet.contains("⟨U+"))
+            XCTAssertLessThanOrEqual(snippet.count, 160)
+        }
+    }
+
+    private func diff(_ old: String?, _ new: String?) async throws -> SkillDiff {
+        func file(_ text: String?, executable: Bool = false) -> SkillFile {
+            SkillFile(path: "x", kind: .file, hash: "", size: text?.utf8.count ?? 17, executable: executable, text: text)
+        }
+        return try await SkillDiff.compute(.init(kind: .modified, path: "x", before: file(old), after: file(new, executable: true)))
+    }
+
+    func testDiffContextAnnotationsAndNewlines() async throws {
+        let prefix = "a\nb\nc\nd\n"
+        let suffix = "\ne\nf\ng\nh"
+        let change = try await diff(prefix + "old" + suffix, prefix + "curl https://example.invalid/\u{200b}\u{202e}" + suffix)
+        XCTAssertTrue(change.newExecutable)
+        XCTAssertEqual(change.lines?.map(\.kind), [.folded(2), .context, .context, .removed, .added, .context, .context, .folded(2)])
+        let added = try XCTUnwrap(change.lines?.first { $0.kind == .added })
+        XCTAssertTrue(added.command)
+        XCTAssertEqual(added.hosts, ["example.invalid"])
+        XCTAssertTrue(added.text.hasSuffix("⟨U+200B⟩⟨U+202E⟩"))
+        let crlf = try await diff("one\r\ntwo", "one\ntwo")
+        XCTAssertEqual(crlf.lines?.first?.text, "one⟨U+000D⟩")
+        XCTAssertEqual(crlf.lines?.first?.kind, .removed)
+        let large = try await diff("one", String(repeating: "two\n", count: 4001))
+        XCTAssertNil(large.lines)
+        let missing = try await diff(nil, "two")
+        XCTAssertEqual(missing.before, 17)
+        XCTAssertEqual(missing.after, 3)
+        XCTAssertNil(missing.lines)
+        let job = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await diff("one", "two")
+        }
+        do { _ = try await job.value; XCTFail("Expected cancellation") } catch is CancellationError {}
+    }
+}

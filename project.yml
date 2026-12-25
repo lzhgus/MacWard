@@ -42,6 +42,10 @@ targets:
       - MacWardTests
       - MacWard/Assessment.swift
       - MacWard/Project.swift
+      - MacWard/Skills.swift
+      - MacWard/SkillRules.swift
+      - MacWard/SkillRecords.swift
+      - MacWard/SkillDiff.swift
       - MacWard/LocalEvidence.swift
       - MacWard/LocalExposure.swift
       - MacWard/AgentContext.swift
