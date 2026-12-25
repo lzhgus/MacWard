@@ -56,6 +56,7 @@ struct SkillScan {
 enum Skills {
     struct Limits {
         var entries = 5_000
+        var depth = 32
         var file = 64 << 20
         var skill = 256 << 20
         var total = 1 << 30
@@ -184,10 +185,7 @@ private final class SkillReader {
             }
             guard files.allowed(next) else { throw Failure.blocked }
             do {
-                guard let fd = try files.descriptor(next, directory: true) else {
-                    if hops == 0 { return nil }
-                    throw Failure.changed
-                }
+                guard let fd = try files.descriptor(next, directory: true) else { return nil }
                 defer { close(fd) }
                 parent = next
                 if pending.isEmpty {
@@ -205,6 +203,15 @@ private final class SkillReader {
                     target = raw.dropFirst(parent.count)
                 }
                 pending.append(contentsOf: target.split(separator: "/").reversed())
+            } catch Failure.blocked where hops > 0 {
+                // O_DIRECTORY also fails for a link to an ordinary file. Confirm its
+                // type without opening the target or following another link.
+                guard !expired, let fd = try files.descriptor(parent, directory: true) else { throw Failure.blocked }
+                defer { close(fd) }
+                var info = stat()
+                guard fstatat(fd, String(part), &info, AT_SYMLINK_NOFOLLOW) == 0,
+                      info.st_mode & S_IFMT == S_IFREG else { throw Failure.blocked }
+                return nil
             }
         }
         guard files.allowed(parent), files.project.map({ parent.hasPrefix($0 + "/") }) ?? true else { throw Failure.blocked }
@@ -281,7 +288,7 @@ private final class SkillReader {
         do {
             guard let fd = try files.descriptor(skill.path, directory: true) else { throw Failure.changed }
             defer { close(fd) }
-            try walk(fd, "", files, &skill, &budget)
+            try walk(fd, "", files, &skill, &budget, depth: 0)
             if !skill.files.contains(where: { $0.path == "SKILL.md" && $0.kind == .file }) { skill.complete = false }
         } catch { skill.complete = false }
         return skill
@@ -295,7 +302,7 @@ private final class SkillReader {
     }
 
     private func walk(_ fd: Int32, _ prefix: String, _ files: LocalFiles,
-                      _ skill: inout SkillSnapshot, _ budget: inout Budget) throws {
+                      _ skill: inout SkillSnapshot, _ budget: inout Budget, depth: Int) throws {
         var start = stat(), info = stat()
         guard fstat(fd, &start) == 0 else { throw Failure.blocked }
         let entries = try names(fd, limit: limits.entries - budget.entries)
@@ -314,12 +321,13 @@ private final class SkillReader {
                 }
                 if mode == S_IFDIR {
                     if name == "node_modules" { skill.add(.init(id: .bundledModules, path: path)) }
+                    guard depth < limits.depth else { skill.complete = false; continue }
                     let directory = openat(fd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
                     guard directory >= 0 else { throw Failure.blocked }
                     defer { close(directory) }
                     var opened = stat()
                     guard fstat(directory, &opened) == 0, matches(info, opened) else { throw Failure.changed }
-                    try walk(directory, path + "/", files, &skill, &budget)
+                    try walk(directory, path + "/", files, &skill, &budget, depth: depth + 1)
                 } else {
                     try autoreleasepool { try entry(fd, name, path, info, &skill, &budget) }
                 }
@@ -388,5 +396,6 @@ private final class SkillReader {
         if let name = SkillRules.inspect(text, path: path, script: script, claude: skill.agents.contains(.claude),
                                          deadline: deadline, signals: &signals) { skill.rawName = name }
         for signal in signals { skill.add(signal) }
+        if expired { skill.complete = false }
     }
 }

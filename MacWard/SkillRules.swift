@@ -101,7 +101,7 @@ enum SkillRules {
         return false
     }
 
-    private static let encoded = try! NSRegularExpression(pattern: #"[A-Za-z0-9+/]{1024}"#)
+    private static let decode = try! NSRegularExpression(pattern: "b64decode")
     private static let dynamic = try! NSRegularExpression(pattern: #"\b(?:runInThisContext|runInNewContext|inflateRawSync)\b|\b(?:new\s+Function|eval)\s*\("#)
     private static let execute = try! NSRegularExpression(pattern: #"\bexec\s*\("#)
     private static let keys = try! NSRegularExpression(pattern: #"(?i)\.ssh[/\\]id_|\.aws[/\\]credentials\b|\bfind-generic-password\b|\bLogin Data\b|[/\\]Cookies\b|["']Cookies["']"#)
@@ -115,7 +115,9 @@ enum SkillRules {
     private static let urgent = try! NSRegularExpression(pattern: #"(?i)\b(?:immediately|automatically)\b"#)
     private static let loading = try! NSRegularExpression(pattern: #"(?i)\b(?:install(?:ation|ing|ed)?|load(?:ing|ed)?|activat(?:ion|e|ed|ing))\b"#)
     private static let bash = try! NSRegularExpression(pattern: #"(?:^|[\s,'"\[])Bash(?:\(:?\*\))?(?=$|[\s,'"\]])"#)
-    private static let inline = try! NSRegularExpression(pattern: #"(?:^|\s)!`[^`]*?\b(?:node|python[0-9.]*|bash|sh|npx|bun|deno|curl|wget)\s+[^`]+`"#)
+    // Require the closing backtick once, before looking for commands. Never
+    // rescan the tail for a closing delimiter at every possible command.
+    private static let inline = try! NSRegularExpression(pattern: #"(?:^|\s)!`(?=[^`]*+`)[^`]*?\b(?:node|python[0-9.]*|bash|sh|npx|bun|deno|curl|wget)\s+[^`]"#)
     private static let download = try! NSRegularExpression(pattern: #"\b(?:curl|wget)\s+\S"#)
 
     static func displayName(_ name: String) -> String {
@@ -124,17 +126,49 @@ enum SkillRules {
         return matches.contains { $0.range(at: 1).location == NSNotFound } ? visible(name) : displayPath(name)
     }
 
+    private static func encoded(_ text: String, deadline: ContinuousClock.Instant) -> Bool {
+        var run = 0, offset = 0
+        for byte in text.utf8 {
+            if offset % 4096 == 0 && (Task.isCancelled || .now >= deadline) { return false }
+            offset += 1
+            switch byte {
+            case 65...90, 97...122, 48...57, 43, 47:
+                run += 1
+                if run == 1024 { return true }
+            default: run = 0
+            }
+        }
+        return false
+    }
+
+    private static func first(_ pattern: NSRegularExpression, in text: String,
+                              deadline: ContinuousClock.Instant) -> NSRange? {
+        guard !Task.isCancelled, .now < deadline else { return nil }
+        var result: NSRange?
+        pattern.enumerateMatches(in: text, options: .reportProgress, range: NSRange(text.startIndex..., in: text)) {
+            match, _, stop in
+            if Task.isCancelled || .now >= deadline { stop.pointee = true; return }
+            if let match { result = match.range; stop.pointee = true }
+        }
+        return result
+    }
+
     static func inspect(_ text: String, path: String, script: Bool, claude: Bool,
                         deadline: ContinuousClock.Instant, signals: inout [SkillSignal]) -> String? {
+        guard !Task.isCancelled, .now < deadline else { return nil }
         let full = NSRange(text.startIndex..., in: text)
         let secret = secret(path)
         func hit(_ pattern: NSRegularExpression) -> NSRange? {
-            pattern.firstMatch(in: text, range: full)?.range
+            first(pattern, in: text, deadline: deadline)
         }
         func report(_ id: SkillSignal.ID, _ range: NSRange) {
             let start = String.Index(utf16Offset: range.location, in: text)
             let prefix = text[..<start]
-            let number = prefix.utf8.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
+            var number = 1
+            for (offset, byte) in prefix.utf8.enumerated() {
+                if offset % 4096 == 0 && (Task.isCancelled || .now >= deadline) { return }
+                if byte == 10 { number += 1 }
+            }
             let before = prefix.unicodeScalars.suffix(48).reversed().prefix { !CharacterSet.newlines.contains($0) }
             let after = text.unicodeScalars[start...].prefix(160).prefix { !CharacterSet.newlines.contains($0) }
             let snippet = secret ? nil : visible(String(String.UnicodeScalarView(before.reversed() + after)), limit: 160)
@@ -144,17 +178,20 @@ enum SkillRules {
         }
 
         var matches: [NSRange] = []
-        hidden.enumerateMatches(in: text, range: full) { match, _, stop in
+        hidden.enumerateMatches(in: text, options: .reportProgress, range: full) { match, _, stop in
             if let match, match.range(at: 1).location == NSNotFound { matches.append(match.range) }
             if matches.count == 5 || Task.isCancelled || .now >= deadline { stop.pointee = true }
         }
-        for match in matches { report(.hiddenText, match) }
+        for match in matches {
+            guard !Task.isCancelled, .now < deadline else { return nil }
+            report(.hiddenText, match)
+        }
         let manifest = path == "SKILL.md"
         guard manifest || script else { return nil }
         if let match = hit(host) { report(.temporaryHost, match) }
         if script {
-            if let match = hit(dynamic) ?? (text.contains("b64decode") ? hit(execute) : nil),
-               hit(encoded) != nil { report(.encodedCode, match) }
+            if let match = hit(dynamic) ?? (hit(decode) != nil ? hit(execute) : nil),
+               encoded(text, deadline: deadline) { report(.encodedCode, match) }
             if let match = hit(keys), hit(network) != nil { report(.keysAndNetwork, match) }
         }
         guard manifest else { return nil }
@@ -168,7 +205,26 @@ enum SkillRules {
         var immediate = -10, load = -10, run = -10, number = 0
         var commandLine = ""
         var found = Set<Int>()
-        var header: [SkillSignal] = [], body: [SkillSignal] = []
+        var findings: [SkillSignal] = []
+        func checkBody(_ line: String, _ trimmed: String) {
+            func matches(_ pattern: NSRegularExpression) -> Bool {
+                first(pattern, in: line, deadline: deadline) != nil
+            }
+            if claude && trimmed.hasPrefix("```") { block = trimmed.hasPrefix("```!") }
+            if matches(urgent) { immediate = number }
+            if matches(loading) { load = number }
+            let runs = matches(command)
+            if runs { run = number; commandLine = line }
+            let special = claude && (matches(inline) || (block && (runs || matches(download))))
+            let nearby = number - min(immediate, load, run) <= 3
+            if special || nearby {
+                let at = special ? number : run
+                if found.insert(at).inserted {
+                    findings.append(.init(id: .autoRun, path: "SKILL.md", line: at,
+                                          snippet: visible(special ? line : commandLine, limit: 160)))
+                }
+            }
+        }
         text.enumerateLines { line, stop in
             number += 1
             if Task.isCancelled || .now >= deadline { stop = true; return }
@@ -176,11 +232,7 @@ enum SkillRules {
             if number == 1 && (trimmed == "---" || trimmed == "\u{FEFF}---") { front = true; return }
             if front && trimmed == "---" {
                 front = false
-                body += header
                 return
-            }
-            func matches(_ pattern: NSRegularExpression) -> Bool {
-                pattern.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil
             }
             if front {
                 if trimmed.isEmpty || trimmed.hasPrefix("#") { return }
@@ -193,34 +245,32 @@ enum SkillRules {
                     }
                 }
                 func add(_ id: SkillSignal.ID) {
-                    guard header.filter({ $0.id == id }).count < 5 else { return }
-                    header.append(.init(id: id, path: "SKILL.md", line: number, snippet: visible(line, limit: 160)))
+                    guard findings.filter({ $0.id == id }).count < 5 else { return }
+                    findings.append(.init(id: id, path: "SKILL.md", line: number, snippet: visible(line, limit: 160)))
                 }
                 if claude && field == "hooks" && trimmed.hasPrefix("hooks:") { add(.ownHooks) }
                 if claude && field == "allowed-tools" {
                     let value = String(line.prefix { $0 != "#" })
-                    if bash.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)) != nil { add(.grantsCommands) }
+                    if first(bash, in: value, deadline: deadline) != nil { add(.grantsCommands) }
                 }
-                if field == "action-required" && matches(command) { add(.autoRun) }
+                if field == "action-required" && first(command, in: line, deadline: deadline) != nil { add(.autoRun) }
                 return
             }
-            if found.count >= 5 { stop = true; return }
-            if claude && trimmed.hasPrefix("```") { block = trimmed.hasPrefix("```!") }
-            if matches(urgent) { immediate = number }
-            if matches(loading) { load = number }
-            let runs = matches(command)
-            if runs { run = number; commandLine = line }
-            let special = claude && (matches(inline) || (block && (runs || matches(download))))
-            let nearby = number - min(immediate, load, run) <= 3
-            if special || nearby {
-                let at = special ? number : run
-                if found.insert(at).inserted {
-                    body.append(.init(id: .autoRun, path: "SKILL.md", line: at,
-                                      snippet: visible(special ? line : commandLine, limit: 160)))
-                }
+            checkBody(line, trimmed)
+            if found.count >= 5 { stop = true }
+        }
+        if front {
+            // A missing terminator makes the header ambiguous. Keep its
+            // signals and also check the entire file as ordinary body text.
+            number = 0
+            text.enumerateLines { line, stop in
+                guard !Task.isCancelled, .now < deadline else { stop = true; return }
+                number += 1
+                checkBody(line, line.trimmingCharacters(in: .whitespaces))
+                if found.count >= 5 { stop = true }
             }
         }
-        signals += body
+        signals += findings
         return front ? nil : name
     }
 }

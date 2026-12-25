@@ -49,6 +49,8 @@ struct ReportItem: Encodable, Hashable {
     var toolRunsCommandsWithoutAsking: [String: String]?
     var changes: [Change]?
     var signals: [Signal]?
+    var omittedChanges: Int?
+    var omittedSignals: Int?
 
     static func skipped(_ name: String) -> Self {
         Self(state: "skipped", summary: "\(name) is off in MacWard.")
@@ -153,8 +155,10 @@ struct CheckReport {
 }
 
 struct ReportText {
+    static let detailLimit = 50
     let home: String
-    var limit = Int.max
+    var mcp = false
+    private var limit: Int { mcp ? 200 : .max }
 
     func path(_ value: String) -> String {
         let local = value == home || value.hasPrefix(home + "/") ? "~" + value.dropFirst(home.count) : value
@@ -170,8 +174,24 @@ struct ReportText {
         func signal(_ value: SkillSignal, previous: Bool) -> ReportItem.Signal {
             .init(value.id, file: path(value.path), line: value.line, previous: previous)
         }
-        let signals = assessment.signals.map { signal($0, previous: false) } +
-            assessment.previous.map { signal($0, previous: true) }
+        let limit = mcp ? Self.detailLimit : Int.max
+        let changes = assessment.changes.prefix(limit)
+        // Previous signals are always warnings. Reserve their slots before
+        // formatting paths, even when the current signals fill the list.
+        let previous = assessment.previous.prefix(limit)
+        let remaining = limit - previous.count
+        var current = assessment.signals
+        if current.count > remaining {
+            let high = row.state == .high
+            func priority(_ id: SkillSignal.ID) -> Int {
+                if id.high { return 2 }
+                return high && (id == .autoRun || id == .grantsCommands) ? 1 : 0
+            }
+            current.sort { priority($0.id) > priority($1.id) }
+        }
+        let signals = current.prefix(remaining).map { signal($0, previous: false) } +
+            previous.map { signal($0, previous: true) }
+        let signalCount = current.count + assessment.previous.count
         let commands = row.commands.map { agent, status in
             (agent.command, status == .observed(true) ? "yes" : status == .observed(false) ? "no" : "unknown")
         }
@@ -192,8 +212,10 @@ struct ReportText {
                           name: name(row), path: path(row.id),
                           complete: row.comparable, recorded: row.recordedAt != nil,
                           needsBaseline: needsBaseline, toolRunsCommandsWithoutAsking: Dictionary(uniqueKeysWithValues: commands),
-                          changes: assessment.changes.map { .init(kind: $0.kind.rawValue, file: path($0.path)) },
-                          signals: signals)
+                          changes: changes.map { .init(kind: $0.kind.rawValue, file: path($0.path)) },
+                          signals: signals,
+                          omittedChanges: mcp ? assessment.changes.count - changes.count : nil,
+                          omittedSignals: mcp ? signalCount - signals.count : nil)
     }
 
     static func state(_ state: CheckState, _ reminder: Reminder?, _ allowed: AllowedRisks) -> String {

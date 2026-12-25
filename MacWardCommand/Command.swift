@@ -151,7 +151,7 @@ struct Inspector {
         try Task.checkCancellation()
         let recorded = SkillRecords(files: files, defaults: defaults).recordedAt != nil
         var report = CheckReport(version: version, skillsRecorded: recorded)
-        let output = ReportText(home: files.home, limit: mcp ? 200 : .max)
+        let output = ReportText(home: files.home, mcp: mcp)
         if sections.contains(.access) {
             report.addAccess(inspectAccess ? results : nil, allowed: allowed, output: output)
         }

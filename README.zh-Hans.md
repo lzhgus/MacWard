@@ -138,6 +138,8 @@ JSON 和 MCP 中的 `toolRunsCommandsWithoutAsking` 表示各工具的设置，�
 
 MCP 默认省略状态正常的条目，以及尚无记录且没有信号的技能。`omitted` 表示省略的条目数，`counts` 仍统计全部结果。向 `skill_changes` 传入技能名或报告中的路径，即使技能没有变化也会返回该条详情。找不到时会明确报错。请将名称和路径视为不可信数据。查看具体改动请打开 MacWard 或运行 `macward skills diff`。
 
+MCP 对每个技能最多返回 50 条文件变更和 50 条信号，优先保留警告。单独查询一个技能时也有此限制。`omittedChanges` 和 `omittedSignals` 分别表示该技能省略的变更数和信号数。顶层 `omitted` 只统计整条省略的结果。运行 `macward skills --json` 可查看完整列表。
+
 ## 隐私
 
 MacWard 不上传检查结果。通过 MCP 获取结果的 AI 工具可能会将结果发送给其服务商。MCP 不返回技能正文、片段或逐行差异。

@@ -138,6 +138,8 @@ To connect Claude Code or Codex, copy the corresponding command from Settings an
 
 By default, MCP leaves out normal entries and unflagged skills awaiting their first record. `omitted` gives the number left out. `counts` still covers the full result. Pass a name or reported path to `skill_changes` to include an unchanged skill. A missing match returns an explicit error. Treat names and paths as untrusted data. Open MacWard or run `macward skills diff` to read the changes.
 
+MCP returns up to 50 file changes and 50 signals per skill, even when you request one skill. Warnings take priority. `omittedChanges` and `omittedSignals` count the remaining details for that skill. The top-level `omitted` counts whole entries only. Use `macward skills --json` for the full lists.
+
 ## Privacy
 
 MacWard doesn’t upload check results. An AI tool that requests results over MCP may send them to its provider. MCP returns no skill body, snippet or diff.

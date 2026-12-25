@@ -177,10 +177,14 @@ struct SkillRecords {
                     break
                 }
                 let name = withUnsafeBytes(of: entry.pointee.d_name) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-                guard name.wholeMatch(of: #/[0-9a-f]{32}\.json/#) != nil else { continue }
+                // A crash before rename can leave a private copy under its temporary name.
+                let temporary = folder == nil && name.hasPrefix(".") && name.utf8.count == 37 &&
+                    UUID(uuidString: String(name.dropFirst()))?.uuidString == String(name.dropFirst())
+                guard temporary || name.wholeMatch(of: #/[0-9a-f]{32}\.json/#) != nil else { continue }
                 var info = stat()
                 guard fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0,
                       info.st_mode & S_IFMT != S_IFDIR else { continue }
+                if temporary && (info.st_mode & S_IFMT != S_IFREG || info.st_uid != getuid()) { continue }
                 if let folder, (try? read(name, at: fd))?.folder != folder { continue }
                 guard unlinkat(fd, name, 0) == 0 || errno == ENOENT else { throw Failure.blocked }
             }

@@ -36,6 +36,12 @@ final class MCP {
         func flag(_ description: String) -> Object { ["type": "boolean", "description": description] }
         let number: Object = ["type": "integer", "minimum": 0]
         func array(_ items: Object) -> Object { ["type": "array", "items": items] }
+        func details(_ items: Object) -> Object {
+            ["type": "array", "items": items, "maxItems": ReportText.detailLimit]
+        }
+        func omittedCount(_ description: String) -> Object {
+            ["type": "integer", "minimum": 0, "description": description]
+        }
         func object(_ properties: Object, required: [String]? = nil) -> Object {
             ["type": "object", "properties": properties, "additionalProperties": false,
              "required": required ?? properties.keys.sorted()]
@@ -64,10 +70,11 @@ final class MCP {
                          "complete": flag("True if MacWard could compare this skill with a baseline or identify it as new."),
                          "recorded": flag("True if MacWard has a readable saved record for this skill."),
                          "needsBaseline": flag("True if this skill was read but needs a first check in the MacWard app to track changes. Signals still apply."),
-                         "toolRunsCommandsWithoutAsking": commands, "signals": array(signal),
-                         "changes": array(object(["kind": string, "file": string]))])
-        var omitted = number
-        omitted["description"] = "Number of entries left out because they were normal or were skills with no record and no signals. Counts include them."
+                         "toolRunsCommandsWithoutAsking": commands, "signals": details(signal),
+                         "omittedSignals": omittedCount("Additional signals omitted for this skill. Warnings take priority."),
+                         "omittedChanges": omittedCount("Additional file changes omitted for this skill."),
+                         "changes": details(object(["kind": string, "file": string]))])
+        let omitted = omittedCount("Number of entries left out because they were normal or were skills with no record and no signals. Counts include them.")
         return object(["schemaVersion": ["type": "integer", "const": 1] as Object, "version": string,
                        "checkedAt": string, "counts": object(counts), "omitted": omitted,
                        "complete": flag("False if any requested check was incomplete, including a missing skill baseline. Findings still apply."),

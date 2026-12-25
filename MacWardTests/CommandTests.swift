@@ -525,12 +525,61 @@ final class CommandTests: XCTestCase {
                 XCTAssertTrue(commands.contains("does not mean the skill runs automatically"))
                 XCTAssertNil(properties["automaticCommands"])
                 let signals = try XCTUnwrap(properties["signals"] as? MCP.Object)
+                for key in ["signals", "changes"] {
+                    let array = try XCTUnwrap(properties[key] as? MCP.Object)
+                    XCTAssertEqual(array["maxItems"] as? Int, 50)
+                }
+                for key in ["omittedSignals", "omittedChanges"] { _ = try description(key, in: properties) }
                 let signal = try XCTUnwrap(signals["items"] as? MCP.Object)
                 XCTAssertTrue((signal["required"] as? [String])?.contains("summary") == true)
                 let signalFields = try XCTUnwrap(signal["properties"] as? MCP.Object)
                 XCTAssertEqual((signalFields["summary"] as? [String: String])?["type"], "string")
             }
         }
+    }
+
+    func testMCPDetailLimitAppliesToListsAndSelectedSkillsOnly() async throws {
+        try put(".codex/skills/demo/SKILL.md", "first")
+        try SkillRecords(files: inspector.files, defaults: defaults).recordFirstScan(
+            Skills.scan(files: inspector.files, installed: [.codex], folders: []))
+        for i in 0..<63 { try put(".codex/skills/demo/\(i).txt", "private") }
+        let report = try await inspector.check([.skills])
+        let cli = try XCTUnwrap(JSONSerialization.jsonObject(with: report.json()) as? MCP.Object)
+        let full = try XCTUnwrap((cli["skills"] as? [MCP.Object])?.first)
+        XCTAssertEqual((full["changes"] as? [MCP.Object])?.count, 63)
+        XCTAssertNil(full["omittedChanges"])
+        XCTAssertNil(full["omittedSignals"])
+        let server = MCP(inspector)
+        for args in [["name": "check_mac", "arguments": ["only": "skills"]],
+                     ["name": "skill_changes", "arguments": ["skill": "demo"]]] as [MCP.Object] {
+            let response = try await call(server, "tools/call", args)
+            let data = try XCTUnwrap(response["structuredContent"] as? MCP.Object)
+            let item = try XCTUnwrap((data["skills"] as? [MCP.Object])?.first)
+            XCTAssertEqual(data["omitted"] as? Int, 0)
+            XCTAssertEqual(item["omittedChanges"] as? Int, 13)
+            XCTAssertEqual(item["omittedSignals"] as? Int, 0)
+            XCTAssertEqual((item["changes"] as? [MCP.Object])?.count, 50)
+            XCTAssertEqual(item["complete"] as? Bool, true)
+        }
+    }
+
+    func testMCPKeepsHighSignalsIncludingPreviouslyFlaggedFiles() throws {
+        var skill = SkillSnapshot(path: home + "/example", rawName: "example", locations: [])
+        skill.signals = (1...5).map { SkillSignal(id: .encodedCode, path: "old\($0)") }
+        let prior = SkillRecord(skill, at: .now, reviewed: false)
+        skill.signals = SkillSignal.ID.allCases.reversed().flatMap { id in
+            (1...5).map { SkillSignal(id: id, path: "file\($0)") }
+        }
+        let row = SkillRow(skill, record: .saved(prior))
+        let cli = ReportText(home: home).skill(row)
+        XCTAssertEqual(cli.signals?.count, 55)
+        let item = ReportText(home: home, mcp: true).skill(row)
+        let signals = try XCTUnwrap(item.signals)
+        XCTAssertEqual(signals.count, 50)
+        XCTAssertEqual(item.omittedSignals, 5)
+        XCTAssertEqual(signals.filter(\.previous).count, 5)
+        XCTAssertEqual(signals.filter { $0.code == "encodedCode" }.count, 10)
+        XCTAssertEqual(signals.filter { $0.code == "knownFile" }.count, 5)
     }
 
     func testTimeoutDoesNotWaitForAnUncooperativeRead() async throws {
