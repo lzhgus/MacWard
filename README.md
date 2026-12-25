@@ -6,7 +6,7 @@
 
 MacWard checks the permissions of six AI tools (Claude Code, Codex, Pi, Gemini CLI, Grok Build and Antigravity CLI), tracks changes to their local agent skills and reviews up to 20 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
 
-**[Download for Mac](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [Website](https://macward.lzhgus.com) · [Build from source](#build-from-source)
+**[Download for Mac](https://dl.lzhgus.com/macward/latest?src=readme)** · [Website](https://macward.lzhgus.com) · [Build from source](#build-from-source)
 
 ![AI Access in MacWard, showing the three conditions behind an administrator access warning. Sample data.](.github/assets/macward-en.png)
 

@@ -6,7 +6,7 @@
 
 MacWard 检查六款 AI 工具的权限（Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI），对比本地技能的变化，并检查最多 20 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
 
-**[下载 Mac 版](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [官网](https://macward.lzhgus.com/zh/) · [从源码构建](#从源码构建)
+**[下载 Mac 版](https://dl.lzhgus.com/macward/latest?src=readme)** · [官网](https://macward.lzhgus.com/zh/) · [从源码构建](#从源码构建)
 
 ![MacWard 的“AI 权限”页面，列出管理员权限警告的三项条件。示例数据。](.github/assets/macward-zh.png)
 
