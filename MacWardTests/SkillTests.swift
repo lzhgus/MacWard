@@ -644,6 +644,22 @@ final class SkillTests: XCTestCase {
         XCTAssertFalse(check.newIssues)
     }
 
+    @MainActor func testFailedScanKeepsPreviousSkillWarnings() async throws {
+        try put(root + "/SKILL.md", "example.loca.lt")
+        let check = model()
+        await check.scan().value
+        let first = try XCTUnwrap(check.skills)
+        XCTAssertTrue(first.complete)
+        XCTAssertEqual(first.rows.map(\.state), [.attention])
+        check.readSkills = { _, _, _, _ in throw LocalFiles.Failure.blocked }
+        await check.scan().value
+        XCTAssertEqual(check.skills?.complete, false)
+        XCTAssertEqual(check.skills?.rows.map(\.id), first.rows.map(\.id))
+        XCTAssertEqual(check.skills?.recordedAt, first.recordedAt)
+        XCTAssertEqual(check.count(.skills), 1)
+        XCTAssertTrue(check.priorities.contains { $0.id == "skills" })
+    }
+
     @MainActor func testSkillReaderCanFailOrIgnoreCancellationWithoutHoldingOtherResults() async throws {
         let check = model()
         check.readSystem = { _ in ([.init(.disk, .on, .normal)], []) }

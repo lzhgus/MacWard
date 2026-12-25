@@ -833,9 +833,11 @@ struct Finding {
     let scope: Scope
     let risk: Risk
     let assessments: [Assessment]
+    #if !MACWARD_COMMAND
     var fixes: [Fix: FixPlan] = [:]
     var blockedFixes: [Fix: FixError] = [:]
     var modeGuidance: FixError?
+    #endif
     var dependsOnRoot = false
     var difference: ProjectChange?
     var baseline: CheckState?
@@ -993,7 +995,9 @@ enum AgentScan {
         results.sort { lhs, rhs in
             return order.firstIndex(of: lhs.state)! < order.firstIndex(of: rhs.state)!
         }
+        #if !MACWARD_COMMAND
         if stable { FixPreview.add(to: &results, files: files) }
+        #endif
         let defaults = results.filter { $0.scope == .user }
         var changes: [Finding] = []
         for index in projects.indices {

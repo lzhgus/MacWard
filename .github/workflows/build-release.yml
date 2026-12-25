@@ -129,27 +129,30 @@ jobs:
           from pathlib import Path
 
           app = Path(sys.argv[1])
-          binary = app / "Contents/MacOS/MacWard"
-          archs = subprocess.check_output(["lipo", "-archs", binary], text=True).split()
           errors = []
-          if not {"arm64", "x86_64"}.issubset(archs):
-              errors.append("Expected both arm64 and x86_64")
-          for arch in archs:
-              info = subprocess.check_output(
-                  ["codesign", "-d", "--arch", arch, "--verbose=4", "--entitlements", "-", app],
-                  stderr=subprocess.STDOUT, text=True)
-              if "com.apple.security.get-task-allow" in info:
-                  errors.append(f"{arch} contains get-task-allow")
-              if "Authority=Developer ID Application:" not in info:
-                  errors.append(f"{arch} has no Developer ID Application signature")
-              if not re.search(r"^Timestamp=.+", info, re.M):
-                  errors.append(f"{arch} has no secure timestamp")
-              if not re.search(r"^CodeDirectory .*flags=\S*\([^)]*\bruntime\b", info, re.M):
-                  errors.append(f"{arch} lacks Hardened Runtime")
-          data = binary.read_bytes()
-          for marker in ("MACWARD_TEST", "--sample"):
-              if any(marker.encode(enc) in data for enc in ("ascii", "utf-16-le", "utf-16-be")):
-                  errors.append(f"Binary contains {marker}")
+          for binary in (app / "Contents/MacOS/MacWard", app / "Contents/Helpers/macward"):
+              if not binary.is_file():
+                  errors.append(f"Missing {binary}")
+                  continue
+              archs = subprocess.check_output(["lipo", "-archs", binary], text=True).split()
+              if not {"arm64", "x86_64"}.issubset(archs):
+                  errors.append(f"{binary.name} expected both arm64 and x86_64")
+              for arch in archs:
+                  info = subprocess.check_output(
+                      ["codesign", "-d", "--arch", arch, "--verbose=4", "--entitlements", "-", binary],
+                      stderr=subprocess.STDOUT, text=True)
+                  if "com.apple.security.get-task-allow" in info:
+                      errors.append(f"{binary.name} ({arch}) contains get-task-allow")
+                  if "Authority=Developer ID Application:" not in info:
+                      errors.append(f"{binary.name} ({arch}) has no Developer ID Application signature")
+                  if not re.search(r"^Timestamp=.+", info, re.M):
+                      errors.append(f"{binary.name} ({arch}) has no secure timestamp")
+                  if not re.search(r"^CodeDirectory .*flags=\S*\([^)]*\bruntime\b", info, re.M):
+                      errors.append(f"{binary.name} ({arch}) lacks Hardened Runtime")
+              data = binary.read_bytes()
+              for marker in ("MACWARD_TEST", "--sample"):
+                  if any(marker.encode(enc) in data for enc in ("ascii", "utf-16-le", "utf-16-be")):
+                      errors.append(f"{binary.name} contains {marker}")
           for error in errors:
               print(f"::error::{error}")
           sys.exit(bool(errors))

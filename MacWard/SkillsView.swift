@@ -226,7 +226,7 @@ private extension SkillSignal.ID {
         case .temporaryHost: "This address uses a temporary hosting service. Check where it leads."
         case .keysAndNetwork: "The same script refers to saved credentials and includes network requests."
         case .grantsCommands: "Once this skill is active, Claude Code can run commands without asking you first."
-        case .ownHooks: "This skill can run its own commands automatically at certain times, such as when a tool starts."
+        case .ownHooks: "This skill can run its own commands automatically at certain times, such as before the AI uses a tool."
         }
     }
 }

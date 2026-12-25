@@ -38,7 +38,7 @@ struct SkillRecord: Codable {
 
 struct SkillRecords {
     enum Entry {
-        case missing, invalid, saved(SkillRecord)
+        case missing, unrecorded, invalid, saved(SkillRecord)
     }
 
     let files: LocalFiles
@@ -64,6 +64,12 @@ struct SkillRecords {
         } catch { return .invalid }
     }
 
+    func hasBaseline(_ scope: Scope) -> Bool {
+        if let id = scope.folderID { return dates[id] != nil }
+        return recordedAt != nil
+    }
+
+    #if !MACWARD_COMMAND
     func recordFirstScan(_ scan: SkillScan, at date: Date = .now) throws {
         var folders = dates
         let first = Set(scan.scopes.filter { scope in
@@ -89,6 +95,8 @@ struct SkillRecords {
               fresh.withoutCopies == skill.withoutCopies else { throw Failure.changed }
         try save(SkillRecord(fresh, at: date, reviewed: true), replace: true)
     }
+
+    #endif
 
     private static func name(_ path: String) -> String {
         String(SkillFile.digest(Data(path.utf8)).prefix(32)) + ".json"
@@ -142,6 +150,7 @@ struct SkillRecords {
         return record
     }
 
+    #if !MACWARD_COMMAND
     private func save(_ record: SkillRecord, replace: Bool) throws {
         let data = try JSONEncoder().encode(record)
         guard data.count <= limit, let dir = try directory(create: true) else { throw Failure.blocked }
@@ -185,10 +194,11 @@ struct SkillRecords {
             defaults.removeObject(forKey: projects)
         }
     }
+    #endif
 }
 
 struct SkillChange {
-    enum Kind { case added, removed, modified, permission, link }
+    enum Kind: String { case added, removed, modified, permission, link }
     let kind: Kind
     let path: String
     let before: SkillFile?
@@ -227,7 +237,7 @@ struct SkillAssessment {
         signals = skill.signals
         state = skill.complete ? .normal : .unknown
         switch record {
-        case .invalid: state = .unknown
+        case .invalid, .unrecorded: state = .unknown
         case .missing: added = skill.complete
         case .saved(let prior):
             changes = SkillChange.compare(skill, with: prior)

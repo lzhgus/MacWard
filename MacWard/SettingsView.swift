@@ -5,6 +5,21 @@ struct SettingsView: View {
     @Bindable var model: Checkup
     @Environment(\.scenePhase) private var phase
 
+    private func command(_ title: LocalizedStringKey, _ value: String) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                Text(verbatim: value).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button("Copy") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(value, forType: .string)
+            }
+        }
+    }
+
     var body: some View {
         Form {
             Section("Checkups") {
@@ -72,6 +87,20 @@ struct SettingsView: View {
             } footer: {
                 Text("Checks you turn off are marked “Not checked” and don’t count as normal.")
             }.disabled(model.isChecking || model.isSample)
+            Section("Command Line and MCP") {
+                if let setup = CommandSetup(app: Bundle.main.bundleURL) {
+                    Text("Run a command in Terminal to set up read-only checks. Only the MacWard app can mark skills as reviewed.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    command("Link macward in ~/.local/bin (must be on PATH)", setup.link)
+                    command("Connect Claude Code", setup.claude)
+                    command("Connect Codex", setup.codex)
+                    Text("MacWard doesn’t upload results. An AI tool that requests them over MCP may send them to its provider.")
+                        .note(12).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Move MacWard to Applications and reopen it before setting up the command line or MCP.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .formStyle(.grouped).toggleStyle(.switch).tint(.gold)
         .frame(width: 540, height: 620)

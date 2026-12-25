@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 extension Scope {
     static func project(at url: URL) -> Scope {
@@ -906,5 +907,17 @@ struct Session: Hashable {
         }
         session?.packageVersion = packageVersion
         return (tool, session)
+    }
+}
+
+extension LocalFiles {
+    var preferences: UserDefaults {
+        #if DEBUG
+        if isolated {
+            let key = SHA256.hash(data: Data(home.utf8)).map { String(format: "%02x", $0) }.joined()
+            return UserDefaults(suiteName: "com.macward.fixture." + key)!
+        }
+        #endif
+        return .standard
     }
 }

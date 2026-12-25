@@ -570,7 +570,7 @@ final class Checkup {
             do { try await Task.sleep(for: timeout) } catch { return }
             sink.yield(.timeout)
         })
-        var systemDone = false, accessDone = false, skillsDone = false, sessionsChecked = false
+        var systemDone = false, accessDone = false, skillsDone = false, freshSkills = false, sessionsChecked = false
         var iterator = stream.makeAsyncIterator()
         while remaining > 0, let result = await iterator.next() {
             guard !Task.isCancelled else { return }
@@ -588,6 +588,7 @@ final class Checkup {
             case .skills(let report):
                 guard !skillsDone else { continue }
                 skillsDone = true
+                freshSkills = report != nil
                 skillJob?.cancel()
                 applySkills(report, automatic: automatic, permissions: accessDone ? permissions : SkillPermissions())
             case .timeout:
@@ -619,12 +620,17 @@ final class Checkup {
         }
         lastWasAutomatic = automatic
         guard read == nil, defaults.bool(forKey: "manualCheckCompleted") else { return }
-        await publishChanges(automatic: automatic, sessionsChecked: sessionsChecked, freshSkills: skillsDone,
+        await publishChanges(automatic: automatic, sessionsChecked: sessionsChecked, freshSkills: freshSkills,
                              freshSystem: systemDone, freshAccess: accessDone)
     }
 
     private func applySkills(_ report: SkillReport?, automatic: Bool, permissions: SkillPermissions) {
-        var fresh = report ?? SkillReport(complete: false, recordedAt: skills?.recordedAt)
+        guard var fresh = report else {
+            var previous = skills ?? SkillReport()
+            previous.complete = false
+            skills = previous
+            return
+        }
         if automatic, let old = skills {
             let paths = Set(fresh.rows.map(\.id))
             fresh.rows += old.rows.filter { $0.snapshot.folder != nil && !paths.contains($0.id) }
@@ -789,6 +795,12 @@ struct Tool {
     var scope: Scope = .user
     var currentProcess = false
     var finding: Finding?
+    var reminder: Reminder? {
+        if let finding { return finding.reminder }
+        guard state == .high || state == .attention else { return nil }
+        let kind = scope.folderID.map { "project-" + $0 } ?? (currentProcess ? "session" : "user")
+        return Reminder(subject: "sample|\(risk.rawValue)|\(kind)", method: "", warning: state == .high)
+    }
     var issues: [ProjectIssue] = []
     var folderName: String? { scope.folder.map { displayPath(($0 as NSString).lastPathComponent) } }
     var id: String { "\(name)|\(risk.rawValue)|\(scope.key)" }
@@ -1159,5 +1171,84 @@ extension ProjectChange {
         case .verified: "Confirmed in this project"
         case .uncertain: "Some project settings couldn’t be verified"
         }
+    }
+}
+
+// Only the risk category, scope and severity survive a restart. An unreadable
+// result cannot establish recovery. Muted and paused results still advance the baseline.
+struct IssueBaseline {
+    private(set) var levels: [String: Int]?
+    init(_ saved: [String: Int]? = nil) {
+        if let saved, saved.values.allSatisfy({ $0 == 1 || $0 == 2 }) { levels = saved }
+    }
+
+    mutating func removeProject(_ folder: String) {
+        guard let id = Scope.project(folder).folderID else { return }
+        levels = levels?.filter { !$0.key.hasPrefix(id + "|") && !$0.key.hasPrefix("skill|" + id + "|") }
+    }
+
+    mutating func clearSkills(_ row: SkillRow? = nil) {
+        if let row { levels?[row.baselineKey] = nil }
+        else { levels = levels?.filter { !$0.key.hasPrefix("skill|") } }
+    }
+
+    mutating func compare(tools: [Tool], settings: [SystemItem], allowed: AllowedRisks,
+                          checkedProjects: Set<String> = [], sessionsChecked: Bool = false,
+                          skills: SkillReport? = nil, automatic: Bool = false) -> Int {
+        let previous = levels
+        var next = previous ?? [:]
+        // Several sessions can share a key. Only the highest level participates,
+        // with an active reminder winning a tie over a muted one.
+        var current: [String: (level: Int, notify: Bool)] = [:]
+        func record(_ key: String, _ state: CheckState, _ reminder: Reminder?) {
+            let unresolved = state == .unknown || state == .unchecked
+            let level = reminder.map { $0.warning ? 2 : 1 } ?? (unresolved ? previous?[key] ?? 0 : 0)
+            let notify = reminder != nil && allowed.state(reminder) != .allowed
+            if let old = current[key], old.level > level || (old.level == level && old.notify) { return }
+            current[key] = (level, notify)
+        }
+        // Project scans only return differences. A complete scan with no
+        // difference clears an earlier finding for that folder.
+        if sessionsChecked { next = next.filter { !$0.key.hasPrefix("session|") } }
+        for folder in checkedProjects {
+            next = next.filter { !$0.key.hasPrefix(folder + "|") }
+        }
+        for tool in tools where tool.finding != nil {
+            let agent = switch tool.finding?.agent {
+            case .claude: "1"
+            case .codex, nil: "2"
+            case .pi: "3"
+            case .gemini: "4"
+            case .grok: "5"
+            case .agy: "6"
+            }
+            let scope = tool.scope.folderID ?? (tool.currentProcess ? "session" : "user")
+            let method = tool.finding?.sessionFlag?.reminderMethod ?? ""
+            record("\(scope)|\(agent)|\(tool.risk.rawValue)|\(method)", tool.state, tool.reminder)
+        }
+        for item in settings {
+            record(item.id, item.state, item.reminder)
+        }
+        var count = 0
+        for (key, result) in current {
+            if let previous, result.notify, result.level > previous[key, default: 0] { count += 1 }
+            next[key] = result.level == 0 ? nil : result.level
+        }
+        if let skills {
+            if skills.complete {
+                next = next.filter { !$0.key.hasPrefix(automatic ? "skill|user|" : "skill|") }
+            }
+            var fresh = false
+            for row in skills.rows where !automatic || row.snapshot.folder == nil {
+                let key = row.baselineKey
+                if row.state == .unknown { next[key] = previous?[key]; continue }
+                let level = row.state == .high ? 2 : row.state == .attention ? 1 : 0
+                if let previous, level > previous[key, default: 0] { fresh = true }
+                next[key] = level == 0 ? nil : level
+            }
+            if fresh && !skills.first { count += 1 }
+        }
+        levels = next
+        return count
     }
 }

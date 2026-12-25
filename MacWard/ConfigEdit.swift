@@ -14,6 +14,16 @@ enum FixError: Error {
     case invalid, unsafe, metadata, changed, replaced, write, overridden
 }
 
+struct DirectoryID: Codable, Equatable {
+    let device: dev_t
+    let inode: ino_t
+
+    init(_ info: stat) {
+        device = info.st_dev
+        inode = info.st_ino
+    }
+}
+
 // Never retain a document or an arbitrary string in the undo record.
 struct FixRecord: Codable, Equatable {
     let previous: String?

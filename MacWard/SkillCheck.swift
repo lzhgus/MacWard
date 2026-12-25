@@ -140,6 +140,7 @@ struct SkillReport {
 
 // Serialize persistence with review and deletion, even if a timed-out scan finishes late.
 actor SkillHistory {
+    #if !MACWARD_COMMAND
     private let records: SkillRecords
 
     init(_ records: SkillRecords) { self.records = records }
@@ -170,6 +171,8 @@ actor SkillHistory {
     }
 
     func remove(folder: String? = nil) throws { try records.remove(folder: folder) }
+
+    #endif
 
     static func scan(_ files: LocalFiles, folders: [String], deadline: ContinuousClock.Instant,
                      retained: [String: [SkillLocation]]) async throws -> SkillScan {

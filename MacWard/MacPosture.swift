@@ -208,12 +208,10 @@ struct SystemItem: Identifiable, Equatable {
 }
 
 enum MacPosture {
-    static func scan(enabled: Set<SystemCheck> = Set(SystemCheck.allCases),
-                     reader: @escaping @Sendable (SystemCheck) async -> SystemItem = { await read($0) },
-                     information: @escaping @Sendable () async -> [SystemInfo] = { await SystemInfo.read() }) async -> ([SystemItem], [SystemInfo]) {
-        guard !enabled.isEmpty else { return ([], []) }
-        async let reference = information()
-        let items = await withTaskGroup(of: [SystemItem].self) { group in
+    static func checks(enabled: Set<SystemCheck>,
+                       reader: @escaping @Sendable (SystemCheck) async -> SystemItem = { await read($0) }) async -> [SystemItem] {
+        guard !enabled.isEmpty else { return [] }
+        return await withTaskGroup(of: [SystemItem].self) { group in
             if !enabled.isDisjoint(with: SystemCheck.Group.developer.checks) {
                 group.addTask { LocalFiles.current().sshChecks(enabled: enabled) }
             }
@@ -230,13 +228,6 @@ enum MacPosture {
             for await batch in group { items += batch }
             return items.sorted { $0.check.impactOrder < $1.check.impactOrder }
         }
-        var extra: [SystemInfo] = []
-        if items.contains(where: \.checkStealth),
-           let result = await runCheckCommand("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--listapps"], timeout: 2),
-           let apps = SystemInfo.firewall(result) {
-            extra.append(apps)
-        }
-        return (items, extra + (await reference))
     }
 
     private static func forced(_ domain: String, _ keys: [String]) -> Bool {

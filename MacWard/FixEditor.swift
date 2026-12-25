@@ -9,16 +9,6 @@ struct FixPlan: Equatable {
     var createsFolder: Bool { stamp.needsFolder }
 }
 
-struct DirectoryID: Codable, Equatable {
-    let device: dev_t
-    let inode: ino_t
-
-    init(_ info: stat) {
-        device = info.st_dev
-        inode = info.st_ino
-    }
-}
-
 fileprivate struct Stamp: Equatable {
     let parent: DirectoryID
     let needsFolder: Bool
@@ -307,17 +297,5 @@ private final class SettingsFile {
             values[name] = data
         }
         return values
-    }
-}
-
-extension LocalFiles {
-    var preferences: UserDefaults {
-        #if DEBUG
-        if isolated {
-            let key = SHA256.hash(data: Data(home.utf8)).map { String(format: "%02x", $0) }.joined()
-            return UserDefaults(suiteName: "com.macward.fixture." + key)!
-        }
-        #endif
-        return .standard
     }
 }

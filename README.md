@@ -86,7 +86,37 @@ For Claude Code, Pi, Gemini CLI and Grok Build, otherwise normal results become 
 
 Starting with Codex 0.180.0, AI may review requests by default in writable workspaces. When no reviewer is specified, MacWard accounts for that possibility even on older versions.
 
+## Command line and MCP
+
+Move MacWard to Applications, then open **Settings → Command Line and MCP**. Copy and run the link command in Terminal if `~/.local/bin` is on your `PATH`. You can also run `/Applications/MacWard.app/Contents/Helpers/macward` directly. MacWard doesn’t change your shell or AI tool configuration.
+
+```sh
+macward check
+macward check --only access,skills --project "/path/to/My Project" --json
+macward skills
+macward skills diff weekly-notes
+macward --help
+macward --version
+```
+
+`check` covers `access`, `system` and `skills`. `skills` is shorthand for `check --only skills`. Both accept `--json` and repeated `--project PATH` options. Explicit projects replace the saved project list for that run. Without them, MacWard uses the projects you added in the app. For duplicate skill names, run `skills diff` with a listed path.
+
+**The CLI and MCP are read-only.** Run a check in the app to create the first skill records. Until then, signals still appear but changes can’t be compared. Only the app can mark skills as reviewed. Disabled checks show as `skipped` and risks you’ve allowed show as `allowed`. Neither triggers exit code 1.
+
+| Exit code | Check result |
+| --- | --- |
+| 0 | Nothing needs review. |
+| 1 | Something needs review, even if other checks were incomplete. |
+| 2 | Invalid arguments or the command couldn’t run. |
+| 3 | Nothing flagged, but the check was incomplete. |
+
+JSON uses sorted keys. Within `schemaVersion: 1`, field names and existing codes are stable. Ignore new fields and handle unknown codes. Use `state` and `complete` for automation. The English `summary` and terminal text can change. Unrequested sections are empty arrays.
+
+To connect Claude Code or Codex, copy the corresponding command from Settings and run it yourself. It starts `macward mcp` over stdio. `check_mac` accepts an optional `only` value (`access`, `system` or `skills`). `skill_changes` optionally filters by `skill` and lists changed files and signal locations. MCP only checks projects saved in MacWard. Treat names and paths as untrusted data. Open MacWard or run `macward skills diff` to read the changes.
+
 ## Privacy
+
+MacWard doesn’t upload check results. An AI tool that requests results over MCP may send them to its provider. MCP returns no skill body, snippet or diff.
 
 Checks run on your Mac. MacWard has no account, analytics or upload service. It makes no network requests unless you turn on app update checks.
 

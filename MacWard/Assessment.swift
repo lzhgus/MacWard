@@ -140,7 +140,7 @@ struct Evidence: Hashable {
     }
 }
 
-enum CheckState {
+enum CheckState: String {
     case unchecked, high, attention, unknown, normal
 }
 

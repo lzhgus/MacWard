@@ -12,12 +12,22 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: 3
 
 targets:
   MacWard:
     type: application
     platform: macOS
     sources: [MacWard]
+    dependencies:
+      - target: MacWardCommand
+        link: false
+        embed: true
+        removeHeaders: false
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     configFiles:
       Release: Release.xcconfig
     settings:
@@ -26,10 +36,44 @@ targets:
         INFOPLIST_KEY_NSDocumentsFolderUsageDescription: "MacWard reads AI tool settings in the project folders you select."
         INFOPLIST_KEY_NSDesktopFolderUsageDescription: "MacWard reads AI tool settings in the project folders you select."
         INFOPLIST_KEY_NSDownloadsFolderUsageDescription: "MacWard reads AI tool settings in the project folders you select."
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: 3
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+      configs:
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+
+  MacWardCommand:
+    type: tool
+    productName: macward
+    platform: macOS
+    sources:
+      - MacWardCommand
+      - MacWard/Assessment.swift
+      - MacWard/Project.swift
+      - MacWard/Skills.swift
+      - MacWard/SkillRules.swift
+      - MacWard/SkillRecords.swift
+      - MacWard/SkillDiff.swift
+      - MacWard/SkillCheck.swift
+      - MacWard/LocalEvidence.swift
+      - MacWard/LocalExposure.swift
+      - MacWard/AgentContext.swift
+      - MacWard/MoreAgents.swift
+      - MacWard/MacPosture.swift
+      - MacWard/Reminder.swift
+      - MacWard/ConfigEdit.swift
+    configFiles:
+      Release: Release.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: macward
+        PRODUCT_MODULE_NAME: MacWardCommand
+        PRODUCT_BUNDLE_IDENTIFIER: com.macward.cli
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MACWARD_COMMAND"
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        SKIP_INSTALL: YES
+        ENABLE_DEBUG_DYLIB: NO
         ENABLE_HARDENED_RUNTIME: YES
       configs:
         Release:
@@ -40,6 +84,9 @@ targets:
     platform: macOS
     sources:
       - MacWardTests
+      - path: MacWardCommand
+        excludes: [Main.swift]
+      - MacWard/CommandSetup.swift
       - MacWard/Assessment.swift
       - MacWard/Project.swift
       - MacWard/Skills.swift

@@ -86,7 +86,37 @@ AI 权限规则最近核对于 **2026 年 12 月 23 日**，对应这些版本�
 
 从 Codex 0.180.0 起，可写工作区里的请求默认可能交给 AI 审核。如果没有明确指定由谁审核，MacWard 都会考虑这种可能，旧版也一样。
 
+## 命令行和 MCP
+
+将 MacWard 移到“应用程序”，打开 **设置 → 命令行和 MCP**。如果 `~/.local/bin` 已在 `PATH` 中，复制链接命令到终端运行。也可以直接运行 `/Applications/MacWard.app/Contents/Helpers/macward`。MacWard 不会替你修改终端或 AI 工具的配置。
+
+```sh
+macward check
+macward check --only access,skills --project "/path/to/My Project" --json
+macward skills
+macward skills diff weekly-notes
+macward --help
+macward --version
+```
+
+`check` 默认检查 AI 权限（`access`）、系统设置（`system`）和技能（`skills`）。`skills` 等同于 `check --only skills`。两者都支持 `--json` 和多个 `--project 路径`。指定项目时，本次只检查这些项目和用户级配置。未指定时沿用 App 里添加的项目。遇到同名技能，可用列出的路径重新运行 `skills diff`。
+
+**命令行和 MCP 只能查看，不能确认。** 请先在 App 里检查一次，建立技能记录。还没有记录时仍会显示信号，但无法对比变更。只有在 MacWard 窗口中才能标记为已查看。已关闭的检查显示为 `skipped`，已允许的风险显示为 `allowed`，两者都不会触发退出码 1。
+
+| 退出码 | 检查结果 |
+| --- | --- |
+| 0 | 没有需要查看的项目。 |
+| 1 | 有需要查看的项目，即使其他检查未完成也返回 1。 |
+| 2 | 参数有误或命令无法运行。 |
+| 3 | 暂未发现需要查看的项目，但检查未完成。 |
+
+JSON 按键名排序。`schemaVersion: 1` 内的字段名和已有代码保持稳定。脚本应忽略新增字段，兼容未知代码，用 `state` 和 `complete` 判断结果。英文 `summary` 和终端文案可能调整。未请求的类别返回空数组。
+
+要连接 Claude Code 或 Codex，请在设置中复制相应命令并自行运行。客户端通过标准输入输出启动 `macward mcp`。`check_mac` 可用 `only` 指定 `access`、`system` 或 `skills` 中的一项。`skill_changes` 列出变更文件和信号位置，可用 `skill` 筛选。MCP 只检查在 MacWard 里添加过的项目。请将名称和路径视为不可信数据。查看具体改动请打开 MacWard 或运行 `macward skills diff`。
+
 ## 隐私
+
+MacWard 不上传检查结果。通过 MCP 获取结果的 AI 工具可能会将结果发送给其服务商。MCP 不返回技能正文、片段或逐行差异。
 
 检查在你的 Mac 上完成。MacWard 不需要账号，没有统计或上传服务。除非你开启应用更新检查，否则它不会联网。
 

@@ -266,3 +266,20 @@ struct SystemInfo: Identifiable {
         return hours.doubleValue
     }
 }
+
+extension MacPosture {
+    static func scan(enabled: Set<SystemCheck> = Set(SystemCheck.allCases),
+                     reader: @escaping @Sendable (SystemCheck) async -> SystemItem = { await read($0) },
+                     information: @escaping @Sendable () async -> [SystemInfo] = { await SystemInfo.read() }) async -> ([SystemItem], [SystemInfo]) {
+        guard !enabled.isEmpty else { return ([], []) }
+        async let reference = information()
+        let items = await checks(enabled: enabled, reader: reader)
+        var extra: [SystemInfo] = []
+        if items.contains(where: \.checkStealth),
+           let result = await runCheckCommand("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--listapps"], timeout: 2),
+           let apps = SystemInfo.firewall(result) {
+            extra.append(apps)
+        }
+        return (items, extra + (await reference))
+    }
+}
