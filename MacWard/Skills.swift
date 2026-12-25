@@ -392,10 +392,6 @@ private final class SkillReader {
             if script || path == "SKILL.md" { skill.complete = false }
             return
         }
-        var signals: [SkillSignal] = []
-        if let name = SkillRules.inspect(text, path: path, script: script, claude: skill.agents.contains(.claude),
-                                         deadline: deadline, signals: &signals) { skill.rawName = name }
-        for signal in signals { skill.add(signal) }
-        if expired { skill.complete = false }
+        SkillRules.inspect(text, path: path, script: script, deadline: deadline, skill: &skill)
     }
 }

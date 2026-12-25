@@ -372,11 +372,17 @@ final class SkillTests: XCTestCase {
         XCTAssertEqual(try assess(first()).state, .attention)
     }
 
+    private func sampleSkill(claude: Bool = true) -> SkillSnapshot {
+        let location = SkillLocation(path: home + "/" + root, scope: .user, agents: claude ? [.claude] : [.codex])
+        return SkillSnapshot(path: location.path, rawName: "example", locations: [location])
+    }
+
     private func rules(_ text: String, _ path: String = "SKILL.md", claude: Bool = true) -> [SkillSignal] {
-        var signals: [SkillSignal] = []
-        _ = SkillRules.inspect(text, path: path, script: SkillRules.script(path, Data(text.utf8)),
-                               claude: claude, deadline: .now + .seconds(10), signals: &signals)
-        return signals
+        var skill = sampleSkill(claude: claude)
+        SkillRules.inspect(text, path: path, script: SkillRules.script(path, Data(text.utf8)),
+                           deadline: .now + .seconds(10), skill: &skill)
+        XCTAssertTrue(skill.complete, path)
+        return skill.signals
     }
 
     func testBOMDoesNotHideFrontMatterOrChangeCopy() throws {
@@ -443,12 +449,64 @@ final class SkillTests: XCTestCase {
         XCTAssertTrue(rules("!`git status` sh a `").isEmpty)
     }
 
+    func testClosedInlineCommandsAtBothEndsOfLongLines() throws {
+        let command = "curl http://a.example/x"
+        for length in [1_000_000, 1_900_000] {
+            let padding = String(repeating: "y", count: length)
+            for body in [command + " " + padding, padding + " " + command] {
+                try put(".claude/skills/demo/SKILL.md", "!`" + body + "`")
+                let skill = try first()
+                XCTAssertTrue(skill.complete)
+                XCTAssertEqual(skill.signals.map(\.id), [.autoRun])
+                XCTAssertEqual(skill.signals.first?.line, 1)
+            }
+        }
+    }
+
+    func testLongZeroWidthWhitespaceAndWordRuns() {
+        let spaces = String(repeating: " ", count: 1_900_000)
+        let word = String(repeating: "w", count: 1_900_000)
+        let hidden = String(repeating: "\u{200B}", count: 699_050)
+        XCTAssertEqual(rules(hidden, "notes.txt").map(\.id), [.hiddenText])
+        XCTAssertEqual(rules("!`sh" + spaces + "a`").map(\.id), [.autoRun])
+        XCTAssertEqual(rules("```!\ncurl" + spaces + "x\n```").map(\.id), [.autoRun])
+        for example in ["eval" + spaces + "(x)", "new" + spaces + "Function(x)", "b64decode exec" + spaces + "(x)"] {
+            XCTAssertEqual(rules("// " + encoded + "\n// " + example, "demo.js").map(\.id), [.encodedCode])
+        }
+        for example in ["requests." + word + "(x)", "fetch" + spaces + "(x)"] {
+            XCTAssertEqual(rules("// .aws/credentials\n// " + example, "demo.js").map(\.id), [.keysAndNetwork])
+        }
+    }
+
+    func testRegexInternalErrorMakesSkillIncomplete() throws {
+        // Reproduce ICU's stack limit without depending on it in production rules.
+        let pattern = try NSRegularExpression(pattern: #"^([^`]*+)`"#)
+        let text = "a.loca.lt " + String(repeating: "y", count: 1_900_000) + "`"
+        var failed = false
+        pattern.enumerateMatches(in: text, options: .reportCompletion, range: NSRange(text.startIndex..., in: text)) {
+            _, flags, _ in
+            if flags.contains(.internalError) { failed = true }
+        }
+        try XCTSkipUnless(failed, "This ICU version handled the possessive repetition without an internal error.")
+        var inline = sampleSkill()
+        SkillRules.inspect(text, path: "SKILL.md", script: false, deadline: .now + .seconds(10),
+                           skill: &inline, inlinePattern: pattern)
+        var hidden = sampleSkill()
+        SkillRules.inspect(text, path: "SKILL.md", script: false, deadline: .now + .seconds(10),
+                           skill: &hidden, hiddenPattern: pattern)
+        for skill in [inline, hidden] {
+            XCTAssertFalse(skill.complete)
+            XCTAssertEqual(skill.signals.map(\.id), [.temporaryHost])
+        }
+    }
+
     func testRuleCancellationAndDeadlineCannotProduceCleanResult() async throws {
         let text = "!`sh example`"
         try put(".claude/skills/demo/SKILL.md", text)
-        var signals: [SkillSignal] = []
-        _ = SkillRules.inspect(text, path: "SKILL.md", script: true, claude: true, deadline: .now, signals: &signals)
-        XCTAssertTrue(signals.isEmpty)
+        var expired = sampleSkill()
+        SkillRules.inspect(text, path: "SKILL.md", script: true, deadline: .now, skill: &expired)
+        XCTAssertFalse(expired.complete)
+        XCTAssertTrue(expired.signals.isEmpty)
         let task = Task {
             Skills.scan(files: files, installed: [.claude], folders: [], beforeCheck: { _ in
                 withUnsafeCurrentTask { $0?.cancel() }
