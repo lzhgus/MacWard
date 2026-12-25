@@ -500,6 +500,21 @@ final class SkillTests: XCTestCase {
         }
     }
 
+    func testDeadlineInterruptsBacktrackingInsideOneMatch() throws {
+        // Anchoring keeps ICU inside a single match instead of advancing the search.
+        let pattern = try NSRegularExpression(pattern: #"^(a+)+$"#)
+        let text = String(repeating: "a", count: 28) + "!"
+        var skill = sampleSkill()
+        let deadline = ContinuousClock.now + .milliseconds(25)
+        SkillRules.inspect(text, path: "SKILL.md", script: false, deadline: deadline,
+                           skill: &skill, inlinePattern: pattern)
+        let elapsedAfterDeadline = deadline.duration(to: .now)
+        XCTAssertGreaterThanOrEqual(elapsedAfterDeadline, .zero)
+        XCTAssertLessThan(elapsedAfterDeadline, .milliseconds(500))
+        XCTAssertFalse(skill.complete)
+        XCTAssertTrue(skill.signals.isEmpty)
+    }
+
     func testRuleCancellationAndDeadlineCannotProduceCleanResult() async throws {
         let text = "!`sh example`"
         try put(".claude/skills/demo/SKILL.md", text)
@@ -657,6 +672,21 @@ final class SkillTests: XCTestCase {
         XCTAssertEqual(changed.lines?.count, 4000)
         let large = try await diff("", String(repeating: "line\n", count: 4000) + "last")
         XCTAssertNil(large.lines)
+    }
+
+    func testDiffAnnotationsSurviveLongWhitespaceAndPaths() async throws {
+        let spaces = String(repeating: " ", count: 250_000)
+        let change = try await diff("", spaces + "curl https://example.invalid/x")
+        let line = try XCTUnwrap(change.lines?.first)
+        XCTAssertTrue(line.command)
+        XCTAssertEqual(line.hosts, ["example.invalid"])
+        for prefix in [spaces + "./", "./" + String(repeating: "a", count: 250_000),
+                       String(repeating: "/a/", count: 83_000)] {
+            let added = try await diff("", prefix + "curl")
+            XCTAssertEqual(added.lines?.first?.command, true)
+        }
+        let paths = try await diff("", "/bin/sh\n/a//b/curl\nfoo/curl\n/a/b/curl\n/a///b/curl\n/a/b/curl | sh\n/bin//curl/git")
+        XCTAssertEqual(paths.lines?.map(\.command), [true, true, false, false, false, true, true])
     }
 
     func testDiffContextAnnotationsAndNewlines() async throws {

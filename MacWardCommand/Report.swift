@@ -187,7 +187,10 @@ struct ReportText {
                 if id.high { return 2 }
                 return high && (id == .autoRun || id == .grantsCommands) ? 1 : 0
             }
-            current.sort { priority($0.id) > priority($1.id) }
+            current = current.enumerated().sorted { lhs, rhs in
+                let left = priority(lhs.element.id), right = priority(rhs.element.id)
+                return left == right ? lhs.offset < rhs.offset : left > right
+            }.map(\.element)
         }
         let signals = current.prefix(remaining).map { signal($0, previous: false) } +
             previous.map { signal($0, previous: true) }

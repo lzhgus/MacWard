@@ -582,6 +582,16 @@ final class CommandTests: XCTestCase {
         XCTAssertEqual(signals.filter { $0.code == "knownFile" }.count, 5)
     }
 
+    func testMCPBreaksSignalPriorityTiesInOriginalOrder() throws {
+        var skill = SkillSnapshot(path: home + "/example", rawName: "example", locations: [])
+        skill.signals = (1...52).reversed().map { SkillSignal(id: .hiddenText, path: "file\($0)") }
+        skill.signals.append(.init(id: .knownFile, path: "warning"))
+        let item = ReportText(home: home, mcp: true).skill(SkillRow(skill, record: .unrecorded))
+        let files = try XCTUnwrap(item.signals).map(\.file)
+        XCTAssertEqual(files, ["warning"] + skill.signals.prefix(49).map(\.path))
+        XCTAssertEqual(item.omittedSignals, 3)
+    }
+
     func testTimeoutDoesNotWaitForAnUncooperativeRead() async throws {
         XCTAssertEqual(inspector.timeout, .seconds(60))
         inspector.timeout = .milliseconds(20)

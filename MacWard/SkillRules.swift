@@ -146,6 +146,7 @@ enum SkillRules {
     private final class Matcher {
         let deadline: ContinuousClock.Instant
         private(set) var failed = false
+        private var progress = 0
 
         init(_ deadline: ContinuousClock.Instant) { self.deadline = deadline }
 
@@ -156,6 +157,12 @@ enum SkillRules {
             pattern.enumerateMatches(in: text, options: [.reportProgress, .reportCompletion],
                                      range: NSRange(text.startIndex..., in: text)) { match, flags, stop in
                 if flags.contains(.internalError) { self.failed = true; stop.pointee = true; return }
+                // ICU can report every search position. Share the interval across
+                // patterns and lines, but always handle matches and errors immediately.
+                if match == nil && flags.contains(.progress) {
+                    self.progress += 1
+                    if self.progress % 256 != 0 { return }
+                }
                 if Task.isCancelled || .now >= self.deadline { stop.pointee = true; return }
                 if let match, stopAfter(match) { stop.pointee = true }
             }

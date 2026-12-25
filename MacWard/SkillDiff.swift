@@ -14,8 +14,20 @@ struct SkillDiff {
     let newExecutable: Bool
     var lines: [Line]?
 
-    private static let command = try! NSRegularExpression(pattern: #"(?i)(?:^|[\s`;$|&>])(?:/[\w.-]+/)*(?:node|python[0-9.]*|bash|sh|zsh|npx|npm|pnpm|bun|deno|curl|wget|sudo|osascript|git|chmod|exec|eval|pip3?)\b|^\s*\./\S+"#)
+    // Consume one /name/ segment per match. \G resumes exactly where the
+    // preceding segment ended, without growing ICU's backtracking stack.
+    private static let command = try! NSRegularExpression(pattern: #"(?i)(?:^|[\s`;$|&>]|\G)(?:(/[\w.-]+/)|(?:node|python[0-9.]*|bash|sh|zsh|npx|npm|pnpm|bun|deno|curl|wget|sudo|osascript|git|chmod|exec|eval|pip3?)\b)|^[\s]*\./[\S]+"#)
     private static let url = try! NSRegularExpression(pattern: #"(?i)\bhttps?://(?:[^/\s@]+@)?(\[[0-9a-f:]+\]|[\w.-]+)"#)
+
+    private static func hasCommand(_ text: String, range: NSRange) -> Bool {
+        var found = false
+        command.enumerateMatches(in: text, range: range) { match, _, stop in
+            guard let match, match.range(at: 1).location == NSNotFound else { return }
+            found = true
+            stop.pointee = true
+        }
+        return found
+    }
 
     private static func added(_ text: String) -> Line {
         let range = NSRange(text.startIndex..., in: text)
@@ -24,7 +36,7 @@ struct SkillDiff {
             return SkillRules.visible(String(text[part]))
         }
         return Line(kind: .added, text: SkillRules.visible(text),
-                    command: command.firstMatch(in: text, range: range) != nil, hosts: hosts)
+                    command: hasCommand(text, range: range), hosts: hosts)
     }
 
     // Split on the LF byte so that CR survives, including on the last line.
