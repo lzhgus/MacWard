@@ -115,6 +115,10 @@ extension Color {
     static let warning = pair(0xac4018, 0xff9968)
     static let pending = pair(0xc67d31, 0xefaf62)
     static let good = pair(0x306752, 0x90ceb1)
+    static let addedLine = pair(0xe4f5e9, 0x19392e)
+    static let addedWord = pair(0xa5e3b8, 0x256244)
+    static let removedLine = pair(0xfdeae7, 0x47282a)
+    static let removedWord = pair(0xfab5ae, 0x833940)
     static let unknown = pair(0x928a80, 0x908880)
 }
 

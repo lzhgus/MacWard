@@ -137,10 +137,7 @@ struct SkillsView: View {
             if row.assessment.added { Text("New skill").fontWeight(.semibold) }
             if !row.assessment.changes.isEmpty {
                 Text("Files changed: \(row.assessment.changes.count)").fontWeight(.semibold)
-                ForEach(row.assessment.changes, id: \.path) { change in
-                    SkillChangeView(change: change)
-                        .id([change.path, change.before?.hash, change.after?.hash])
-                }
+                SkillFiles(changes: row.assessment.changes)
             } else if row.recordedAt != nil && row.snapshot.complete {
                 Text("No changes").note()
             }
@@ -231,9 +228,31 @@ private extension SkillSignal.ID {
     }
 }
 
+private struct SkillFiles: View {
+    let changes: [SkillChange]
+    @State private var viewer = SkillDiff.Viewer()
+    @State private var preferred: String?
+
+    var body: some View {
+        let files = changes.filter { $0.path == "SKILL.md" } + changes.filter { $0.path != "SKILL.md" }
+        LazyVStack(alignment: .leading, spacing: 10) {
+            ForEach(files, id: \.path) { change in
+                SkillChangeView(change: change, viewer: viewer, preferred: change.path == preferred)
+                    .id([change.path, change.before?.hash, change.after?.hash, change.kind.rawValue])
+            }
+        }
+        .task {
+            if preferred == nil { preferred = try? await viewer.preferred(in: files) }
+        }
+    }
+}
+
 private struct SkillChangeView: View {
     let change: SkillChange
-    @State private var expanded = false
+    let viewer: SkillDiff.Viewer
+    let preferred: Bool
+    @State private var manual: Bool?
+    @State private var counts: SkillDiff.Counts?
     @State private var diff: SkillDiff?
 
     private var title: LocalizedStringKey {
@@ -247,12 +266,18 @@ private struct SkillChangeView: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
+        let expanded = manual ?? preferred
+        DisclosureGroup(isExpanded: Binding(get: { manual ?? preferred }, set: { manual = $0 })) {
             if let diff {
                 VStack(alignment: .leading, spacing: 5) {
                     if diff.newExecutable { Label("Now executable", systemImage: "terminal").foregroundStyle(Color.gold) }
-                    if let lines = diff.lines, change.kind != .permission {
-                        ForEach(lines.indices, id: \.self) { i in line(lines[i]) }
+                    if let lines = diff.lines {
+                        if lines.isEmpty { Text("Empty file").note(12) }
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(lines.indices, id: \.self) { index in
+                                DiffRow(line: lines[index])
+                            }
+                        }
                     } else {
                         if change.kind != .permission {
                             Text(SkillRules.secret(change.path) ? "Content changed. No copy was saved." : "Content changed. Line comparison unavailable.").note(12)
@@ -262,32 +287,109 @@ private struct SkillChangeView: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             } else { ProgressView().controlSize(.small) }
         } label: {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: displayPath(change.path)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: displayPath(change.path)).fontWeight(.medium)
+                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
+                if let counts {
+                    HStack(spacing: 5) {
+                        if counts.additions > 0 {
+                            Text(verbatim: "+\(counts.additions)").foregroundStyle(Color.good)
+                        }
+                        if counts.removals > 0 {
+                            Text(verbatim: "−\(counts.removals)").foregroundStyle(Color.warning)
+                        }
+                    }.font(.system(size: 12, weight: .medium).monospacedDigit()).fixedSize()
+                }
                 Text(title).note(12).fixedSize()
             }
         }
         .task(id: expanded) {
-            if expanded { diff = try? await SkillDiff.compute(change) }
-            else { diff = nil }
+            if !expanded {
+                diff = nil
+                if counts != nil { return }
+            }
+            if let result = try? await viewer.diff(change, expanded: expanded), !Task.isCancelled {
+                counts = result.counts
+                if expanded { diff = result }
+            }
+        }
+    }
+}
+
+private struct DiffRow: View {
+    let line: SkillDiff.Line
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content
         }
     }
 
-    @ViewBuilder private func line(_ line: SkillDiff.Line) -> some View {
+    @ViewBuilder private var content: some View {
         if case .folded(let count) = line.kind {
-            Text("Unchanged lines: \(count)").note(12)
+            Button { expanded.toggle() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right").accessibilityHidden(true)
+                    Text("Unchanged lines: \(count)")
+                }
+                .font(.system(size: 12)).foregroundStyle(Color.gold).padding(5)
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+            if expanded {
+                LazyVStack(spacing: 0) {
+                    ForEach(line.folded.indices, id: \.self) { i in DiffContent(line: line.folded[i]) }
+                }
+            }
         } else {
-            let prefix = line.kind == .added ? "+ " : line.kind == .removed ? "− " : "  "
-            Text(verbatim: prefix + line.text)
-                .font(.system(size: 12, weight: line.command ? .semibold : .regular, design: .monospaced))
-                .foregroundStyle(line.kind == .added ? Color.good : line.kind == .removed ? Color.warning : Color.ink)
-                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            if line.command { Label("Command", systemImage: "terminal").note(12) }
-            if !line.hosts.isEmpty {
-                Label { Text(verbatim: line.hosts.joined(separator: ", ")).textSelection(.enabled) }
-                    icon: { Image(systemName: "globe") }.note(12)
+            DiffContent(line: line)
+        }
+    }
+}
+
+private struct DiffContent: View {
+    let line: SkillDiff.Line
+
+    private var content: AttributedString {
+        var text = AttributedString(line.text)
+        for range in line.highlights {
+            if let start = AttributedString.Index(range.lowerBound, within: text),
+               let end = AttributedString.Index(range.upperBound, within: text) {
+                text[start..<end].backgroundColor = line.kind == .added ? Color.addedWord : Color.removedWord
             }
         }
+        return text
+    }
+
+    private func number(_ value: Int?) -> some View {
+        Text(verbatim: value.map(String.init) ?? "")
+            .font(.system(size: 11).monospacedDigit()).foregroundStyle(Color.muted)
+            .frame(width: 29, alignment: .trailing)
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            number(line.oldNumber)
+            number(line.newNumber)
+            Text(verbatim: line.kind == .added ? "+" : line.kind == .removed ? "−" : "")
+                .fontWeight(.semibold).foregroundStyle(line.kind == .added ? Color.good : Color.warning)
+                .frame(width: 10)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(content)
+                    .fontWeight(line.command ? .semibold : .regular)
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                if line.missingNewline { Text("No newline at end of file").note(12) }
+                if line.command { Label("Command", systemImage: "terminal").note(12) }
+                if !line.hosts.isEmpty {
+                    Label { Text(verbatim: line.hosts.joined(separator: ", ")).textSelection(.enabled) }
+                        icon: { Image(systemName: "globe") }.note(12)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.system(size: 12, design: .monospaced)).foregroundStyle(Color.ink)
+        .padding(.trailing, 6).padding(.vertical, 3)
+        .background(line.kind == .added ? Color.addedLine : line.kind == .removed ? Color.removedLine : Color.clear)
     }
 }

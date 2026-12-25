@@ -658,6 +658,126 @@ final class SkillTests: XCTestCase {
         }
     }
 
+    private func change(_ old: String?, _ new: String?, path: String = "SKILL.md") -> SkillChange {
+        func file(_ text: String) -> SkillFile {
+            SkillFile(path: path, kind: .file, hash: "", size: text.utf8.count, executable: false, text: text)
+        }
+        return SkillChange(kind: old == nil ? .added : new == nil ? .removed : .modified,
+                           path: path, before: old.map(file), after: new.map(file))
+    }
+
+    private func displayed(_ old: String?, _ new: String?) async throws -> [SkillDiff.Line] {
+        let result = try await SkillDiff.Viewer().diff(change(old, new), expanded: true)
+        return try XCTUnwrap(result.lines)
+    }
+
+    func testViewerLineNumbersAndCounts() async throws {
+        let viewer = SkillDiff.Viewer()
+        let input = change("A\nB\nC\nD", "A\nX\nY\nC\nD")
+        let summary = try await viewer.diff(input, expanded: false)
+        let detail = try await viewer.diff(input, expanded: true)
+        XCTAssertNil(summary.lines)
+        XCTAssertEqual(summary.counts, .init(additions: 2, removals: 1))
+        XCTAssertEqual(detail.counts, summary.counts)
+        XCTAssertEqual(detail.lines?.map(\.oldNumber), [1, 2, nil, nil, 3, 4])
+        XCTAssertEqual(detail.lines?.map(\.newNumber), [1, nil, 2, 3, 4, 5])
+        let added = try await viewer.diff(change(nil, "A\n\nB\n"), expanded: true)
+        XCTAssertEqual(added.counts, .init(additions: 3, removals: 0))
+        XCTAssertEqual(added.lines?.map(\.newNumber), [1, 2, 3])
+        XCTAssertEqual(added.lines?.map(\.text), ["A", "", "B"])
+        let removed = try await viewer.diff(change("A\nB", nil), expanded: true)
+        XCTAssertEqual(removed.counts, .init(additions: 0, removals: 2))
+        XCTAssertEqual(removed.lines?.map(\.oldNumber), [1, 2])
+        XCTAssertEqual(removed.lines?.map(\.newNumber), [nil, nil])
+        let empty = try await viewer.diff(change(nil, ""), expanded: true)
+        XCTAssertEqual(empty.lines, [])
+        XCTAssertNil(empty.counts)
+    }
+
+    func testViewerLineEndingsAndTerminalCompatibility() async throws {
+        let lines = try await displayed("first\r\nlast", "first\nlast")
+        XCTAssertEqual(lines.map(\.text), ["first⟨U+000D⟩", "first", "last"])
+        XCTAssertEqual(lines.map(\.oldNumber), [1, nil, 2])
+        XCTAssertEqual(lines.map(\.newNumber), [nil, 1, 2])
+        let final = try await displayed("note", "note\n")
+        XCTAssertEqual(final.map(\.kind), [.removed, .added])
+        XCTAssertEqual(final.map(\.missingNewline), [true, false])
+        let terminal = try await SkillDiff.compute(change("note", "note\n"))
+        XCTAssertEqual(terminal.lines?.map(\.kind), [.context, .added])
+        XCTAssertEqual(terminal.lines?.map(\.text), ["note", ""])
+    }
+
+    private func marked(_ line: SkillDiff.Line) -> [String] {
+        line.highlights.map { String(line.text[$0]) }
+    }
+
+    func testViewerPairsAdjacentEditsInOrder() async throws {
+        let lines = try await displayed("Meet on Monday.\n每周一整理纪要。", "Meet on Friday.\n每周五整理纪要。\nNext steps")
+        XCTAssertEqual(lines.map(marked), [["Monday"], ["一"], ["Friday"], ["五"], []])
+        let rewrite = try await displayed("Read each agenda item.", "Group tasks by owner.")
+        XCTAssertEqual(rewrite.map(marked), [[], []])
+        let long = String(repeating: "a", count: 1024)
+        let oversized = try await displayed("Send notes to Amy " + long, "Send notes to Lee " + long)
+        XCTAssertEqual(oversized.map(marked), [[], []])
+    }
+
+    func testViewerVisibleEscapesAndEmojiOffsets() async throws {
+        let lines = try await displayed("👍🏽 Send \u{200b}notes on Monday.", "👍🏻 Send \u{202e}notes on Friday.")
+        XCTAssertEqual(lines.map(marked), [["👍🏽", "⟨U+200B⟩", "Monday"], ["👍🏻", "⟨U+202E⟩", "Friday"]])
+        let inserted = try await displayed("按负责人分组。", "按负责\u{200b}人分组。")
+        XCTAssertEqual(inserted.map(marked), [[], ["⟨U+200B⟩"]])
+    }
+
+    func testViewerUnfoldsAllContextWithOriginalNumbers() async throws {
+        let old = (1...28).map { "Item \($0)" }
+        var new = old
+        new.remove(at: 20)
+        new.insert("Extra", at: 6)
+        let lines = try await displayed(old.joined(separator: "\n"), new.joined(separator: "\n"))
+        XCTAssertEqual(lines.filter { !$0.folded.isEmpty }.count, 3)
+        let all = lines.flatMap { $0.folded.isEmpty ? [$0] : $0.folded }
+        XCTAssertEqual(all.filter { $0.oldNumber != nil }.map(\.text), old)
+        XCTAssertEqual(all.filter { $0.newNumber != nil }.map(\.text), new)
+        XCTAssertEqual(all.compactMap(\.oldNumber), Array(1...28))
+        XCTAssertEqual(all.compactMap(\.newNumber), Array(1...28))
+    }
+
+    func testViewerSkipsUnavailableAndBoundsComparison() async throws {
+        let viewer = SkillDiff.Viewer()
+        let secret = SkillFile(path: ".env", kind: .file, hash: "", size: 12, executable: false)
+        let hidden = SkillChange(kind: .added, path: secret.path, before: nil, after: secret)
+        let tooLong = change(nil, String(repeating: "x\n", count: 4001))
+        let valid = change(nil, String(repeating: "x\n", count: 4000), path: "agenda.md")
+        let preferred = try await viewer.preferred(in: [tooLong, hidden, valid])
+        XCTAssertEqual(preferred, valid.path)
+        for item in [tooLong, hidden] {
+            let result = try await viewer.diff(item, expanded: true)
+            XCTAssertNil(result.lines)
+            XCTAssertNil(result.counts)
+        }
+        let result = try await viewer.diff(valid, expanded: false)
+        XCTAssertEqual(result.counts, .init(additions: 4000, removals: 0))
+    }
+
+    func testViewerKeepsBothSidesOfFullRewriteAndHonorsCancellation() async throws {
+        let viewer = SkillDiff.Viewer()
+        let input = change(String(repeating: "Old agenda item\n", count: 4000),
+                           String(repeating: "New agenda item\n", count: 4000))
+        let result = try await viewer.diff(input, expanded: true)
+        XCTAssertEqual(result.counts, .init(additions: 4000, removals: 4000))
+        let lines = try XCTUnwrap(result.lines)
+        XCTAssertEqual(lines.count, 8000)
+        XCTAssertEqual(lines[3999].oldNumber, 4000)
+        XCTAssertEqual(lines[4000].newNumber, 1)
+        XCTAssertEqual(lines.last?.newNumber, 4000)
+        XCTAssertEqual(marked(lines[7999]), ["New"])
+        let job = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await viewer.diff(input, expanded: false)
+        }
+        do { _ = try await job.value; XCTFail("Expected cancellation") } catch is CancellationError {}
+    }
+
     private func diff(_ old: String?, _ new: String?) async throws -> SkillDiff {
         func file(_ text: String?, executable: Bool = false) -> SkillFile {
             SkillFile(path: "x", kind: .file, hash: "", size: text?.utf8.count ?? 17, executable: executable, text: text)
