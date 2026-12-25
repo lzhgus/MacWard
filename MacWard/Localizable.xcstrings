@@ -1457,22 +1457,6 @@
         }
       }
     },
-    "Preview AI access and system settings with sample data. No files or settings are read.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preview AI access and system settings with sample data. No files or settings are read."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用示例数据预览 AI 权限和系统设置，不读取本机文件或配置。"
-          }
-        }
-      }
-    },
     "Privacy & Security › FileVault": {
       "localizations": {
         "en": {
@@ -7265,22 +7249,6 @@
         }
       }
     },
-    "Check timed out. Results weren’t updated.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check timed out. Results weren’t updated."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检查超时，结果没有更新。"
-          }
-        }
-      }
-    },
     "MacWard, new issues": {
       "localizations": {
         "en": {
@@ -8477,6 +8445,1094 @@
           "stringUnit": {
             "state": "translated",
             "value": "以下内容按我们核对过的规则推断，你的版本可能不一样。"
+          }
+        }
+      }
+    },
+    "%@ can run commands without asking on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can run commands without asking on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在这台 Mac 上可以不经询问运行命令。"
+          }
+        }
+      }
+    },
+    "%@ normally asks before running commands on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ normally asks before running commands on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在这台 Mac 上运行命令前通常会先询问。"
+          }
+        }
+      }
+    },
+    "%lld skills to review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skills to review: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个技能建议查看"
+          }
+        }
+      }
+    },
+    "%lld → %lld bytes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld → %lld bytes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld → %lld 字节"
+          }
+        }
+      }
+    },
+    "Added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增"
+          }
+        }
+      }
+    },
+    "Automatic actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic actions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动操作"
+          }
+        }
+      }
+    },
+    "Automatic checks keep the last results for project folders.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic checks keep the last results for project folders."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查会保留上次手动检查项目文件夹的结果。"
+          }
+        }
+      }
+    },
+    "Automatic script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic script"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动运行脚本"
+          }
+        }
+      }
+    },
+    "Bundled packages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundled packages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自带软件包"
+          }
+        }
+      }
+    },
+    "Bundled program": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundled program"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自带程序"
+          }
+        }
+      }
+    },
+    "Changes are relative to the first check or your last review. Earlier issues may go unnoticed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes are relative to the first check or your last review. Earlier issues may go unnoticed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与首次检查或上次查看时的记录比较。更早就存在的问题可能看不到。"
+          }
+        }
+      }
+    },
+    "Command": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命令"
+          }
+        }
+      }
+    },
+    "Commands without approval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commands without approval"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行命令无需确认"
+          }
+        }
+      }
+    },
+    "Compared with %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对比记录时间为 %@"
+          }
+        }
+      }
+    },
+    "Content changed. Line comparison unavailable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content changed. Line comparison unavailable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容已变，无法逐行对比。"
+          }
+        }
+      }
+    },
+    "Content changed. No copy was saved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content changed. No copy was saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容已变，未保存副本。"
+          }
+        }
+      }
+    },
+    "Couldn’t delete the skill records for this folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t delete the skill records for this folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法删除此文件夹的技能记录。"
+          }
+        }
+      }
+    },
+    "Couldn’t delete the skill records. Check folder permissions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t delete the skill records. Check folder permissions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法删除技能记录，请检查文件夹权限。"
+          }
+        }
+      }
+    },
+    "Couldn’t save the skill record. Check folder permissions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save the skill record. Check folder permissions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存技能记录，请检查文件夹权限。"
+          }
+        }
+      }
+    },
+    "Credentials and network access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credentials and network access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "凭证与联网请求"
+          }
+        }
+      }
+    },
+    "Encoded script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encoded script"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含编码内容的脚本"
+          }
+        }
+      }
+    },
+    "Files changed: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files changed: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个文件有变化"
+          }
+        }
+      }
+    },
+    "First recorded %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First recorded %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次记录于 %@"
+          }
+        }
+      }
+    },
+    "Hidden characters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden characters"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏字符"
+          }
+        }
+      }
+    },
+    "Incomplete check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查不完整"
+          }
+        }
+      }
+    },
+    "Invisible characters can hide text or change its reading order.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invisible characters can hide text or change its reading order."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不可见字符可能隐藏文字，或改变文字的显示顺序。"
+          }
+        }
+      }
+    },
+    "Known file match": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known file match"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与已知文件匹配"
+          }
+        }
+      }
+    },
+    "Link changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link changed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接已变更"
+          }
+        }
+      }
+    },
+    "Mark all without signals as reviewed (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark all without signals as reviewed (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部标记为已查看（无信号，%lld 个）"
+          }
+        }
+      }
+    },
+    "Mark as reviewed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as reviewed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记为已查看"
+          }
+        }
+      }
+    },
+    "Modified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已修改"
+          }
+        }
+      }
+    },
+    "New skill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New skill"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增技能"
+          }
+        }
+      }
+    },
+    "No changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有变化"
+          }
+        }
+      }
+    },
+    "No longer executable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer executable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再可执行"
+          }
+        }
+      }
+    },
+    "No skills found for supported tools.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No skills found for supported tools."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到受支持工具会加载的技能。"
+          }
+        }
+      }
+    },
+    "Now executable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now executable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现可执行"
+          }
+        }
+      }
+    },
+    "Once this skill is active, Claude Code can run commands without asking you first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once this skill is active, Claude Code can run commands without asking you first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用这个技能后，Claude Code 运行命令可以不再询问你。"
+          }
+        }
+      }
+    },
+    "Pause use of this skill. Compare it with its source and move it out of the skills folder in Finder if you don’t need it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause use of this skill. Compare it with its source and move it out of the skills folder in Finder if you don’t need it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先暂停使用这个技能，对照来源检查内容。如果不需要，可在访达中把它移出技能文件夹。"
+          }
+        }
+      }
+    },
+    "Preview AI access, skills and system settings with sample data.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview AI access, skills and system settings with sample data."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用示例数据预览 AI 权限、技能和系统设置。"
+          }
+        }
+      }
+    },
+    "Record unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record unreadable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取记录"
+          }
+        }
+      }
+    },
+    "Removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除"
+          }
+        }
+      }
+    },
+    "Review agent skills": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review agent skills"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看技能变更"
+          }
+        }
+      }
+    },
+    "Save local copies of small text files to compare skills. Turning this off deletes all skill records.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save local copies of small text files to compare skills. Turning this off deletes all skill records."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机保存小型文本文件的副本，用于比较技能变化。关闭后会删除全部技能记录。"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达中显示"
+          }
+        }
+      }
+    },
+    "Skill Changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill Changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技能变更"
+          }
+        }
+      }
+    },
+    "Skill locations": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill locations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技能位置"
+          }
+        }
+      }
+    },
+    "Skill records stay on this Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill records stay on this Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技能记录只保存在这台 Mac 上"
+          }
+        }
+      }
+    },
+    "Skills found: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skills found: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %lld 个技能"
+          }
+        }
+      }
+    },
+    "Skips synced and hidden skill folders, bundled plugin skills, commands and system skills.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skips synced and hidden skill folders, bundled plugin skills, commands and system skills."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不检查 synced 和隐藏的技能文件夹、插件自带的技能、commands 目录和系统级技能。"
+          }
+        }
+      }
+    },
+    "Some checks timed out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some checks timed out."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分检查超时。"
+          }
+        }
+      }
+    },
+    "Some skills couldn’t be checked. Check again to refresh the results.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some skills couldn’t be checked. Check again to refresh the results."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分技能未能检查，请重新检查。"
+          }
+        }
+      }
+    },
+    "Temporary web address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporary web address"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时网址"
+          }
+        }
+      }
+    },
+    "The check was incomplete. You can’t mark this skill as reviewed yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check was incomplete. You can’t mark this skill as reviewed yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查不完整，暂时无法将这个技能标记为已查看。"
+          }
+        }
+      }
+    },
+    "The file matches one listed in a report on malicious skills.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file matches one listed in a report on malicious skills."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件与恶意技能分析报告中列出的一个文件相同。"
+          }
+        }
+      }
+    },
+    "The first check saves copies of small text files for comparison. Turn off Skill Changes in Settings to delete them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first check saves copies of small text files for comparison. Turn off Skill Changes in Settings to delete them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次检查会保存小型文本文件的副本，供以后比较。在设置里关闭“技能变更”即可删除。"
+          }
+        }
+      }
+    },
+    "The previous record contained suspicious code that no longer appears in this version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous record contained suspicious code that no longer appears in this version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次记录中有可疑代码，当前版本里已找不到这段代码。"
+          }
+        }
+      }
+    },
+    "The record couldn’t be read. Review the skill to save a new record.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The record couldn’t be read. Review the skill to save a new record."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取记录。查看技能后，可重新保存记录。"
+          }
+        }
+      }
+    },
+    "The same script refers to saved credentials and includes network requests.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same script refers to saved credentials and includes network requests."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一个脚本既涉及已保存的凭证，也包含联网请求。"
+          }
+        }
+      }
+    },
+    "The skill asks the AI tool to run a script automatically.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill asks the AI tool to run a script automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个技能要求 AI 工具自动运行脚本。"
+          }
+        }
+      }
+    },
+    "The skill changed again. Check again before marking it as reviewed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill changed again. Check again before marking it as reviewed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技能内容又变了。请重新检查后再标记为已查看。"
+          }
+        }
+      }
+    },
+    "The skill includes a compiled program. Check its source before using it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill includes a compiled program. Check its source before using it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个技能包含编译好的程序，使用前请核对来源。"
+          }
+        }
+      }
+    },
+    "The skill includes a node_modules folder. Check where the packages came from.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill includes a node_modules folder. Check where the packages came from."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个技能包含 node_modules 文件夹，请核对软件包来源。"
+          }
+        }
+      }
+    },
+    "This address uses a temporary hosting service. Check where it leads.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This address uses a temporary hosting service. Check where it leads."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个网址使用临时托管服务，请核对它指向的内容。"
+          }
+        }
+      }
+    },
+    "This replacement file suggests the original script may have run. On macOS, researchers observed device information being sent. They saw credential theft and backdoors only on Windows.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This replacement file suggests the original script may have run. On macOS, researchers observed device information being sent. They saw credential theft and backdoors only on Windows."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个替代文件表明原脚本可能运行过。研究人员在 macOS 上观察到设备信息回传，只在 Windows 上观察到窃取凭证和安装后门的行为。"
+          }
+        }
+      }
+    },
+    "This script contains a long encoded string and code that can run or unpack other code.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This script contains a long encoded string and code that can run or unpack other code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个脚本既包含很长的编码字符串，也包含能运行或解压其他代码的指令。"
+          }
+        }
+      }
+    },
+    "This skill can run its own commands automatically at certain times, such as when a tool starts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This skill can run its own commands automatically at certain times, such as when a tool starts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个技能可以在特定时机自动运行自己的命令，例如工具启动时。"
+          }
+        }
+      }
+    },
+    "Unchanged lines: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unchanged lines: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省略了 %lld 行未改动的内容"
+          }
+        }
+      }
+    },
+    "We couldn’t verify whether %@ can run commands without asking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify whether %@ can run commands without asking."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认 %@ 能否不经询问运行命令。"
           }
         }
       }

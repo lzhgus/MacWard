@@ -165,7 +165,7 @@ enum SkillRules {
             number += 1
             if Task.isCancelled || .now >= deadline { stop = true; return }
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if number == 1 && trimmed == "---" { front = true; return }
+            if number == 1 && (trimmed == "---" || trimmed == "\u{FEFF}---") { front = true; return }
             if front && trimmed == "---" {
                 front = false
                 body += header

@@ -222,7 +222,7 @@ private struct MainView: View {
                             Label("Check project folder", systemImage: "folder.badge.plus").actionStyle()
                         }.disabled(model.isChecking)
                     }
-                    if model.timedOut && model.page != .updates { Text("Check timed out. Results weren’t updated.").note(12) }
+                    if model.timedOut && model.page != .updates { Text("Some checks timed out.").note(12) }
                     headerButton
                 }
                 .padding(.horizontal, 30).frame(height: 58)
@@ -294,6 +294,7 @@ private struct MainView: View {
                     }
                 }
                 .accessibilityLabel(Text(page.title))
+                .accessibilityValue(model.count(page).map { Text(verbatim: String($0)) } ?? Text(""))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
             }
@@ -354,7 +355,7 @@ private struct MainView: View {
                         .foregroundStyle(Color.unknown).accessibilityHidden(true)
                     model.headline.font(.system(size: 26, weight: .semibold))
                     if model.isSample {
-                        Text("Preview AI access and system settings with sample data. No files or settings are read.")
+                        Text("Preview AI access, skills and system settings with sample data.")
                             .note().multilineTextAlignment(.center)
                     }
                 }
@@ -365,8 +366,13 @@ private struct MainView: View {
                     checkupFact("desktopcomputer", "Checked on this Mac",
                                 "No account needed. Your results aren’t uploaded.")
                     Divider()
-                    checkupFact("slider.horizontal.3", "Nothing changes without you",
-                                "You’ll see each change and confirm it first.")
+                    if model.skillsEnabled {
+                        checkupFact("doc.text.magnifyingglass", "Skill records stay on this Mac",
+                                    "The first check saves copies of small text files for comparison. Turn off Skill Changes in Settings to delete them.")
+                    } else {
+                        checkupFact("slider.horizontal.3", "Nothing changes without you",
+                                    "You’ll see each change and confirm it first.")
+                    }
                 }.card()
                 VStack(spacing: 10) {
                     Button { model.scan() } label: {
@@ -384,6 +390,7 @@ private struct MainView: View {
             case .access:
                 if model.accessChecked { AccessView(model: model) }
                 else { Text("Not checked").note() }
+            case .skills: SkillsView(model: model)
             case .system: SystemView(model: model)
             case .updates: UpdateView(updates: model.updates)
             }
@@ -420,16 +427,29 @@ private struct MenuPanel: View {
                 if model.lastWasAutomatic && model.accessChecked && !model.projectFolders.isEmpty {
                     model.projectTime.note(12)
                 }
-                if model.timedOut { Text("Check timed out. Results weren’t updated.").note(12) }
+                if model.timedOut { Text("Some checks timed out.").note(12) }
                 if model.isSample { Text("Sample data").note(12) }
             }.padding(8)
             Divider()
-            let height = [Page.access, .system].reduce(CGFloat(93)) { total, page in
+            let height = [Page.access, .system].reduce(CGFloat(124)) { total, page in
                 total + (collapsed.contains(page) ? 0 : CGFloat(model.menuItems(page).count) * (page == .access ? 48 : 32))
             }
             ScrollView {
                 VStack(spacing: 0) {
                     group(.access)
+                    Button {
+                        dismiss()
+                        show(.skills)
+                    } label: {
+                        HStack {
+                            Label(Page.skills.title, systemImage: Page.skills.icon).bold()
+                            Spacer()
+                            if let report = model.skills {
+                                if report.state == .unknown { Status(state: .unknown) }
+                                else { Text(verbatim: "\(model.count(.skills) ?? 0)").monospacedDigit() }
+                            } else { Text("Not checked").note(12) }
+                        }.padding(.leading, 21).padding(.trailing, 8).frame(height: 31).contentShape(Rectangle())
+                    }.keyboardShortcut("3")
                     group(.system)
                     Button {
                         dismiss()
@@ -442,7 +462,7 @@ private struct MenuPanel: View {
                                 Text("\(count) available").note(12)
                             }
                         }.padding(.leading, 21).padding(.trailing, 8).frame(height: 31).contentShape(Rectangle())
-                    }.keyboardShortcut("4")
+                    }.keyboardShortcut("5")
                 }
             }.frame(height: min(244, height))
             Divider()

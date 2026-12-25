@@ -33,6 +33,13 @@ struct SkillSnapshot: Equatable {
     var agents: Set<Agent> { Set(locations.flatMap(\.agents)) }
     var folder: String? { locations.first?.scope.folder }
 
+    // Keep copies only in the changes that can be expanded for a diff.
+    var withoutCopies: Self {
+        var value = self
+        for i in value.files.indices { value.files[i].text = nil }
+        return value
+    }
+
     mutating func add(_ signal: SkillSignal) {
         if signals.filter({ $0.id == signal.id }).count < 5 { signals.append(signal) }
     }
@@ -59,9 +66,9 @@ enum Skills {
     static func scan(files: LocalFiles, installed: Set<Agent>, folders: [String],
                      deadline: ContinuousClock.Instant = .now + .seconds(10),
                      limits: Limits = Limits(), known: Set<String> = SkillRules.known,
-                     beforeCheck: ((String) -> Void)? = nil) -> SkillScan {
+                     retained: [String: [SkillLocation]] = [:], beforeCheck: ((String) -> Void)? = nil) -> SkillScan {
         let reader = SkillReader(files, deadline, limits, known, beforeCheck)
-        return reader.scan(installed, folders)
+        return reader.scan(installed, folders, retained)
     }
 
     static func reread(_ skill: SkillSnapshot, files: LocalFiles, known: Set<String>) throws -> SkillSnapshot {
@@ -101,7 +108,7 @@ private final class SkillReader {
 
     private var expired: Bool { Task.isCancelled || .now >= deadline }
 
-    func scan(_ installed: Set<Agent>, _ folders: [String]) -> SkillScan {
+    func scan(_ installed: Set<Agent>, _ folders: [String], _ retained: [String: [SkillLocation]]) -> SkillScan {
         let shared: [(String, Set<Agent>)] = [
             (".claude/skills", [.claude, .grok]), (".agents/skills", [.codex, .pi, .gemini, .grok, .agy]),
             (".gemini/skills", [.gemini]), (".grok/skills", [.grok]), (".cursor/skills", [.grok])
@@ -132,7 +139,10 @@ private final class SkillReader {
                 result.complete = false
                 continue
             }
-            let skill = result.skills[i]
+            var skill = result.skills[i]
+            // A shared skill can also have a project-only loader. Reuse its last known
+            // location without traversing the project during an automatic check.
+            if skill.folder == nil, let locations = retained[skill.path] { skill.locations += locations }
             result.skills[i] = read(skill, access(skill.locations[0].scope))
         }
         if result.skills.contains(where: { !$0.complete }) { result.complete = false }
@@ -309,7 +319,7 @@ private final class SkillReader {
                     guard fstat(directory, &opened) == 0, matches(info, opened) else { throw Failure.changed }
                     try walk(directory, path + "/", files, &skill, &budget)
                 } else {
-                    try entry(fd, name, path, info, &skill, &budget)
+                    try autoreleasepool { try entry(fd, name, path, info, &skill, &budget) }
                 }
             } catch { skill.complete = false }
         }
@@ -354,7 +364,11 @@ private final class SkillReader {
         let hash = SkillFile.digest(data)
         var item = SkillFile(path: path, kind: mode == S_IFREG ? .file : .link, hash: hash,
                              size: data.count, executable: executable)
-        let text = data.count <= max(limits.rules, limits.text) ? String(data: data, encoding: .utf8) : nil
+        // Preserve a UTF-8 BOM in the copy so its bytes still match the recorded digest.
+        var text = data.count <= max(limits.rules, limits.text) ? String(data: data, encoding: .utf8) : nil
+        if data.starts(with: [0xef, 0xbb, 0xbf]), let decoded = text, decoded.utf8.count < data.count {
+            text = "\u{FEFF}" + decoded
+        }
         if let text, !SkillRules.secret(path), data.count <= limits.text, data.count <= limits.copies - budget.copied {
             item.text = text
             budget.copied += data.count

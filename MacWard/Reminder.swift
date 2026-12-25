@@ -149,11 +149,17 @@ struct IssueBaseline {
 
     mutating func removeProject(_ folder: String) {
         guard let id = Scope.project(folder).folderID else { return }
-        levels = levels?.filter { !$0.key.hasPrefix(id + "|") }
+        levels = levels?.filter { !$0.key.hasPrefix(id + "|") && !$0.key.hasPrefix("skill|" + id + "|") }
+    }
+
+    mutating func clearSkills(_ row: SkillRow? = nil) {
+        if let row { levels?[row.baselineKey] = nil }
+        else { levels = levels?.filter { !$0.key.hasPrefix("skill|") } }
     }
 
     mutating func compare(tools: [Tool], settings: [SystemItem], allowed: AllowedRisks,
-                          checkedProjects: Set<String> = [], sessionsChecked: Bool = false) -> Int {
+                          checkedProjects: Set<String> = [], sessionsChecked: Bool = false,
+                          skills: SkillReport? = nil, automatic: Bool = false) -> Int {
         let previous = levels
         var next = previous ?? [:]
         // Several sessions can share a key. Only the highest level participates,
@@ -192,6 +198,20 @@ struct IssueBaseline {
         for (key, result) in current {
             if let previous, result.notify, result.level > previous[key, default: 0] { count += 1 }
             next[key] = result.level == 0 ? nil : result.level
+        }
+        if let skills {
+            if skills.complete {
+                next = next.filter { !$0.key.hasPrefix(automatic ? "skill|user|" : "skill|") }
+            }
+            var fresh = false
+            for row in skills.rows where !automatic || row.snapshot.folder == nil {
+                let key = row.baselineKey
+                if row.state == .unknown { next[key] = previous?[key]; continue }
+                let level = row.state == .high ? 2 : row.state == .attention ? 1 : 0
+                if let previous, level > previous[key, default: 0] { fresh = true }
+                next[key] = level == 0 ? nil : level
+            }
+            if fresh && !skills.first { count += 1 }
         }
         levels = next
         return count

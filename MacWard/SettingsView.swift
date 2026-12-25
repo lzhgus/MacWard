@@ -43,6 +43,12 @@ struct SettingsView: View {
             }.disabled(model.isSample || model.isolated)
             Section {
                 Toggle("AI Access", isOn: Binding(get: { model.accessEnabled }, set: { model.setEnabled($0) }))
+                Toggle(isOn: Binding(get: { model.skillsEnabled }, set: { model.setSkillsEnabled($0) })) {
+                    Text("Skill Changes")
+                    Text("Save local copies of small text files to compare skills. Turning this off deletes all skill records.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !model.skillsEnabled, let notice = model.skillNotice { Text(notice).note(12) }
                 ForEach(SystemCheck.Group.allCases, id: \.self) { group in
                     DisclosureGroup {
                         ForEach(group.checks, id: \.self) { check in

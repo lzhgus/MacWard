@@ -4,7 +4,7 @@
 
 [English](README.md) · [私密报告安全问题](SECURITY.md)
 
-MacWard 检查六款 AI 工具的权限（Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI），以及最多 20 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
+MacWard 检查六款 AI 工具的权限（Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI），对比本地技能的变化，并检查最多 20 项 macOS 安全设置。你可以看到它们在当前权限下**能做什么**。MacWard 无法判断它们实际做过什么。
 
 **[下载 Mac 版](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [官网](https://macward.lzhgus.com/zh/) · [从源码构建](#从源码构建)
 
@@ -35,9 +35,26 @@ MacWard 检查六款 AI 工具的权限（Claude Code、Codex、Pi、Gemini CLI�
 
 **更多信息**只供参考，不计入结果，例如防火墙放行了哪些 App、时间机器有没有设置备份目的地。
 
+## 查看技能变更
+
+打开 **技能变更**（⌘3），可以逐个文件查看改动，同时看到加载该技能的工具在这台 Mac 上能否免确认运行命令。MacWard 会查看工具的默认设置，有项目级依据时优先采用。关掉“AI 权限”后，仍能比较技能文件，但无法确认工具的命令权限。
+
+首次检查时，MacWard 会记录能完整读取的技能。新添加的项目文件夹也会单独建立首次记录。首次记录不发通知，发现的信号仍会显示。之后每次都和这份记录比较，直到你点 **标记为已查看**。保存前会重新读取技能，确认内容没再变化。只有不含信号的新增或变更才能批量标记。
+
+| 结果 | 含义 |
+| --- | --- |
+| **警告** | 文件与已知哈希匹配，脚本同时含有长编码串和动态执行代码，或技能要求自动运行脚本且可以免确认运行。记录中出现过的可疑代码即使后来被替换，仍会提示。 |
+| **建议查看** | 新增技能，文件、可执行权限或链接有变化，或发现自带程序、隐藏文字、临时网址、同一脚本涉及凭证和联网等信号。Claude Code 技能还可能申请免确认运行命令，或设置自动操作。 |
+| **无法确认** | 记录读不了、链接指向检查范围以外的位置、文件没读完或超出限制。已经找到的变化和信号仍会显示。 |
+| **正常** | 文件与记录一致，没有待查看的信号。 |
+
+看到警告时，先暂停使用这个技能，对照来源检查文件。如果不再需要，可以在访达中把它移出技能文件夹。发现替代文件，意味着原脚本可能运行过。[JFrog 报告](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)提到，研究人员在 macOS 上观察到设备信息回传，只在 Windows 上观察到窃取凭证和安装后门的行为。技能规则和文件哈希最近核对于 **2026 年 12 月 24 日**。
+
+MacWard 不执行技能代码，也不干预技能运行。两次检查之间出现、运行又改回的内容，以及首次检查前就存在的问题，都可能看不到。以你的身份运行的程序也能修改本机记录。
+
 ## 有变化时提醒你
 
-第一次体检后，MacWard 开着时会每天自动检查一次。你可以在 **设置** 里改成每 6 小时或只手动检查，也可以关掉不需要的检查项。自动检查会跳过项目文件夹。发现新问题时，菜单栏图标上会出现一个小圆点。通知和登录时打开默认关闭，由你决定要不要开。
+第一次体检后，MacWard 开着时会每天自动检查一次。你可以在 **设置** 里改成每 6 小时或只手动检查，也可以关掉不需要的检查项。自动检查会跳过项目文件夹，保留上次手动检查的项目结果。一次检查中，技能变更最多计为一个新问题。发现新问题时，菜单栏图标上会出现一个小圆点。通知和登录时打开默认关闭，由你决定要不要开。
 
 **应用更新**可以对照 [Homebrew Cask](https://formulae.brew.sh/cask/) 的公开版本表，看看“应用程序”文件夹里哪些 App 有较新的版本。这项功能默认关闭。有些 App 对不上，会显示无法确认。MacWard 不会替你下载或安装更新。
 
@@ -50,11 +67,11 @@ MacWard 检查六款 AI 工具的权限（Claude Code、Codex、Pi、Gemini CLI�
 | **无法确认** | 现有依据不足以判断。可以在详情里查看缺少什么。 |
 | **正常** | 按本次检查的范围和规则，没有发现这项问题。正常不等于安全。 |
 
-如果你了解并接受风险，可以点 **我知道了，不再提醒**。这只会关闭提醒，风险仍然存在。你可以随时点 **恢复提醒**，情况变得更危险时也可能再次收到提醒。
+对于“AI 权限”和“系统安全”，如果你了解并接受风险，可以点 **我知道了，不再提醒**。这只会关闭提醒，风险仍然存在。你可以随时点 **恢复提醒**，情况变得更危险时也可能再次收到提醒。
 
 MacWard 不是杀毒软件。它不分析项目脚本、钩子、扩展或 MCP 服务具体会做什么。如果发现暂不支持的 AI 工具，例如 OpenCode、Copilot CLI 或 Cursor，只会列出名字，不做检查。
 
-规则最近核对于 **2026 年 12 月 23 日**，对应这些版本：
+AI 权限规则最近核对于 **2026 年 12 月 23 日**，对应这些版本：
 
 | 工具 | 版本 |
 | --- | --- |
@@ -80,6 +97,8 @@ MacWard 不是杀毒软件。它不分析项目脚本、钩子、扩展或 MCP �
 <details>
 <summary>检查时可能读取哪些内容</summary>
 
+- **技能目录**　只检查已安装或正在运行的工具对应的目录。从 `~/.claude/skills`、`~/.agents/skills`、`~/.codex/skills`、`~/.gemini/skills`、`~/.pi/agent/skills`、`~/.grok/skills`、`~/.cursor/skills`、`~/.gemini/config/skills` 和 `~/.gemini/antigravity-cli/skills` 向下最多找四层，查找含 `SKILL.md` 的文件夹。手动检查还会查看所选项目里的 `.claude/skills`、`.agents/skills`、`.gemini/skills`、`.pi/skills`、`.grok/skills` 和 `.cursor/skills`。
+- **跳过的内容**　查找技能时跳过 `synced` 和以点开头的目录（如 `.system`）。不检查插件自带的技能、`commands/` 和 `/etc/codex/skills`。技能内部跳过 `.git`、`__pycache__` 和 `.DS_Store`。链接安装的技能会先检查目标位置。技能内部的链接只记录指向，不跟随打开。
 - **工具设置**　读取 `~/.claude/settings.json`、`~/.codex/config.toml`，判断项目信任时还会读取 `~/.claude.json`。也会检查 `/Library/Managed Preferences/` 下两款工具的托管偏好、`/Library/Application Support/ClaudeCode/` 下的 `managed-settings.json` 和 `managed-settings.d/`，以及 `/etc/codex/` 下的 `config.toml`、`managed_config.toml` 和 `requirements.toml`。
 - **其他工具设置**　Pi：`~/.pi/agent/` 下的 `settings.json` 和 `trust.json`。Gemini CLI：`~/.gemini/` 下的 `settings.json` 和 `trustedFolders.json`，以及 `/Library/Application Support/GeminiCli/` 下的 `system-defaults.json` 和 `settings.json`。Grok Build：`~/.grok/` 下的 `config.toml`、`managed_config.toml`、`requirements.toml` 和 `version.json`，以及 `/etc/grok/` 下的 `managed_config.toml` 和 `requirements.toml`。Grok Build 也可能沿用 Claude Code 的权限，所以还会为它读取 `~/.claude/settings.local.json`。Antigravity CLI：`~/.gemini/antigravity-cli/settings.json`。
 - **只看文件名**　查看 `~/.pi/agent/extensions/`、Gemini CLI 的 `policies` 文件夹和 `~/.grok/sessions/` 里有没有内容，以及 `~/.pi/agent/mcp.json` 是否存在，不打开这些文件。
@@ -92,6 +111,8 @@ MacWard 不是杀毒软件。它不分析项目脚本、钩子、扩展或 MCP �
 - **系统信息**　读取 macOS 偏好、系统服务注册情况，并运行本地状态查询命令。当工具可能有管理员权限或暂时无法判断时，MacWard 可能运行 `sudo -k -n -l`，以无需输入密码的方式列出规则。不会执行规则列出的命令。
 
 </details>
+
+**技能记录**保存在 `~/Library/Application Support/com.macward.app/Skills/`，包含文件路径、SHA-256 哈希、大小、可执行权限、信号和 UTF-8 文本副本。副本每个文件最多 256 KB，每个技能合计最多 4 MB。文件名像 `.env`、`*.key` 的文件不保存副本和片段，其他文件仍可能含有敏感信息。移除项目文件夹会删除该项目的技能记录。在 **设置** 中关闭 **技能变更** 会删除全部技能记录，技能文件保持原样。
 
 MacWard 会在本机偏好里保存所选文件夹路径、提醒选择和相应的判断摘要、窗口位置和大小、检查和通知设置、上次检查的问题级别，以及撤销所需的信息。移除文件夹后，之后的检查就不再包含它。
 

@@ -74,8 +74,9 @@ struct SkillRecords {
         for skill in scan.skills where skill.complete {
             guard let owner = skill.locations.first, first.contains(owner.scope),
                   case .missing = load(skill.path) else { continue }
-            try save(SkillRecord(skill, at: date, reviewed: false), replace: false)
+            try autoreleasepool { try save(SkillRecord(skill, at: date, reviewed: false), replace: false) }
         }
+        try Task.checkCancellation()
         for scope in first {
             if let id = scope.folderID { folders[id] = date }
             else { defaults.set(date, forKey: key) }
@@ -85,7 +86,7 @@ struct SkillRecords {
 
     func markReviewed(_ skill: SkillSnapshot, at date: Date = .now) throws {
         guard skill.complete, let fresh = try? Skills.reread(skill, files: files, known: known),
-              fresh == skill else { throw Failure.changed }
+              fresh.withoutCopies == skill.withoutCopies else { throw Failure.changed }
         try save(SkillRecord(fresh, at: date, reviewed: true), replace: true)
     }
 
@@ -236,14 +237,18 @@ struct SkillAssessment {
                 old.id.high && !skill.signals.contains { $0.id == old.id && $0.path == old.path && $0.replacement == old.replacement }
             }
         }
+        if !signals.isEmpty || added || !changes.isEmpty { state = .attention }
+        if !previous.isEmpty || signals.contains(where: { $0.id.high }) { state = .high }
+        state = level(for: skill, automaticCommands: automaticCommands)
+    }
+
+    func level(for skill: SkillSnapshot, automaticCommands: [Agent: SourceStatus]) -> CheckState {
         let granted = skill.signals.contains { $0.id == .grantsCommands }
         let automatic = skill.agents.contains { automaticCommands[$0] == .observed(true) }
         let requested = skill.signals.contains { $0.id == .autoRun }
         let escalated = requested && signals.contains {
             $0.id == .grantsCommands || ($0.id == .autoRun && (automatic || granted))
         }
-        if !previous.isEmpty || escalated || signals.contains(where: { $0.id.high }) {
-            state = .high
-        } else if added || !signals.isEmpty || !changes.isEmpty { state = .attention }
+        return escalated ? .high : state
     }
 }

@@ -46,6 +46,7 @@ targets:
       - MacWard/SkillRules.swift
       - MacWard/SkillRecords.swift
       - MacWard/SkillDiff.swift
+      - MacWard/SkillCheck.swift
       - MacWard/LocalEvidence.swift
       - MacWard/LocalExposure.swift
       - MacWard/AgentContext.swift

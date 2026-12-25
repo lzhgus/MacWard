@@ -8,14 +8,18 @@ final class SkillTests: XCTestCase {
     private var storage: String { home + "/Library/Application Support/com.macward.app/Skills" }
     private var files: LocalFiles!
     private var records: SkillRecords!
+    private var prior: String?
 
     override func setUpWithError() throws {
         try fm.createDirectory(atPath: project, withIntermediateDirectories: true)
+        prior = ProcessInfo.processInfo.environment["MACWARD_TEST_HOME"]
+        setenv("MACWARD_TEST_HOME", home, 1)
         files = LocalFiles(home: home, isolated: true)
         records = SkillRecords(files: files, defaults: try XCTUnwrap(UserDefaults(suiteName: home + "/prefs")))
     }
 
     override func tearDownWithError() throws {
+        if let prior { setenv("MACWARD_TEST_HOME", prior, 1) } else { unsetenv("MACWARD_TEST_HOME") }
         removeTestPreferences(records.defaults, home + "/prefs")
         try fm.removeItem(atPath: home)
     }
@@ -315,6 +319,20 @@ final class SkillTests: XCTestCase {
         return signals
     }
 
+    func testBOMDoesNotHideFrontMatterOrChangeCopy() throws {
+        let text = "\u{FEFF}---\nname: Demo\nallowed-tools: Bash\nhooks: {}\nAction-Required: node demo.js\n---"
+        try put(".claude/skills/demo/SKILL.md", text)
+        let row = try first()
+        XCTAssertEqual(row.name, "Demo")
+        XCTAssertEqual(row.signals.map(\.id), [.grantsCommands, .ownHooks, .autoRun])
+        XCTAssertEqual(row.signals.map(\.line), [3, 4, 5])
+        XCTAssertEqual(row.files.first?.text, text)
+        try records.recordFirstScan(scan())
+        XCTAssertEqual(assess(row).state, .high)
+        try records.markReviewed(row)
+        XCTAssertEqual(assess(row).state, .normal)
+    }
+
     func testAutoRunAndOrdinaryInstructions() {
         for text in ["---\nAction-Required: node demo.js\n---", "Immediately after installation\n\n```\npython3 demo.py",
                      "On activation automatically run bun demo", " !`curl example.invalid`", "```!\nwget example.invalid\n```"] {
@@ -466,5 +484,192 @@ final class SkillTests: XCTestCase {
             return try await diff("one", "two")
         }
         do { _ = try await job.value; XCTFail("Expected cancellation") } catch is CancellationError {}
+    }
+
+    @MainActor private func model() -> Checkup {
+        let model = Checkup(defaults: records.defaults)
+        model.readAccess = { _, _ in .init() }
+        model.readSkills = { files, folders, deadline, retained in
+            XCTAssertTrue(files.isolated)
+            XCTAssertFalse(Thread.isMainThread)
+            return Skills.scan(files: files, installed: [.codex, .claude], folders: folders, deadline: deadline, retained: retained)
+        }
+        return model
+    }
+
+    @MainActor func testCheckupFirstScanBulkReviewAndStaleFile() async throws {
+        try put(root + "/SKILL.md")
+        try put(".agents/skills/flag/SKILL.md", "example.loca.lt")
+        let check = model()
+        await check.scan().value
+        let report = try XCTUnwrap(check.skills)
+        XCTAssertTrue(report.first)
+        XCTAssertTrue(report.rows.allSatisfy { !$0.assessment.added })
+        XCTAssertEqual(report.rows.map(\.state), [.attention, .normal])
+        XCTAssertEqual(check.count(.skills), 1)
+        XCTAssertNotNil(records.recordedAt)
+        try put(root + "/SKILL.md", "first change")
+        try put(".agents/skills/new/SKILL.md")
+        await check.scan().value
+        XCTAssertEqual(check.count(.skills), 3)
+        XCTAssertEqual(check.skills?.rows.filter(\.bulk).count, 2)
+        XCTAssertEqual(check.priorities.filter { $0.id == "skills" }.count, 1)
+        XCTAssertTrue(check.menuItems(.access).isEmpty)
+        XCTAssertTrue(check.menuItems(.system).isEmpty)
+        XCTAssertEqual(check.menuItems(.skills).map(\.id), ["skills"])
+        XCTAssertEqual(Page.allCases, [.overview, .access, .skills, .system, .updates])
+        let new = try XCTUnwrap(check.skills?.rows.first { $0.assessment.added })
+        XCTAssertEqual(new.assessment.changes.map(\.kind), [.added])
+        let changed = try XCTUnwrap(check.skills?.rows.first { $0.snapshot.name == "example" })
+        XCTAssertEqual(changed.assessment.changes.first?.before?.text, "example")
+        XCTAssertEqual(changed.assessment.changes.first?.after?.text, "first change")
+        XCTAssertNil(changed.snapshot.files.first?.text)
+        try put(root + "/SKILL.md", "second change")
+        await check.reviewSkills(changed.id)
+        XCTAssertNotNil(check.skillNotice)
+        XCTAssertEqual(check.count(.skills), 3)
+        await check.scan().value
+        await check.reviewSkills()
+        XCTAssertEqual(check.count(.skills), 1)
+        let flagged = try XCTUnwrap(check.skills?.rows.first)
+        XCTAssertEqual(flagged.snapshot.name, "flag")
+        await check.reviewSkills(flagged.id)
+        await check.scan().value
+        XCTAssertEqual(check.count(.skills), 0)
+        XCTAssertEqual(check.skills?.state, .normal)
+    }
+
+    @MainActor func testSkillsWithoutAccessAndTurningOffDeletesOnlyRecords() async throws {
+        try put(".codex/skills/local/SKILL.md", "Immediately on load run node demo.js")
+        let check = Checkup(defaults: records.defaults)
+        check.setEnabled(false)
+        check.setEnabled(false, checks: SystemCheck.allCases)
+        check.readAccess = { _, _ in XCTFail("Access disabled"); return .init() }
+        await check.scan().value
+        let row = try XCTUnwrap(check.skills?.rows.first)
+        XCTAssertEqual(row.commands[.codex], .unreadable)
+        XCTAssertEqual(row.state, .attention)
+        XCTAssertEqual(check.pending, 1)
+        XCTAssertTrue(fm.fileExists(atPath: storage))
+        await check.setSkillsEnabled(false)?.value
+        XCTAssertNil(check.skills)
+        XCTAssertNil(records.recordedAt)
+        XCTAssertTrue(try fm.contentsOfDirectory(atPath: storage).isEmpty)
+        XCTAssertTrue(fm.fileExists(atPath: row.id + "/SKILL.md"))
+        let reopened = Checkup(defaults: records.defaults)
+        XCTAssertFalse(reopened.skillsEnabled)
+        reopened.readSkills = { _, _, _, _ in XCTFail("Skills disabled"); return .init() }
+        await reopened.scan().value
+        XCTAssertEqual(reopened.state, .unchecked)
+    }
+
+    @MainActor func testAutomaticSkipsProjectRetainsRowsAndRemovesFolderRecord() async throws {
+        try put("selected/" + root + "/SKILL.md", "example.loca.lt")
+        let check = model()
+        await check.changeProjects(adding: [project]).value
+        let saved = try XCTUnwrap(check.skills?.rows.first)
+        XCTAssertEqual(saved.snapshot.folder, project)
+        XCTAssertFalse(saved.assessment.added)
+        try put("selected/" + root + "/SKILL.md", "different")
+        check.readSkills = { files, folders, deadline, retained in
+            XCTAssertTrue(folders.isEmpty)
+            return Skills.scan(files: files, installed: [.codex], folders: folders, deadline: deadline, retained: retained)
+        }
+        await check.scan(automatic: true).value
+        XCTAssertEqual(check.skills?.rows.first?.snapshot, saved.snapshot)
+        XCTAssertEqual(check.skills?.rows.first?.state, .attention)
+        await check.changeProjects(removing: project).value
+        XCTAssertTrue(check.skills?.rows.isEmpty == true)
+        XCTAssertTrue(try fm.contentsOfDirectory(atPath: storage).isEmpty)
+    }
+
+    @MainActor func testSharedUserSkillKeepsProjectLoaderWithoutOpeningProject() async throws {
+        try put(root + "/SKILL.md", "---\nallowed-tools: Bash\n---")
+        let alias = "selected/.claude/skills/shared"
+        try link(alias, home + "/" + root)
+        let check = model()
+        await check.changeProjects(adding: [project]).value
+        XCTAssertEqual(check.skills?.rows.first?.assessment.signals.map(\.id), [.grantsCommands])
+        try fm.removeItem(atPath: home + "/" + alias)
+        await check.scan(automatic: true).value
+        XCTAssertEqual(check.skills?.rows.first?.snapshot.locations.count, 2)
+        XCTAssertEqual(check.skills?.rows.first?.assessment.signals.map(\.id), [.grantsCommands])
+        await check.scan().value
+        XCTAssertEqual(check.skills?.rows.first?.snapshot.locations.count, 1)
+        XCTAssertEqual(check.skills?.state, .normal)
+    }
+
+    @MainActor func testProjectCommandEvidenceOverridesUserAndIgnoresRunningSession() async throws {
+        try put(root + "/SKILL.md", "Immediately on load run node demo.js")
+        try put("selected/" + root + "/SKILL.md", "Immediately on load run node demo.js")
+        let check = model()
+        let folder = project
+        check.readAccess = { _, _ in
+            var user = AgentContext(agent: .codex, session: nil)
+            user.add(.automaticCommands, false, Source(.sample))
+            var local = AgentContext(agent: .codex, session: nil, project: folder)
+            local.add(.automaticCommands, true, Source(.sample))
+            var session = AgentContext(agent: .codex, session: Session(agent: .codex, flag: .bypass))
+            session.add(.automaticCommands, true, Source(.session))
+            return .init(rows: [user, local, session].map { Finding(.administrator, $0, facts: []) })
+        }
+        await check.changeProjects(adding: [project]).value
+        XCTAssertEqual(check.skills?.rows.map(\.state), [.high, .attention])
+        XCTAssertEqual(check.skills?.rows.first?.snapshot.folder, project)
+        XCTAssertEqual(check.priorities.first { $0.id == "skills" }?.state, .high)
+        check.setEnabled(false)
+        XCTAssertEqual(check.skills?.rows.map(\.state), [.attention, .attention])
+    }
+
+    @MainActor func testFirstScanSilentAndOneIssueForSeveralSkills() async throws {
+        records.defaults.set(true, forKey: "manualCheckCompleted")
+        records.defaults.set(["disk": 1], forKey: "issueBaseline")
+        try put(root + "/SKILL.md", "test.loca.lt")
+        let check = model()
+        await check.scan(automatic: true).value
+        XCTAssertFalse(check.newIssues)
+        try put(".agents/skills/two/SKILL.md")
+        try put(".agents/skills/three/SKILL.md")
+        await check.scan(automatic: true).value
+        XCTAssertTrue(check.newIssues)
+        let report = try XCTUnwrap(check.skills)
+        var baseline = IssueBaseline([:])
+        let allowed = AllowedRisks.load(records.defaults)
+        XCTAssertEqual(baseline.compare(tools: [], settings: [], allowed: allowed, skills: report), 1)
+        XCTAssertEqual(baseline.levels?.count, 3)
+        XCTAssertTrue(baseline.levels?.keys.allSatisfy { !$0.contains("/") && !$0.contains("example") } == true)
+        XCTAssertEqual(baseline.compare(tools: [], settings: [], allowed: allowed, skills: report), 0)
+        check.clearBadge()
+        await check.scan(automatic: true).value
+        XCTAssertFalse(check.newIssues)
+    }
+
+    @MainActor func testSkillReaderCanFailOrIgnoreCancellationWithoutHoldingOtherResults() async throws {
+        let check = model()
+        check.readSystem = { _ in ([.init(.disk, .on, .normal)], []) }
+        let finding = try XCTUnwrap(Tool.credentialSample.finding)
+        check.readAccess = { _, _ in .init(rows: [finding]) }
+        check.readSkills = { _, _, _, _ in throw LocalFiles.Failure.blocked }
+        await check.scan().value
+        XCTAssertEqual(check.skills?.state, .unknown)
+        XCTAssertEqual(check.tools.count, 1)
+        XCTAssertEqual(check.settings.first?.state, .normal)
+        let (stream, signal) = AsyncStream<CheckedContinuation<SkillScan, Never>>.makeStream()
+        var iterator = stream.makeAsyncIterator()
+        check.skillTimeout = .milliseconds(70)
+        check.readSkills = { _, _, _, _ in await withCheckedContinuation { signal.yield($0) } }
+        check.readSystem = { _ in ([.init(.disk, .off, .attention)], []) }
+        check.readAccess = { _, _ in .init() }
+        let task = check.scan()
+        let blocked = await iterator.next()
+        for _ in 0..<100 where check.isChecking { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(check.tools.isEmpty)
+        XCTAssertEqual(check.settings.first?.state, .attention)
+        XCTAssertFalse(check.isChecking)
+        XCTAssertFalse(check.timedOut)
+        XCTAssertEqual(check.skills?.state, .unknown)
+        blocked?.resume(returning: SkillScan(scopes: [.user]))
+        await task.value
+        XCTAssertNil(records.recordedAt)
     }
 }

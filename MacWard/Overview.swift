@@ -4,6 +4,7 @@ struct Overview: View {
     let model: Checkup
 
     private func open(_ item: Priority) {
+        if item.id == "skills" { model.page = .skills; return }
         if let index = model.tools.firstIndex(where: { $0.id == item.id }) {
             model.tool = index
             model.page = .access
@@ -70,7 +71,9 @@ struct Overview: View {
                 VStack(spacing: 0) {
                     ForEach(rows, id: \.id) { item in
                         if item != rows.first { Divider() }
-                        if let tool = model.tools.first(where: { $0.id == item.id }) {
+                        if item.id == "skills" {
+                            row(item, Page.skills.icon, "Review agent skills", "\(model.count(.skills) ?? 0) skills to review", .skills)
+                        } else if let tool = model.tools.first(where: { $0.id == item.id }) {
                             row(item, item.state == .high ? "terminal" : "folder", tool.action, tool.summary, .access, tool)
                         } else if let setting = model.settings.first(where: { $0.id == item.id }) {
                             row(item, Page.system.icon, setting.name, setting.reason, .system)

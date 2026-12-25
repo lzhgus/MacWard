@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-Hans.md) · [Report a security issue](SECURITY.md)
 
-MacWard checks the permissions of six AI tools (Claude Code, Codex, Pi, Gemini CLI, Grok Build and Antigravity CLI) and reviews up to 20 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
+MacWard checks the permissions of six AI tools (Claude Code, Codex, Pi, Gemini CLI, Grok Build and Antigravity CLI), tracks changes to their local agent skills and reviews up to 20 macOS security settings. It shows what these tools **could do** with their current access. It can’t tell you what they actually did.
 
 **[Download for Mac](https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg)** · [Website](https://macward.lzhgus.com) · [Build from source](#build-from-source)
 
@@ -35,9 +35,26 @@ Choose **Check project folder** to compare a folder’s settings with your defau
 
 **More Information** lists details that don’t count toward your results, such as apps allowed through the firewall and whether Time Machine has a backup destination.
 
+## Review skill changes
+
+Open **Skill Changes** (⌘3) to see what changed in each file and whether the tools that load the skill can run commands without asking on this Mac. MacWard uses the tool’s default settings and prefers project-specific evidence where available. With AI Access off, it can still compare files but can’t verify the tool’s command permissions.
+
+The first check records each readable skill, including those in a newly selected project. You won’t get a notification for this first record. It doesn’t dismiss any signals. Later checks compare against that record until you choose **Mark as reviewed**. MacWard reads the skill again before saving. You can review changes in bulk only for skills without signals.
+
+| Result | What to look for |
+| --- | --- |
+| **Warning** | A file matches a known hash, a script combines a long encoded string with dynamic execution, or the skill asks to run a script automatically and can do so without approval. A previously recorded suspicious file can still warrant review after replacement. |
+| **Review** | A new skill, changed files, executable permissions or links, or a signal such as bundled programs, hidden text, temporary web addresses or references to credentials alongside network calls. A Claude Code skill can also request unrestricted commands or define automatic actions. |
+| **Unverified** | A record couldn’t be read, a link led outside the permitted locations, or a read or scan limit was reached. Any changes and signals already found still appear. |
+| **Normal** | Files match the record and no signals are waiting for review. |
+
+For a warning, pause use of the skill and compare the files with their source. Remove it from the skills folder in Finder if you don’t need it. A replacement file can suggest that a script ran. The [JFrog report](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) describes device information sent from macOS and credential theft and backdoors on Windows. Skill rules and file hashes were reviewed on **December 24, 2026**.
+
+MacWard doesn’t run skill code, block it or watch it continuously. It can miss a change that’s undone between checks and issues that were already present at the first check. A program running as you can also change the local records.
+
 ## Keep an eye on changes
 
-After your first checkup, MacWard checks again once a day while it’s open. You can choose every 6 hours or manual checks in **Settings**, and turn off any check you don’t need. Automatic checks skip your project folders. When one finds something new, a dot appears on the menu bar icon. Notifications and opening at login are off until you turn them on.
+After your first checkup, MacWard checks again once a day while it’s open. You can choose every 6 hours or manual checks in **Settings**, and turn off any check you don’t need. Automatic checks skip your project folders and keep their last manual results. Each check counts skill changes as at most one new issue. When an automatic check finds something new, a dot appears on the menu bar icon. Notifications and opening at login are off until you turn them on.
 
 **App Updates** can show which apps in your Applications folder have a newer version in the [Homebrew Cask](https://formulae.brew.sh/cask/) list. It’s off by default. MacWard can’t match every app, so some stay unverified. It doesn’t download or install updates.
 
@@ -50,11 +67,11 @@ After your first checkup, MacWard checks again once a day while it’s open. You
 | **Unverified** | MacWard couldn’t reach a conclusion with the evidence available. Check the details for what’s missing. |
 | **Normal** | This check found no issue under the rules it applied. It doesn’t guarantee safety. |
 
-If you accept a risk, choose **Stop reminding me**. This changes reminders only. You can choose **Remind me again**, and a riskier result can bring a reminder back.
+For AI Access and System Security, if you accept a risk, choose **Stop reminding me**. This changes reminders only. You can choose **Remind me again**, and a riskier result can bring a reminder back.
 
 MacWard isn’t antivirus software. It doesn’t inspect the behavior of project scripts, hooks, extensions or MCP servers. If it finds another AI tool it doesn’t support yet, such as OpenCode, Copilot CLI or Cursor, it lists the name and doesn’t check it.
 
-The rules were last checked on **December 23, 2026**, with these versions:
+The AI Access rules were last checked on **December 23, 2026**, with these versions:
 
 | Tool | Version |
 | --- | --- |
@@ -80,6 +97,8 @@ MacWard doesn’t start an AI session, install a package, test a key or connect 
 <details>
 <summary>What a check can read</summary>
 
+- **Agent skills** — For installed or running tools, MacWard looks for `SKILL.md` up to four levels below `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.gemini/skills`, `~/.pi/agent/skills`, `~/.grok/skills`, `~/.cursor/skills`, `~/.gemini/config/skills` and `~/.gemini/antigravity-cli/skills`. Manual checks also look in selected projects under `.claude/skills`, `.agents/skills`, `.gemini/skills`, `.pi/skills`, `.grok/skills` and `.cursor/skills`.
+- **Skill exclusions** — Discovery skips `synced` and dot folders such as `.system`. It excludes skills bundled with plugins, `commands/` and `/etc/codex/skills`. Inside a skill, MacWard skips `.git`, `__pycache__` and `.DS_Store`. It checks installation links before opening the destination and records internal links without following them.
 - **Tool settings** — `~/.claude/settings.json`, `~/.codex/config.toml` and, for project trust, `~/.claude.json`. MacWard also checks managed preferences for both tools under `/Library/Managed Preferences/`, Claude Code’s `managed-settings.json` and `managed-settings.d/` under `/Library/Application Support/ClaudeCode/`, and `config.toml`, `managed_config.toml` and `requirements.toml` under `/etc/codex/`.
 - **More tool settings** — For Pi, `settings.json` and `trust.json` in `~/.pi/agent/`. For Gemini CLI, `settings.json` and `trustedFolders.json` in `~/.gemini/`, and `system-defaults.json` and `settings.json` in `/Library/Application Support/GeminiCli/`. For Grok Build, `config.toml`, `managed_config.toml`, `requirements.toml` and `version.json` in `~/.grok/`, and `managed_config.toml` and `requirements.toml` in `/etc/grok/`. Grok Build can also follow Claude Code permissions, so MacWard reads `~/.claude/settings.local.json` for it. For Antigravity CLI, `~/.gemini/antigravity-cli/settings.json`.
 - **File names only** — MacWard checks whether there are entries in `~/.pi/agent/extensions/`, the Gemini CLI `policies` folders and `~/.grok/sessions/`, and whether `~/.pi/agent/mcp.json` exists. It doesn’t open those files.
@@ -92,6 +111,8 @@ MacWard doesn’t start an AI session, install a package, test a key or connect 
 - **System information** — macOS preferences, service registrations and local status commands. When administrator access is possible or unclear, MacWard may run `sudo -k -n -l` to list rules without a password prompt. It doesn’t run the commands listed in those rules.
 
 </details>
+
+**Skill records** live in `~/Library/Application Support/com.macward.app/Skills/`. They contain file paths, SHA-256 hashes, sizes, executable flags, signals and UTF-8 text copies up to 256 KB per file and 4 MB per skill. Files with names like `.env` or `*.key` have no text copies or snippets. Other files can still contain sensitive information. Removing a project deletes its skill records. Turn off **Skill Changes** in **Settings** to delete all skill records. Your skill files stay in place.
 
 MacWard stores selected folder paths, reminder choices and their supporting summaries, window position and size, check and notification settings, issue levels from the last check, and undo information in local preferences. Removing a folder from the list stops future checks of it.
 

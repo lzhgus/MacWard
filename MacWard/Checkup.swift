@@ -3,7 +3,7 @@ import ServiceManagement
 import UserNotifications
 
 enum Page: CaseIterable {
-    case overview, access, system, updates
+    case overview, access, skills, system, updates
 
     static func notificationTarget(for action: String) -> Page? {
         action == UNNotificationDefaultActionIdentifier ? .overview : nil
@@ -13,6 +13,7 @@ enum Page: CaseIterable {
         switch self {
         case .overview: "Overview"
         case .access: "AI Access"
+        case .skills: "Skill Changes"
         case .system: "System Security"
         case .updates: "App Updates"
         }
@@ -22,6 +23,7 @@ enum Page: CaseIterable {
         switch self {
         case .overview: "rectangle.3.group"
         case .access: "text.viewfinder"
+        case .skills: "doc.text.magnifyingglass"
         case .system: "desktopcomputer"
         case .updates: "arrow.down.to.line"
         }
@@ -118,6 +120,20 @@ final class Checkup {
     private(set) var disabled: Set<String>
     private(set) var accessChecked = false
     var accessEnabled: Bool { !disabled.contains("access") }
+    var skillsEnabled: Bool { !disabled.contains("skills") }
+    private var scanSkills: Bool {
+        #if MACWARD_TESTS
+        guard isolated else { return false }
+        #endif
+        return skillsEnabled
+    }
+    private var checksEnabled: Bool { accessEnabled || scanSkills || !enabledChecks.isEmpty }
+    private(set) var skills: SkillReport?
+    private(set) var skillNotice: LocalizedStringKey?
+    private var permissions = SkillPermissions()
+    private let history: SkillHistory
+    let home: String
+
     var enabledChecks: Set<SystemCheck> {
         Set(SystemCheck.allCases.filter { !disabled.contains($0.rawValue) })
     }
@@ -166,6 +182,8 @@ final class Checkup {
         if enabled { disabled.subtract(ids) } else { disabled.formUnion(ids) }
         if !isSample { defaults.set(Array(disabled), forKey: "disabledChecks") }
         if !accessEnabled {
+            permissions = SkillPermissions()
+            skills?.apply(permissions)
             accessChecked = false
             tools = []
             projectCheckedAt = nil
@@ -203,8 +221,11 @@ final class Checkup {
     }
 
     func menuItems(_ page: Page) -> [Priority] {
-        guard checkedAt != nil, page == .access || page == .system else { return [] }
-        let items = priorities.filter { ($0.order == 0) == (page == .access) }
+        guard checkedAt != nil, page != .updates && page != .overview else { return [] }
+        let items = priorities.filter { item in
+            if item.id == "skills" { return page == .skills }
+            return page == (item.order == 0 ? .access : .system)
+        }
         return [CheckState.high, .attention, .unknown].flatMap { state in items.filter { $0.state == state } }
     }
 
@@ -254,8 +275,10 @@ final class Checkup {
         self.controls = controls ?? .live
         let files = LocalFiles.current()
         isolated = files.isolated
+        home = files.home
         let defaults = defaults ?? files.preferences
         self.defaults = defaults
+        history = SkillHistory(SkillRecords(files: files, defaults: defaults))
         disabled = Set(defaults.stringArray(forKey: "disabledChecks") ?? [])
         frequency = Frequency(rawValue: defaults.object(forKey: "frequency") as? Int ?? 24) ?? .daily
         pausedUntil = defaults.object(forKey: "pausedUntil") as? Date
@@ -269,6 +292,7 @@ final class Checkup {
             isSample = true
             tools = Tool.samples
             settings = SystemItem.samples
+            skills = SkillReport.sample(now().addingTimeInterval(-86400))
         } else if args.contains("--sample=normal") || args.contains("--sample=unknown") || args.contains("--sample=partial") {
             isSample = true
             let claude = args.contains("--sample=partial") ? Tool.credentialSample : Tool.cloudSample(.observed(false))
@@ -300,7 +324,58 @@ final class Checkup {
         }
         for path in paths where !projectFolders.contains(path) { projectFolders.append(path) }
         defaults.set(projectFolders, forKey: "projectFolders")
-        return scan()
+        guard let removed else { return scan() }
+        applying = true
+        return Task {
+            var failed = false
+            do { try await history.remove(folder: removed) }
+            catch { failed = true }
+            applying = false
+            await scan().value
+            if failed { skillNotice = "Couldn’t delete the skill records for this folder." }
+        }
+    }
+
+    @discardableResult
+    func setSkillsEnabled(_ enabled: Bool) -> Task<Void, Never>? {
+        guard !isChecking, !isSample, enabled != skillsEnabled else { return nil }
+        if enabled { disabled.remove("skills") } else { disabled.insert("skills") }
+        defaults.set(Array(disabled), forKey: "disabledChecks")
+        skillNotice = nil
+        guard !enabled else { return nil }
+        skills = nil
+        baseline.clearSkills()
+        defaults.set(baseline.levels, forKey: "issueBaseline")
+        applying = true
+        return Task {
+            defer { applying = false }
+            do { try await history.remove() }
+            catch { skillNotice = "Couldn’t delete the skill records. Check folder permissions." }
+        }
+    }
+
+    func reviewSkills(_ id: String? = nil) async {
+        guard !isChecking, !isSample, skillsEnabled, var report = skills else { return }
+        applying = true
+        defer { applying = false }
+        skillNotice = nil
+        for i in report.rows.indices {
+            let row = report.rows[i]
+            guard row.canReview, id.map({ $0 == row.id }) ?? row.bulk else { continue }
+            do {
+                report.rows[i] = try await history.review(row.snapshot, at: now())
+                baseline.clearSkills(row)
+            } catch LocalFiles.Failure.changed {
+                skillNotice = "The skill changed again. Check again before marking it as reviewed."
+                break
+            } catch {
+                skillNotice = "Couldn’t save the skill record. Check folder permissions."
+                break
+            }
+        }
+        defaults.set(baseline.levels, forKey: "issueBaseline")
+        report.apply(permissions)
+        skills = report
     }
 
     func reminderState(_ reminder: Reminder?) -> ReminderState { allowed.state(reminder) }
@@ -333,7 +408,6 @@ final class Checkup {
     private var automaticScan = false
     private var retryPending = false
     private var baseline: IssueBaseline
-    private var watchdog: Task<Void, Never>?
     var manualTimeout: Duration = .seconds(60)
     var automaticTimeout: Duration = .seconds(15)
     @ObservationIgnored var mainWindowIsFrontmost: () -> Bool = { false }
@@ -359,7 +433,6 @@ final class Checkup {
         let interrupted = updates.cancelAutomatic()
         let scanning = scanTask != nil && automaticScan
         if scanning {
-            watchdog?.cancel()
             scanTask?.cancel()
             scanTask = nil
         }
@@ -375,21 +448,23 @@ final class Checkup {
     func checkIfDue() -> Task<Void, Never>? {
         updates.markExpired()
         guard !asleep, let due = nextCheck, now() >= due,
-              !isChecking, !previewing, accessEnabled || !enabledChecks.isEmpty || updates.enabled else { return nil }
+              !isChecking, !previewing, checksEnabled || updates.enabled else { return nil }
         schedule(from: now())
-        if !accessEnabled && enabledChecks.isEmpty { return updates.refresh(automatic: true) }
+        if !checksEnabled { return updates.refresh(automatic: true) }
         return scan(automatic: true)
     }
 
-    private func publishChanges(automatic: Bool, sessionsChecked: Bool) async {
-        let complete = automatic || !accessChecked ? [] : projectFolders.compactMap { folder -> String? in
+    private func publishChanges(automatic: Bool, sessionsChecked: Bool, freshSkills: Bool = false,
+                                freshSystem: Bool = true, freshAccess: Bool = true) async {
+        let complete = automatic || !freshAccess || !accessChecked ? [] : projectFolders.compactMap { folder -> String? in
             guard projectNotices[folder] != nil, !incompleteRoots.contains(folder),
                   !tools.contains(where: { !$0.issues.isEmpty && $0.scope.folder == folder }) else { return nil }
             return Scope.project(folder).folderID
         }
         let freshTools = automatic ? tools.filter { $0.scope.folder == nil } : tools
-        let count = baseline.compare(tools: freshTools, settings: settings, allowed: allowed, checkedProjects: Set(complete),
-                                     sessionsChecked: sessionsChecked)
+        let count = baseline.compare(tools: freshAccess ? freshTools : [], settings: freshSystem ? settings : [],
+                                     allowed: allowed, checkedProjects: Set(complete), sessionsChecked: sessionsChecked,
+                                     skills: freshSkills ? skills : nil, automatic: automatic)
         defaults.set(baseline.levels, forKey: "issueBaseline")
         guard automatic, count > 0, !pauseActive, !mainWindowIsFrontmost() else { return }
         newIssues = true
@@ -400,6 +475,20 @@ final class Checkup {
         await AgentScan.review(files: $0, folders: $1)
     }
 
+    @ObservationIgnored var readSkills: @Sendable (LocalFiles, [String], ContinuousClock.Instant,
+                                                   [String: [SkillLocation]]) async throws -> SkillScan = {
+        try await SkillHistory.scan($0, folders: $1, deadline: $2, retained: $3)
+    }
+    @ObservationIgnored var readSystem: (@Sendable (Set<SystemCheck>) async -> ([SystemItem], [SystemInfo]))?
+    var skillTimeout: Duration = .seconds(11)
+
+    private enum Result {
+        case system([SystemItem], [SystemInfo])
+        case access(AgentScan.Results, Bool)
+        case skills(SkillReport?)
+        case timeout
+    }
+
     @discardableResult
     func scan(automatic: Bool = false, read: (@Sendable () async -> [SystemItem])? = nil) -> Task<Void, Never> {
         guard !applying else { return Task {} }
@@ -408,68 +497,147 @@ final class Checkup {
         timedOut = false
         automaticScan = automatic
         scanTask?.cancel()
-        watchdog?.cancel()
-        // Never wait for a cancelled reader to cooperate before releasing the UI.
-        let timeout = automatic ? automaticTimeout : manualTimeout
-        watchdog = Task { [weak self] in
-            do { try await Task.sleep(for: timeout) } catch { return }
-            guard let self, !Task.isCancelled else { return }
-            scanTask?.cancel()
-            scanTask = nil
-            timedOut = true
-            if automatic && frequency != .manual {
-                if retryPending { schedule(from: now()) }
-                else { nextCheck = now().addingTimeInterval(900) }
-                retryPending.toggle()
-            }
-        }
         let task = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
-            var sessionsChecked = false
-            if !isSample {
-                let skipSystem = isolated
-                let enabled = enabledChecks
-                let readSystem: @Sendable () async -> ([SystemItem], [SystemInfo]) = {
-                    guard !enabled.isEmpty else { return ([], []) }
-                    if let read { return (await read(), []) }
-                    return skipSystem ? ([], []) : await MacPosture.scan(enabled: enabled)
-                }
-                async let system = readSystem()
-                let files = LocalFiles.current()
-                let folders = automatic ? [] : projectFolders
-                let inspect = accessEnabled && read == nil
-                let review = readAccess
-                async let access = inspect ? review(files, folders) : AgentScan.Results()
-                let (items, findings) = await (system, access)
-                guard !Task.isCancelled else { return }
-                applySettings(items.0)
-                information = items.1
-                if inspect {
-                    sessionsChecked = files.sessionsChecked
-                    updateTools(findings, files: files, automatic: automatic)
-                }
+            if isSample {
+                accessChecked = true
+                reconcileSelection()
+                checkedAt = now()
+                scanTask = nil
+                return
             }
-            watchdog?.cancel()
-            accessChecked = accessEnabled
-            reconcileSelection()
-            retryPending = false
-            lastWasAutomatic = automatic
-            checkedAt = now()
-            scanTask = nil
-            if !isSample && read == nil {
-                if !automatic && (accessEnabled || !enabledChecks.isEmpty || updates.enabled) {
-                    defaults.set(true, forKey: "manualCheckCompleted")
-                }
-                guard defaults.bool(forKey: "manualCheckCompleted") else { return }
-                schedule(from: now())
-                await publishChanges(automatic: automatic, sessionsChecked: sessionsChecked)
-            }
+            await runChecks(automatic: automatic, read: read)
         }
         scanTask = task
         return task
     }
 
+    private func runChecks(automatic: Bool, read: (@Sendable () async -> [SystemItem])?) async {
+        // A reader may be blocked in a system call. Publish each result on arrival and never
+        // wait for a cancelled reader to return before ending the check.
+        let (stream, sink) = AsyncStream<Result>.makeStream()
+        var jobs: [Task<Void, Never>] = []
+        defer {
+            sink.finish()
+            for job in jobs { job.cancel() }
+        }
+        let folders = automatic ? [] : projectFolders
+        let enabled = enabledChecks
+        let inspect = accessEnabled && read == nil
+        let files = LocalFiles.current()
+        let checkSkills = scanSkills && read == nil
+        if !enabled.isEmpty && (!isolated || read != nil || readSystem != nil) {
+            jobs.append(Task { [readSystem] in
+                if let read { sink.yield(.system(await read(), [])) }
+                else {
+                    let reader = readSystem ?? { await MacPosture.scan(enabled: $0) }
+                    let (items, info) = await reader(enabled)
+                    sink.yield(.system(items, info))
+                }
+            })
+        }
+        if inspect {
+            jobs.append(Task { [readAccess] in
+                let result = await readAccess(files, folders)
+                sink.yield(.access(result, files.sessionsChecked))
+            })
+        }
+        var skillJob: Task<Void, Never>?
+        if checkSkills {
+            let source = LocalFiles.current()
+            let retained = automatic ? skills?.projectLocations ?? [:] : [:]
+            let deadline = ContinuousClock.now + min(skillTimeout, .seconds(10))
+            let date = now()
+            let worker = Task<Void, Never> { [readSkills, history] in
+                do {
+                    let scan = try await readSkills(source, folders, deadline, retained)
+                    let result = try await history.compare(scan, at: date)
+                    sink.yield(.skills(result))
+                } catch { sink.yield(.skills(nil)) }
+            }
+            skillJob = worker
+            jobs.append(worker)
+        }
+        var remaining = jobs.count
+        if checkSkills {
+            jobs.append(Task { [skillTimeout] in
+                do { try await Task.sleep(for: skillTimeout) } catch { return }
+                sink.yield(.skills(nil))
+            })
+        }
+        let timeout = automatic ? automaticTimeout : manualTimeout
+        jobs.append(Task {
+            do { try await Task.sleep(for: timeout) } catch { return }
+            sink.yield(.timeout)
+        })
+        var systemDone = false, accessDone = false, skillsDone = false, sessionsChecked = false
+        var iterator = stream.makeAsyncIterator()
+        while remaining > 0, let result = await iterator.next() {
+            guard !Task.isCancelled else { return }
+            switch result {
+            case .system(let items, let info):
+                applySettings(items)
+                information = info
+                systemDone = true
+            case .access(let results, let checked):
+                accessDone = true
+                sessionsChecked = checked
+                accessChecked = true
+                updateTools(results, files: files, automatic: automatic)
+                reconcileSelection()
+            case .skills(let report):
+                guard !skillsDone else { continue }
+                skillsDone = true
+                skillJob?.cancel()
+                applySkills(report, automatic: automatic, permissions: accessDone ? permissions : SkillPermissions())
+            case .timeout:
+                timedOut = true
+                if checkSkills && !skillsDone {
+                    applySkills(nil, automatic: automatic, permissions: accessDone ? permissions : SkillPermissions())
+                }
+                break
+            }
+            if timedOut { break }
+            checkedAt = now()
+            remaining -= 1
+        }
+        guard !Task.isCancelled else { return }
+        scanTask = nil
+        if timedOut {
+            if automatic && frequency != .manual {
+                if retryPending { schedule(from: now()) }
+                else { nextCheck = now().addingTimeInterval(900) }
+                retryPending.toggle()
+            }
+        } else {
+            retryPending = false
+            checkedAt = now()
+            if read == nil && !automatic && (checksEnabled || updates.enabled) {
+                defaults.set(true, forKey: "manualCheckCompleted")
+            }
+            if read == nil && defaults.bool(forKey: "manualCheckCompleted") { schedule(from: now()) }
+        }
+        lastWasAutomatic = automatic
+        guard read == nil, defaults.bool(forKey: "manualCheckCompleted") else { return }
+        await publishChanges(automatic: automatic, sessionsChecked: sessionsChecked, freshSkills: skillsDone,
+                             freshSystem: systemDone, freshAccess: accessDone)
+    }
+
+    private func applySkills(_ report: SkillReport?, automatic: Bool, permissions: SkillPermissions) {
+        var fresh = report ?? SkillReport(complete: false, recordedAt: skills?.recordedAt)
+        if automatic, let old = skills {
+            let paths = Set(fresh.rows.map(\.id))
+            fresh.rows += old.rows.filter { $0.snapshot.folder != nil && !paths.contains($0.id) }
+        }
+        fresh.apply(permissions, keepingProjects: automatic)
+        skills = fresh
+        skillNotice = nil
+    }
+
+
     private func updateTools(_ results: AgentScan.Results, files: LocalFiles, automatic: Bool = false) {
+        permissions.update(results, automatic: automatic)
+        skills?.apply(permissions, keepingProjects: automatic)
         undoable = FixEditor(files: files, defaults: defaults).availableUndos()
         let previous = selectedToolIndex(tool, in: tools.indices).map { tools[$0].id }
         let retained = automatic ? tools.filter { $0.scope.folder != nil } : []
@@ -567,6 +735,7 @@ final class Checkup {
         let access = tools.filter { $0.finding?.difference != .stricter && reminderState($0.reminder) != .allowed }
         let system = settings.filter { !disabled.contains($0.id) && ($0.check != .stealth || !disabled.contains("firewall")) && reminderState($0.reminder) != .allowed }
         return access.map { Priority($0.id, $0.state, currentProcess: $0.currentProcess, scope: $0.scope) }
+            + (skills.map { [Priority("skills", $0.state, order: 1)] } ?? [])
             + system.map { Priority($0.id, $0.state, order: $0.check.impactOrder) }
     }
 
@@ -583,6 +752,7 @@ final class Checkup {
         if page == .updates { return updates.count }
         guard checkedAt != nil else { return nil }
         switch page {
+        case .skills: return skills?.rows.filter(\.pending).count
         case .access: return tools.compactMap(\.reminder).filter { reminderState($0) != .allowed }.count
         case .system: return settings.compactMap(\.reminder).filter { reminderState($0) != .allowed }.count
         default: return nil
