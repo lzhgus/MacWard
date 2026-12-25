@@ -80,17 +80,19 @@ extension ReportItem {
         if let name, let path { labels += ["Skill \(name)", path] }
         var lines: [String] = []
         if !labels.isEmpty { lines.append(wrapped(labels.joined(separator: " · "), indent: 2)) }
-        if needsBaseline != true || !includeChanges {
+        if needsBaseline != true {
             lines.append(wrapped(summary, indent: labels.isEmpty ? 2 : 4))
         }
         let gaps = (missing ?? []).compactMap { Capability(rawValue: $0)?.label }
         if !gaps.isEmpty { lines.append(wrapped("Could not verify " + gaps.joined(separator: ", ") + ".", indent: 4)) }
         for signal in signals ?? [] {
             let location = signal.file + (signal.line.map { ":\($0)" } ?? "")
-            let label = SkillSignal.ID(rawValue: signal.code)?.label ?? "Flagged item"
-            lines.append(wrapped("\(signal.previous ? "Previously flagged · " : "")\(label) · \(location)", indent: 4))
+            lines.append(wrapped("\(signal.previous ? "Previously flagged · " : "")\(signal.summary) · \(location)", indent: 4))
         }
-        for (code, value) in (automaticCommands ?? [:]).sorted(by: { $0.key < $1.key }) {
+        if needsBaseline == true && !includeChanges {
+            lines.append(wrapped(Self.baselineMessage, indent: 4))
+        }
+        for (code, value) in (toolRunsCommandsWithoutAsking ?? [:]).sorted(by: { $0.key < $1.key }) {
             let tool = product(code)
             let message = value == "unknown" ? "Could not verify command approval in \(tool) settings."
                 : "Tool settings · \(tool) \(value == "yes" ? "can" : "can’t") run commands without asking."

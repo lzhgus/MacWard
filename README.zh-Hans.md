@@ -128,6 +128,10 @@ To review
 
 `--json` 返回所选类别的全部条目，按键名排序。`counts` 按状态统计条目数，在终端合并会话前计算。`skillsRecorded` 表示 App 是否已建立首次技能记录。系统项的 `value` 表示实际状态，延迟秒数单独放在 `seconds`。AI 权限项的 `concerns` 列出已观察到的风险条件，`missing` 列出无法确认的条件。
 
+JSON 和 MCP 中的 `toolRunsCommandsWithoutAsking` 表示各工具的设置，取值为 `yes`、`no` 或 `unknown`。例如，`{"claude":"yes"}` 表示 Claude Code 可以免确认运行命令。仅凭这个值无法判断技能是否会自动运行，也无法判断命令是否已执行。
+
+每个信号都包含 `code` 和英文说明 `summary`。例如，`grantsCommands` 表示启用该技能后，Claude Code 运行命令可以不再询问。`needsBaseline` 为真时，技能的 `summary` 会先列出发现的信号，再说明尚无记录。技能的 `complete` 为真时，表示 MacWard 能与已有记录对比，或能确认这是新增技能。
+
 `schemaVersion: 1` 内的字段名和已有代码保持稳定。脚本应忽略新增字段，兼容未知代码，用 `state` 和 `complete` 判断结果。英文 `summary` 和终端文案可能调整。未请求的类别返回空数组。
 
 要连接 Claude Code 或 Codex，请在设置中复制相应命令并自行运行。客户端通过标准输入输出启动 `macward mcp`。`check_mac` 可用 `only` 指定 `access`、`system` 或 `skills` 中的一项。`skill_changes` 列出变更文件和信号位置，可用 `skill` 筛选。MCP 只检查在 MacWard 里添加过的项目。每次检查限时 60 秒。

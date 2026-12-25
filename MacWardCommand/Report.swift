@@ -14,10 +14,21 @@ struct ReportItem: Encodable, Hashable {
 
     struct Signal: Encodable, Hashable {
         let code: String
+        let summary: String
         let file: String
         let line: Int?
         let previous: Bool
+
+        init(_ id: SkillSignal.ID, file: String, line: Int?, previous: Bool) {
+            code = id.rawValue
+            summary = id.label
+            self.file = file
+            self.line = line
+            self.previous = previous
+        }
     }
+
+    static let baselineMessage = "No record yet. Run a check in MacWard first."
 
     let state: String
     let summary: String
@@ -35,7 +46,7 @@ struct ReportItem: Encodable, Hashable {
     var complete: Bool?
     var recorded: Bool?
     var needsBaseline: Bool?
-    var automaticCommands: [String: String]?
+    var toolRunsCommandsWithoutAsking: [String: String]?
     var changes: [Change]?
     var signals: [Signal]?
 
@@ -157,8 +168,10 @@ struct ReportText {
     func skill(_ row: SkillRow) -> ReportItem {
         let assessment = row.assessment
         func signal(_ value: SkillSignal, previous: Bool) -> ReportItem.Signal {
-            .init(code: value.id.rawValue, file: path(value.path), line: value.line, previous: previous)
+            .init(value.id, file: path(value.path), line: value.line, previous: previous)
         }
+        let signals = assessment.signals.map { signal($0, previous: false) } +
+            assessment.previous.map { signal($0, previous: true) }
         let commands = row.commands.map { agent, status in
             (agent.command, status == .observed(true) ? "yes" : status == .observed(false) ? "no" : "unknown")
         }
@@ -167,17 +180,20 @@ struct ReportText {
         if row.invalid { summary = "The saved record could not be read." }
         else if !row.snapshot.complete { summary = "Some skill files could not be checked." }
         else if assessment.added { summary = "New skill since the last recording." }
-        else if row.recordedAt == nil { summary = "No record yet. Run a check in MacWard first." }
+        else if needsBaseline {
+            var seen = Set<String>()
+            let findings = signals.filter { seen.insert($0.code).inserted }.map { $0.summary + "." }
+            summary = (findings + [ReportItem.baselineMessage]).joined(separator: " ")
+        }
         else if !assessment.changes.isEmpty { summary = "Files changed since the last recording." }
         else if row.pending { summary = "Review the flagged items in MacWard." }
         else { summary = "No changes to review." }
         return ReportItem(state: row.state.rawValue, summary: summary,
                           name: name(row), path: path(row.id),
                           complete: row.comparable, recorded: row.recordedAt != nil,
-                          needsBaseline: needsBaseline, automaticCommands: Dictionary(uniqueKeysWithValues: commands),
+                          needsBaseline: needsBaseline, toolRunsCommandsWithoutAsking: Dictionary(uniqueKeysWithValues: commands),
                           changes: assessment.changes.map { .init(kind: $0.kind.rawValue, file: path($0.path)) },
-                          signals: assessment.signals.map { signal($0, previous: false) } +
-                              assessment.previous.map { signal($0, previous: true) })
+                          signals: signals)
     }
 
     static func state(_ state: CheckState, _ reminder: Reminder?, _ allowed: AllowedRisks) -> String {

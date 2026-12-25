@@ -33,7 +33,7 @@ final class MCP {
 
     private static var outputSchema: Object {
         let string: Object = ["type": "string"]
-        let flag: Object = ["type": "boolean"]
+        func flag(_ description: String) -> Object { ["type": "boolean", "description": description] }
         let number: Object = ["type": "integer", "minimum": 0]
         func array(_ items: Object) -> Object { ["type": "array", "items": items] }
         func object(_ properties: Object, required: [String]? = nil) -> Object {
@@ -42,7 +42,10 @@ final class MCP {
         }
         func row(_ fields: Object, requiring: [String] = []) -> Object {
             var properties = fields
-            properties["state"] = ["type": "string", "enum": CheckReport.states] as Object
+            properties["state"] = [
+                "type": "string", "enum": CheckReport.states,
+                "description": "Review status. high is a warning, attention needs review, unknown could not be verified. normal needs no review, allowed is a user exception, skipped was not checked, stricter means tighter project settings. A warning does not prove anything ran."
+            ] as Object
             properties["summary"] = string
             return object(properties, required: ["state", "summary"] + requiring)
         }
@@ -50,15 +53,26 @@ final class MCP {
         let access = row(["agent": string, "risk": string, "scope": string, "path": string,
                           "sessionCount": number, "concerns": array(string), "missing": array(string)])
         let system = row(["check": string, "value": string, "seconds": number], requiring: ["check", "value"])
-        let signal = object(["code": string, "file": string, "line": number, "previous": flag],
-                            required: ["code", "file", "previous"])
-        let commands: Object = ["type": "object", "additionalProperties": ["enum": ["yes", "no", "unknown"]]]
-        let skill = row(["name": string, "path": string, "complete": flag, "recorded": flag,
-                         "needsBaseline": flag, "automaticCommands": commands, "signals": array(signal),
+        let signal = object(["code": string, "summary": string, "file": string, "line": number,
+                             "previous": flag("True if this signal was in the saved record and is no longer present.")],
+                            required: ["code", "summary", "file", "previous"])
+        let commands: Object = [
+            "type": "object", "additionalProperties": ["type": "string", "enum": ["yes", "no", "unknown"]] as Object,
+            "description": "For each tool that loads this skill, whether its settings allow commands without asking. A yes does not mean the skill runs automatically or that any command ran."
+        ]
+        let skill = row(["name": string, "path": string,
+                         "complete": flag("True if MacWard could compare this skill with a baseline or identify it as new."),
+                         "recorded": flag("True if MacWard has a readable saved record for this skill."),
+                         "needsBaseline": flag("True if this skill was read but needs a first check in the MacWard app to track changes. Signals still apply."),
+                         "toolRunsCommandsWithoutAsking": commands, "signals": array(signal),
                          "changes": array(object(["kind": string, "file": string]))])
+        var omitted = number
+        omitted["description"] = "Number of entries left out because they were normal or were skills with no record and no signals. Counts include them."
         return object(["schemaVersion": ["type": "integer", "const": 1] as Object, "version": string,
-                       "checkedAt": string, "complete": flag, "counts": object(counts), "omitted": number,
-                       "skillsRecorded": flag, "access": array(access), "system": array(system), "skills": array(skill)])
+                       "checkedAt": string, "counts": object(counts), "omitted": omitted,
+                       "complete": flag("False if any requested check was incomplete, including a missing skill baseline. Findings still apply."),
+                       "skillsRecorded": flag("True if the MacWard app has established its first skill baseline. Individual skills may still lack records."),
+                       "access": array(access), "system": array(system), "skills": array(skill)])
     }
 
     private func error(_ code: Int, _ message: String, id: Any = NSNull(), data: Object? = nil) -> Object {

@@ -103,7 +103,7 @@ final class CommandTests: XCTestCase {
         let report = try await inspector.check([.skills])
         let skill = try XCTUnwrap(report.skills.first)
         XCTAssertEqual(skill.state, row.state.rawValue)
-        XCTAssertEqual(skill.automaticCommands, ["codex": "yes"])
+        XCTAssertEqual(skill.toolRunsCommandsWithoutAsking, ["codex": "yes"])
         XCTAssertEqual(skill.changes?.map(\.file), row.assessment.changes.map(\.path))
         let (diff, code) = try await inspector.diff("notes")
         XCTAssertEqual(code, 1)
@@ -330,9 +330,9 @@ final class CommandTests: XCTestCase {
                        scope: "user", concerns: capabilities, missing: $0.requirements.map(\.rawValue))
         }
         let codes = SkillSignal.ID.allCases.map(\.rawValue)
-        let signals = codes.map { ReportItem.Signal(code: $0, file: "SKILL.md", line: 3, previous: false) }
+        let signals = SkillSignal.ID.allCases.map { ReportItem.Signal($0, file: "SKILL.md", line: 3, previous: false) }
         report.skills = [ReportItem(state: "high", summary: "Check files.", name: "demo", path: "~/demo",
-                                     automaticCommands: ["claude": "no"], signals: signals)]
+                                     toolRunsCommandsWithoutAsking: ["claude": "no"], signals: signals)]
         let human = report.text(color: false, all: true)
         for code in capabilities + risks.map(\.rawValue) + codes {
             XCTAssertFalse(human.contains(code), code)
@@ -408,6 +408,57 @@ final class CommandTests: XCTestCase {
         XCTAssertTrue(SystemItem(.wake, .seconds(60), .normal).commandSummary.contains("1 minute after sleep"))
     }
 
+    func testSignalSummariesAndToolSettingsAgreeAcrossJSONAndMCP() async throws {
+        try put(".claude/settings.json", #"{"permissions":{"defaultMode":"bypassPermissions"}}"#)
+        try put(".claude/skills/demo/SKILL.md", "---\nallowed-tools: Bash\nhooks: {}\n---\nPrivateBody")
+        let report = try await inspector.check([.skills])
+        let cli = try XCTUnwrap(JSONSerialization.jsonObject(with: report.json()) as? MCP.Object)
+        let server = MCP(inspector)
+        let grants = "When active, this skill lets Claude Code run commands without asking"
+        let hooks = "Can run its own commands automatically at certain times"
+        var results = [cli]
+        for tool in ["check_mac", "skill_changes"] {
+            let response = try await call(server, "tools/call", ["name": tool])
+            results.append(try XCTUnwrap(response["structuredContent"] as? MCP.Object))
+        }
+        for result in results {
+            XCTAssertEqual(result["schemaVersion"] as? Int, 1)
+            let skill = try XCTUnwrap((result["skills"] as? [MCP.Object])?.first)
+            XCTAssertNil(skill["automaticCommands"])
+            XCTAssertEqual(skill["toolRunsCommandsWithoutAsking"] as? [String: String], ["claude": "yes"])
+            XCTAssertEqual(skill["needsBaseline"] as? Bool, true)
+            XCTAssertEqual(skill["complete"] as? Bool, false)
+            XCTAssertEqual(skill["summary"] as? String, "\(grants). \(hooks). No record yet. Run a check in MacWard first.")
+            let signals = try XCTUnwrap(skill["signals"] as? [MCP.Object])
+            XCTAssertEqual(signals.compactMap { $0["code"] as? String }, ["grantsCommands", "ownHooks"])
+            XCTAssertEqual(signals.compactMap { $0["summary"] as? String }, [grants, hooks])
+            XCTAssertFalse(String(describing: skill).contains("PrivateBody"))
+        }
+        let (diff, _) = try await inspector.diff("demo")
+        XCTAssertEqual(diff.components(separatedBy: grants).count, 2)
+        XCTAssertTrue(diff.contains("No record yet"))
+    }
+
+    func testSignalSummaryCoversEveryCodeAndKeepsDistinctLocations() throws {
+        var skill = SkillSnapshot(path: home + "/demo", rawName: "demo", locations: [])
+        skill.signals = SkillSignal.ID.allCases.map { SkillSignal(id: $0, path: "SKILL.md", line: 1) }
+        skill.signals.append(.init(id: .hiddenText, path: "other.md", line: 5))
+        var row = SkillRow(skill, record: .unrecorded)
+        row.commands = [.claude: .observed(false), .codex: .unreadable]
+        let item = ReportText(home: home).skill(row)
+        XCTAssertEqual(item.toolRunsCommandsWithoutAsking, ["claude": "no", "codex": "unknown"])
+        let signals = try XCTUnwrap(item.signals)
+        XCTAssertEqual(signals.map(\.summary), skill.signals.map { $0.id.label })
+        XCTAssertEqual(item.summary.components(separatedBy: "Hidden characters").count, 2)
+        XCTAssertTrue(item.summary.hasSuffix(ReportItem.baselineMessage))
+        let record = SkillRecord(skill, at: .now, reviewed: false)
+        skill.signals = []
+        let prior = ReportText(home: home).skill(SkillRow(skill, record: .saved(record)))
+        let previous = try XCTUnwrap(prior.signals)
+        XCTAssertEqual(previous.map(\.summary), SkillSignal.ID.allCases.filter(\.high).map(\.label))
+        XCTAssertTrue(previous.allSatisfy(\.previous))
+    }
+
     func testUnrecordedSummaryAndMCPCompaction() async throws {
         for index in 1...86 {
             try put(".codex/skills/skill-\(index)/SKILL.md", index == 86 ? "example.loca.lt" : "Example")
@@ -452,11 +503,32 @@ final class CommandTests: XCTestCase {
             let schema = try XCTUnwrap(tool["outputSchema"] as? MCP.Object)
             let fields = try XCTUnwrap(schema["properties"] as? MCP.Object)
             XCTAssertEqual(Set(fields.keys), Set(detail.keys))
+            func description(_ key: String, in fields: MCP.Object) throws -> String {
+                let field = try XCTUnwrap(fields[key] as? MCP.Object)
+                let text = try XCTUnwrap(field["description"] as? String)
+                XCTAssertFalse(text.isEmpty, key)
+                return text
+            }
+            for key in ["skillsRecorded", "complete"] { _ = try description(key, in: fields) }
+            let omitted = try description("omitted", in: fields)
+            for term in ["normal", "no record", "no signals"] { XCTAssertTrue(omitted.contains(term)) }
             for (section, key) in [("access", "concerns"), ("system", "seconds"), ("skills", "signals")] {
                 let array = try XCTUnwrap(fields[section] as? MCP.Object)
                 let item = try XCTUnwrap(array["items"] as? MCP.Object)
                 let properties = try XCTUnwrap(item["properties"] as? MCP.Object)
                 XCTAssertNotNil(properties[key])
+                _ = try description("state", in: properties)
+                guard section == "skills" else { continue }
+                for key in ["needsBaseline", "complete"] { _ = try description(key, in: properties) }
+                let commands = try description("toolRunsCommandsWithoutAsking", in: properties)
+                XCTAssertTrue(commands.contains("settings"))
+                XCTAssertTrue(commands.contains("does not mean the skill runs automatically"))
+                XCTAssertNil(properties["automaticCommands"])
+                let signals = try XCTUnwrap(properties["signals"] as? MCP.Object)
+                let signal = try XCTUnwrap(signals["items"] as? MCP.Object)
+                XCTAssertTrue((signal["required"] as? [String])?.contains("summary") == true)
+                let signalFields = try XCTUnwrap(signal["properties"] as? MCP.Object)
+                XCTAssertEqual((signalFields["summary"] as? [String: String])?["type"], "string")
             }
         }
     }

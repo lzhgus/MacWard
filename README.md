@@ -128,6 +128,10 @@ To review
 
 `--json` returns all entries for the requested sections, with sorted keys. `counts` tallies entries by state before the terminal groups sessions. `skillsRecorded` tells you whether the app has made its first skill record. System entries include `value` and a separate `seconds` field for timed delays. AI access entries list the observed concerns in `concerns` and the conditions MacWard couldn’t verify in `missing`.
 
+In JSON and MCP, `toolRunsCommandsWithoutAsking` reports each tool’s settings (`yes`, `no` or `unknown`). For example, `{"claude":"yes"}` means Claude Code can run commands without asking. It tells you nothing about whether the skill runs automatically or whether a command ran.
+
+Each signal includes a `code` and an English `summary`. For example, `grantsCommands` means that activating the skill lets Claude Code run commands without asking. When `needsBaseline` is true, the skill’s `summary` lists any signals first, then explains that MacWard needs a first record. A skill’s `complete` is true when MacWard can compare it with a baseline or identify it as new.
+
 Within `schemaVersion: 1`, field names and existing codes are stable. Ignore new fields and handle unknown codes. Use `state` and `complete` for automation. The English `summary` and terminal text can change. Unrequested sections are empty arrays.
 
 To connect Claude Code or Codex, copy the corresponding command from Settings and run it yourself. It starts `macward mcp` over stdio. `check_mac` accepts an optional `only` value (`access`, `system` or `skills`). `skill_changes` optionally filters by `skill` and lists changed files and signal locations. MCP only checks projects saved in MacWard. Each request to run a check has a 60-second limit.
