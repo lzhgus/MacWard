@@ -6,13 +6,13 @@ extension SkillRow {
 
 // Only these fields cross the command-line and MCP boundaries. Never encode
 // engine snapshots, records, evidence, or diff lines in a report.
-struct ReportItem: Encodable {
-    struct Change: Encodable {
+struct ReportItem: Encodable, Hashable {
+    struct Change: Encodable, Hashable {
         let kind: String
         let file: String
     }
 
-    struct Signal: Encodable {
+    struct Signal: Encodable, Hashable {
         let code: String
         let file: String
         let line: Int?
@@ -24,72 +24,80 @@ struct ReportItem: Encodable {
     var agent: String?
     var risk: String?
     var scope: String?
+    var sessionCount: Int?
+    var concerns: [String]?
     var missing: [String]?
     var check: String?
+    var value: String?
+    var seconds: Int?
     var name: String?
     var path: String?
     var complete: Bool?
     var recorded: Bool?
+    var needsBaseline: Bool?
     var automaticCommands: [String: String]?
     var changes: [Change]?
     var signals: [Signal]?
 
-    static let skipped = Self(state: "skipped", summary: "This check is off in MacWard.")
-
-    var text: String {
-        let fields = [agent, scope, risk, check, name, path, summary].compactMap { $0 }
-        var lines = ["[\(state)] " + fields.joined(separator: " · ")]
-        if let missing, !missing.isEmpty { lines.append("  Unknown: " + missing.joined(separator: ", ")) }
-        if let automaticCommands {
-            for (tool, value) in automaticCommands.sorted(by: { $0.key < $1.key }) {
-                lines.append("  \(tool) can run commands without asking: \(value)")
-            }
-        }
-        for signal in signals ?? [] {
-            let location = signal.file + (signal.line.map { ":\($0)" } ?? "")
-            lines.append("  \(signal.previous ? "Previous " : "")\(signal.code) · \(location)")
-        }
-        for change in changes ?? [] { lines.append("  \(change.kind) \(change.file)") }
-        return lines.joined(separator: "\n")
+    static func skipped(_ name: String) -> Self {
+        Self(state: "skipped", summary: "\(name) is off in MacWard.")
     }
+
+    var untracked: Bool { needsBaseline == true && signals?.isEmpty == true }
 }
 
-struct CheckReport: Encodable {
-    let schemaVersion = 1
+struct CheckReport {
+    static let states = ["high", "attention", "unknown", "normal", "allowed", "skipped", "stricter"]
     let version: String
+    var skillsRecorded = false
     let checkedAt = Date.now.ISO8601Format()
     var complete = true
     var access: [ReportItem] = []
     var system: [ReportItem] = []
     var skills: [ReportItem] = []
 
+    var items: [ReportItem] { access + system + skills }
+
+    var counts: [String: Int] {
+        var counts = Dictionary(uniqueKeysWithValues: Self.states.map { ($0, 0) })
+        for item in items { counts[item.state, default: 0] += 1 }
+        return counts
+    }
+
     var status: Int32 {
-        if (access + system + skills).contains(where: { $0.state == "attention" || $0.state == "high" }) { return 1 }
+        if items.contains(where: { $0.state == "attention" || $0.state == "high" }) { return 1 }
         return complete ? 0 : 3
     }
 
-    func json() throws -> Data {
+    enum Delivery { case cli, mcp, selectedSkill }
+
+    func json(for delivery: Delivery = .cli) throws -> Data {
+        struct Output: Encodable {
+            let schemaVersion = 1
+            let version: String
+            let checkedAt: String
+            let complete: Bool
+            let counts: [String: Int]
+            let skillsRecorded: Bool
+            let access, system, skills: [ReportItem]
+            let omitted: Int?
+        }
+        func visible(_ rows: [ReportItem]) -> [ReportItem] {
+            guard delivery == .mcp else { return rows }
+            return rows.filter { $0.state != "normal" && !$0.untracked }
+        }
+        let tools = visible(access), settings = visible(system), changes = visible(skills)
+        let omitted = items.count - tools.count - settings.count - changes.count
+        let output = Output(version: version, checkedAt: checkedAt, complete: complete, counts: counts,
+                            skillsRecorded: skillsRecorded, access: tools, system: settings,
+                            skills: changes, omitted: delivery == .cli ? nil : omitted)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(self)
-    }
-
-    func text(color: Bool) -> String {
-        var lines: [String] = []
-        for (heading, items) in [("AI access", access), ("System", system), ("Skills", skills)] where !items.isEmpty {
-            lines.append(heading)
-            for item in items {
-                let code = item.state == "high" ? 31 : item.state == "attention" ? 33 : 0
-                lines.append(color && code != 0 ? "\u{1b}[\(code)m\(item.text)\u{1b}[0m" : item.text)
-            }
-        }
-        if lines.isEmpty && complete { lines.append("Nothing to review.") }
-        if !complete { lines.append("Check incomplete.") }
-        return lines.joined(separator: "\n")
+        return try encoder.encode(output)
     }
 
     mutating func addAccess(_ results: AgentScan.Results?, allowed: AllowedRisks, output: ReportText) {
-        guard let results else { access = [.skipped]; return }
+        guard let results else { access = [.skipped("AI Access")]; return }
         for row in results.rows {
             let scope: String
             switch row.scope {
@@ -97,10 +105,11 @@ struct CheckReport: Encodable {
             case .session: scope = "session"
             case .project: scope = "project"
             }
-            let state = row.difference == .stricter ? "stricter" : output.state(row.state, row.reminder, allowed)
+            let state = row.difference == .stricter ? "stricter" : ReportText.state(row.state, row.reminder, allowed)
             if row.state == .unknown || row.state == .unchecked { complete = false }
-            access.append(ReportItem(state: state, summary: output.summary(state, subject: output.risk(row.risk)),
+            access.append(ReportItem(state: state, summary: row.commandSummary,
                                      agent: row.agent.command, risk: row.risk.rawValue, scope: scope,
+                                     sessionCount: row.sessionCount, concerns: row.concerns.map(\.rawValue),
                                      missing: row.missing.map(\.rawValue), path: row.scope.folder.map(output.path)))
         }
         for project in results.projects where project.root.incomplete || !project.issues.isEmpty {
@@ -115,14 +124,19 @@ struct CheckReport: Encodable {
     }
 
     mutating func addSystem(_ items: [SystemItem], enabled: Set<SystemCheck>, allowed: AllowedRisks) {
-        let output = ReportText(home: "")
         for check in SystemCheck.allCases {
             let item = items.first { $0.check == check }
-            let skip = !enabled.contains(check) || (check == .stealth && item == nil)
-            let state = skip ? "skipped" : output.state(item?.state ?? .unknown, item?.reminder, allowed)
-            if state == "unknown" || state == "unchecked" { complete = false }
-            system.append(ReportItem(state: state, summary: output.summary(state, subject: output.setting(check)),
-                                     check: check.rawValue))
+            if !enabled.contains(check) || (check == .stealth && item == nil) {
+                system.append(ReportItem(state: "skipped", summary: "Skipped \(check.label).",
+                                         check: check.rawValue, value: "skipped"))
+                continue
+            }
+            let result = item ?? SystemItem(check, .unavailable, .unknown)
+            let state = ReportText.state(result.state, result.reminder, allowed)
+            if state == "unknown" { complete = false }
+            let seconds: Int? = if case .seconds(let delay) = result.value { delay } else { nil }
+            system.append(ReportItem(state: state, summary: result.commandSummary, check: check.rawValue,
+                                     value: result.value.code, seconds: seconds))
         }
     }
 }
@@ -148,6 +162,7 @@ struct ReportText {
         let commands = row.commands.map { agent, status in
             (agent.command, status == .observed(true) ? "yes" : status == .observed(false) ? "no" : "unknown")
         }
+        let needsBaseline = row.snapshot.complete && !row.invalid && row.recordedAt == nil && !assessment.added
         let summary: String
         if row.invalid { summary = "The saved record could not be read." }
         else if !row.snapshot.complete { summary = "Some skill files could not be checked." }
@@ -159,59 +174,14 @@ struct ReportText {
         return ReportItem(state: row.state.rawValue, summary: summary,
                           name: name(row), path: path(row.id),
                           complete: row.comparable, recorded: row.recordedAt != nil,
-                          automaticCommands: Dictionary(uniqueKeysWithValues: commands),
+                          needsBaseline: needsBaseline, automaticCommands: Dictionary(uniqueKeysWithValues: commands),
                           changes: assessment.changes.map { .init(kind: $0.kind.rawValue, file: path($0.path)) },
                           signals: assessment.signals.map { signal($0, previous: false) } +
                               assessment.previous.map { signal($0, previous: true) })
     }
 
-    func state(_ state: CheckState, _ reminder: Reminder?, _ allowed: AllowedRisks) -> String {
-        allowed.state(reminder) == .allowed ? "allowed" : state.rawValue
-    }
-
-    func summary(_ state: String, subject: String) -> String {
-        switch state {
-        case "high": "Warning for \(subject)."
-        case "attention": "Review \(subject)."
-        case "allowed": "You allowed this risk for \(subject)."
-        case "stricter": "The project restricts \(subject)."
-        case "normal": "No issue found with \(subject)."
-        case "skipped": "Skipped \(subject)."
-        default: "Could not verify \(subject)."
-        }
-    }
-
-    func risk(_ risk: Risk) -> String {
-        switch risk {
-        case .administrator: "administrator access"
-        case .freshPackage: "newly published packages"
-        case .cloudCredential: "cloud account keys"
-        case .sshLogin: "SSH access"
-        }
-    }
-
-    func setting(_ check: SystemCheck) -> String {
-        switch check {
-        case .disk: "FileVault"
-        case .login: "automatic login"
-        case .sip: "System Integrity Protection"
-        case .gate: "Gatekeeper"
-        case .remote: "Remote Login"
-        case .screen: "Screen Sharing"
-        case .files: "File Sharing"
-        case .download: "update downloads"
-        case .install: "macOS update installation"
-        case .security: "security updates"
-        case .store: "App Store updates"
-        case .wake: "the password delay after sleep"
-        case .firewall: "the firewall"
-        case .stealth: "stealth mode"
-        case .printing: "printer sharing"
-        case .drop: "AirDrop"
-        case .airplay: "AirPlay Receiver"
-        case .strength: "SSH key strength"
-        case .forwarding: "SSH agent forwarding"
-        case .hostCheck: "SSH host verification"
-        }
+    static func state(_ state: CheckState, _ reminder: Reminder?, _ allowed: AllowedRisks) -> String {
+        if allowed.state(reminder) == .allowed { return "allowed" }
+        return state == .unchecked ? "unknown" : state.rawValue
     }
 }

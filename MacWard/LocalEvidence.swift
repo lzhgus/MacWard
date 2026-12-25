@@ -612,6 +612,7 @@ struct Session: Hashable {
     var proxy = false
     var profile = false
     var extraPermissions = false
+    var instanceCount = 1
     var packageVersion: String?
     var key: String {
         let net = network.map { ["network_access=\($0)"] } ?? []
@@ -842,7 +843,9 @@ struct Session: Hashable {
         })
         for (pid, item) in matches where !parents.contains(pid) {
             let session = item.session
-            var group = found[session.agent]?[session.key] ?? (session: session, inside: [])
+            let previous = found[session.agent]?[session.key]
+            var group = previous ?? (session: session, inside: [])
+            group.session.instanceCount = (previous?.session.instanceCount ?? 0) + 1
             if session.extraPermissions { group.session.extraPermissions = true }
             group.inside.formUnion(item.inside)
             found[session.agent]?[session.key] = group

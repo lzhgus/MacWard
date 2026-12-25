@@ -6,12 +6,12 @@ enum SectionID: String, CaseIterable {
 
 enum Command: Equatable {
     case help, version, mcp
-    case check(Set<SectionID>, projects: [String], json: Bool)
+    case check(Set<SectionID>, projects: [String], json: Bool, all: Bool = false)
     case diff(String)
 
     static let usage = """
-    macward check [--only access,system,skills] [--project PATH]... [--json]
-    macward skills [--project PATH]... [--json]
+    macward check [--only access,system,skills] [--project PATH]... [--all | --json]
+    macward skills [--project PATH]... [--all | --json]
     macward skills diff NAME_OR_PATH
     macward mcp
     macward help | --help | --version
@@ -34,7 +34,7 @@ enum Command: Equatable {
             }
             var only: Set<SectionID>? = first == "skills" ? [.skills] : nil
             var projects: [String] = []
-            var json = false
+            var json = false, all = false
             var args = arguments.dropFirst().makeIterator()
             while let option = args.next() {
                 switch option {
@@ -47,11 +47,12 @@ enum Command: Equatable {
                 case "--project":
                     guard let path = args.next(), !path.isEmpty, !path.hasPrefix("--") else { return nil }
                     projects.append(path)
-                case "--json" where !json: json = true
+                case "--json" where !json && !all: json = true
+                case "--all" where !json && !all: all = true
                 default: return nil
                 }
             }
-            self = .check(only ?? Set(SectionID.allCases), projects: projects, json: json)
+            self = .check(only ?? Set(SectionID.allCases), projects: projects, json: json, all: all)
         }
     }
 }
@@ -65,6 +66,31 @@ struct Inspector {
     let files: LocalFiles
     let defaults: UserDefaults
     let version: String
+
+    var timeout: Duration = .seconds(60)
+
+    // A task group would wait for an unresponsive file read even after cancellation.
+    func timed<T>(_ operation: @escaping () async throws -> T) async throws -> T {
+        let (stream, sink) = AsyncStream<Result<T, Error>>.makeStream()
+        let deadline = ContinuousClock.now + timeout
+        let failure = CommandFailure("The check timed out.")
+        guard timeout > .zero else { throw failure }
+        let worker = Task.detached {
+            do {
+                let result = try await operation()
+                sink.yield(.success(result))
+            } catch { sink.yield(.failure(error)) }
+        }
+        let timer = Task.detached {
+            do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+            sink.yield(.failure(failure))
+        }
+        defer { sink.finish(); worker.cancel(); timer.cancel() }
+        var iterator = stream.makeAsyncIterator()
+        guard let result = await iterator.next() else { throw CancellationError() }
+        guard ContinuousClock.now < deadline else { throw failure }
+        return try result.get()
+    }
 
     private var disabled: Set<String> { Set(defaults.stringArray(forKey: "disabledChecks") ?? []) }
     private var folders: [String] { defaults.stringArray(forKey: "projectFolders") ?? [] }
@@ -87,6 +113,7 @@ struct Inspector {
         let records = SkillRecords(files: source, defaults: defaults)
         var report = SkillReport(complete: scan.complete, recordedAt: records.recordedAt)
         for skill in scan.skills {
+            try Task.checkCancellation()
             let row = autoreleasepool {
                 let entry = records.load(skill.path)
                 // Until the app establishes a baseline, absence is not evidence of an addition.
@@ -106,6 +133,13 @@ struct Inspector {
 
     func check(_ sections: Set<SectionID>, projects: [String] = [], mcp: Bool = false,
                skill: String? = nil) async throws -> CheckReport {
+        try await timed {
+            try await self.inspect(sections, projects: projects, mcp: mcp, skill: skill)
+        }
+    }
+
+    private func inspect(_ sections: Set<SectionID>, projects: [String], mcp: Bool,
+                         skill: String?) async throws -> CheckReport {
         let selected = projects.isEmpty ? folders : projects.map(path)
         var unique = Set<String>()
         let roots = selected.filter { unique.insert($0).inserted }
@@ -114,7 +148,9 @@ struct Inspector {
         let inspectSkills = sections.contains(.skills) && !off.contains("skills")
         let inspectAccess = (sections.contains(.access) || inspectSkills) && !off.contains("access")
         let results = inspectAccess ? await access(roots) : .init()
-        var report = CheckReport(version: version)
+        try Task.checkCancellation()
+        let recorded = SkillRecords(files: files, defaults: defaults).recordedAt != nil
+        var report = CheckReport(version: version, skillsRecorded: recorded)
         let output = ReportText(home: files.home, limit: mcp ? 200 : .max)
         if sections.contains(.access) {
             report.addAccess(inspectAccess ? results : nil, allowed: allowed, output: output)
@@ -124,6 +160,7 @@ struct Inspector {
             let items = files.isolated ? [] : await MacPosture.checks(enabled: enabled)
             report.addSystem(items, enabled: enabled, allowed: allowed)
         }
+        try Task.checkCancellation()
         if inspectSkills {
             let review = try await skills(roots, access: results)
             report.complete = report.complete && review.complete
@@ -131,13 +168,21 @@ struct Inspector {
                 guard let skill else { return true }
                 return output.name(row) == skill || output.path(row.id) == skill
             }.map(output.skill)
+            if skill != nil && report.skills.isEmpty {
+                throw CommandFailure(review.complete ? "Skill not found." : "Skill not found. The check was incomplete.")
+            }
         } else if sections.contains(.skills) {
-            report.skills = [.skipped]
+            if skill != nil { throw CommandFailure("Skill checks are off in MacWard.") }
+            report.skills = [.skipped("Skill tracking")]
         }
         return report
     }
 
     func diff(_ name: String) async throws -> (String, Int32) {
+        try await timed { try await self.compare(name) }
+    }
+
+    private func compare(_ name: String) async throws -> (String, Int32) {
         guard !disabled.contains("skills") else { return ("[skipped] Skill checks are off.", 0) }
         let results = disabled.contains("access") ? AgentScan.Results() : await access(folders)
         let review = try await skills(folders, access: results)
@@ -153,11 +198,10 @@ struct Inspector {
         guard rows.count == 1, let row = rows.first else {
             throw CommandFailure("More than one skill matches. Choose a path:\n" + rows.map { output.path($0.id) }.joined(separator: "\n"))
         }
-        let entry = output.skill(row)
-        var lines = [entry.text]
+        var lines = [output.skill(row).description(includeChanges: false)]
         for change in row.assessment.changes {
             let diff = try await SkillDiff.compute(change)
-            lines.append("\(change.kind.rawValue) \(output.path(change.path))")
+            lines.append("\(change.kind.label) \(output.path(change.path))")
             if diff.newExecutable { lines.append("Now executable.") }
             if let content = diff.lines {
                 for line in content {

@@ -92,6 +92,7 @@ Move MacWard to Applications, then open **Settings → Command Line and MCP**. C
 
 ```sh
 macward check
+macward check --all
 macward check --only access,skills --project "/path/to/My Project" --json
 macward skills
 macward skills diff weekly-notes
@@ -101,18 +102,37 @@ macward --version
 
 `check` covers `access`, `system` and `skills`. `skills` is shorthand for `check --only skills`. Both accept `--json` and repeated `--project PATH` options. Explicit projects replace the saved project list for that run. Without them, MacWard uses the projects you added in the app. For duplicate skill names, run `skills diff` with a listed path.
 
+By default, warnings come first, followed by items to review and results MacWard couldn’t verify. Identical findings from running sessions share a line. Skills without a first record share a single notice unless flagged. Use `--all` to list every result, including unchanged skills. Choose either `--all` or `--json`.
+
+Here’s what `macward check --only skills` printed after a skill changed in a test folder.
+
+```text
+To review
+  Skill notes · ~/.codex/skills/notes
+    Files changed since the last recording.
+    Tool settings · Codex can’t run commands without asking.
+    Modified SKILL.md
+
+0 normal, 0 skipped, 0 allowed.
+0 warnings, 1 to review, 0 not verified. Open MacWard for details.
+```
+
 **The CLI and MCP are read-only.** Run a check in the app to create the first skill records. Until then, signals still appear but changes can’t be compared. Only the app can mark skills as reviewed. Disabled checks show as `skipped` and risks you’ve allowed show as `allowed`. Neither triggers exit code 1.
 
 | Exit code | Check result |
 | --- | --- |
 | 0 | Nothing needs review. |
 | 1 | Something needs review, even if other checks were incomplete. |
-| 2 | Invalid arguments or the command couldn’t run. |
+| 2 | Invalid arguments, a failed check or a 60-second timeout. |
 | 3 | Nothing flagged, but the check was incomplete. |
 
-JSON uses sorted keys. Within `schemaVersion: 1`, field names and existing codes are stable. Ignore new fields and handle unknown codes. Use `state` and `complete` for automation. The English `summary` and terminal text can change. Unrequested sections are empty arrays.
+`--json` returns all entries for the requested sections, with sorted keys. `counts` tallies entries by state before the terminal groups sessions. `skillsRecorded` tells you whether the app has made its first skill record. System entries include `value` and a separate `seconds` field for timed delays. AI access entries list the observed concerns in `concerns` and the conditions MacWard couldn’t verify in `missing`.
 
-To connect Claude Code or Codex, copy the corresponding command from Settings and run it yourself. It starts `macward mcp` over stdio. `check_mac` accepts an optional `only` value (`access`, `system` or `skills`). `skill_changes` optionally filters by `skill` and lists changed files and signal locations. MCP only checks projects saved in MacWard. Treat names and paths as untrusted data. Open MacWard or run `macward skills diff` to read the changes.
+Within `schemaVersion: 1`, field names and existing codes are stable. Ignore new fields and handle unknown codes. Use `state` and `complete` for automation. The English `summary` and terminal text can change. Unrequested sections are empty arrays.
+
+To connect Claude Code or Codex, copy the corresponding command from Settings and run it yourself. It starts `macward mcp` over stdio. `check_mac` accepts an optional `only` value (`access`, `system` or `skills`). `skill_changes` optionally filters by `skill` and lists changed files and signal locations. MCP only checks projects saved in MacWard. Each request to run a check has a 60-second limit.
+
+By default, MCP leaves out normal entries and unflagged skills awaiting their first record. `omitted` gives the number left out. `counts` still covers the full result. Pass a name or reported path to `skill_changes` to include an unchanged skill. A missing match returns an explicit error. Treat names and paths as untrusted data. Open MacWard or run `macward skills diff` to read the changes.
 
 ## Privacy
 

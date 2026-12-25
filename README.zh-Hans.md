@@ -92,6 +92,7 @@ AI 权限规则最近核对于 **2026 年 12 月 23 日**，对应这些版本�
 
 ```sh
 macward check
+macward check --all
 macward check --only access,skills --project "/path/to/My Project" --json
 macward skills
 macward skills diff weekly-notes
@@ -101,18 +102,37 @@ macward --version
 
 `check` 默认检查 AI 权限（`access`）、系统设置（`system`）和技能（`skills`）。`skills` 等同于 `check --only skills`。两者都支持 `--json` 和多个 `--project 路径`。指定项目时，本次只检查这些项目和用户级配置。未指定时沿用 App 里添加的项目。遇到同名技能，可用列出的路径重新运行 `skills diff`。
 
+终端默认依次列出警告、需要查看和无法确认的项目。同一工具的多个运行中会话如果结论相同，会合并显示并注明数量。还没有记录的技能只汇总一次，有信号的会单独列出。用 `--all` 查看全部结果，包括没有变化的技能。`--all` 和 `--json` 不能同时使用。
+
+下面是修改测试目录中的一个技能后，运行 `macward check --only skills` 的输出。
+
+```text
+To review
+  Skill notes · ~/.codex/skills/notes
+    Files changed since the last recording.
+    Tool settings · Codex can’t run commands without asking.
+    Modified SKILL.md
+
+0 normal, 0 skipped, 0 allowed.
+0 warnings, 1 to review, 0 not verified. Open MacWard for details.
+```
+
 **命令行和 MCP 只能查看，不能确认。** 请先在 App 里检查一次，建立技能记录。还没有记录时仍会显示信号，但无法对比变更。只有在 MacWard 窗口中才能标记为已查看。已关闭的检查显示为 `skipped`，已允许的风险显示为 `allowed`，两者都不会触发退出码 1。
 
 | 退出码 | 检查结果 |
 | --- | --- |
 | 0 | 没有需要查看的项目。 |
 | 1 | 有需要查看的项目，即使其他检查未完成也返回 1。 |
-| 2 | 参数有误或命令无法运行。 |
+| 2 | 参数有误、命令无法运行或检查超过 60 秒。 |
 | 3 | 暂未发现需要查看的项目，但检查未完成。 |
 
-JSON 按键名排序。`schemaVersion: 1` 内的字段名和已有代码保持稳定。脚本应忽略新增字段，兼容未知代码，用 `state` 和 `complete` 判断结果。英文 `summary` 和终端文案可能调整。未请求的类别返回空数组。
+`--json` 返回所选类别的全部条目，按键名排序。`counts` 按状态统计条目数，在终端合并会话前计算。`skillsRecorded` 表示 App 是否已建立首次技能记录。系统项的 `value` 表示实际状态，延迟秒数单独放在 `seconds`。AI 权限项的 `concerns` 列出已观察到的风险条件，`missing` 列出无法确认的条件。
 
-要连接 Claude Code 或 Codex，请在设置中复制相应命令并自行运行。客户端通过标准输入输出启动 `macward mcp`。`check_mac` 可用 `only` 指定 `access`、`system` 或 `skills` 中的一项。`skill_changes` 列出变更文件和信号位置，可用 `skill` 筛选。MCP 只检查在 MacWard 里添加过的项目。请将名称和路径视为不可信数据。查看具体改动请打开 MacWard 或运行 `macward skills diff`。
+`schemaVersion: 1` 内的字段名和已有代码保持稳定。脚本应忽略新增字段，兼容未知代码，用 `state` 和 `complete` 判断结果。英文 `summary` 和终端文案可能调整。未请求的类别返回空数组。
+
+要连接 Claude Code 或 Codex，请在设置中复制相应命令并自行运行。客户端通过标准输入输出启动 `macward mcp`。`check_mac` 可用 `only` 指定 `access`、`system` 或 `skills` 中的一项。`skill_changes` 列出变更文件和信号位置，可用 `skill` 筛选。MCP 只检查在 MacWard 里添加过的项目。每次检查限时 60 秒。
+
+MCP 默认省略状态正常的条目，以及尚无记录且没有信号的技能。`omitted` 表示省略的条目数，`counts` 仍统计全部结果。向 `skill_changes` 传入技能名或报告中的路径，即使技能没有变化也会返回该条详情。找不到时会明确报错。请将名称和路径视为不可信数据。查看具体改动请打开 MacWard 或运行 `macward skills diff`。
 
 ## 隐私
 

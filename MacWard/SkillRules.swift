@@ -1,7 +1,7 @@
 import Foundation
 
 struct SkillSignal: Codable, Equatable {
-    enum ID: String, Codable {
+    enum ID: String, Codable, CaseIterable {
         case knownFile, encodedCode, autoRun, bundledModules, nativeProgram, hiddenText
         case temporaryHost, keysAndNetwork, grantsCommands, ownHooks
 

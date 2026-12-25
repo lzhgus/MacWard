@@ -23,10 +23,10 @@ enum MacWardCommand {
         else { throw CommandFailure("Cannot open MacWard preferences.") }
         let inspector = Inspector(files: files, defaults: defaults, version: version)
         switch command {
-        case .check(let sections, let projects, let json):
+        case .check(let sections, let projects, let json, let all):
             let report = try await inspector.check(sections, projects: projects)
             let color = isatty(STDOUT_FILENO) == 1 && getenv("NO_COLOR") == nil
-            print(json ? String(decoding: try report.json(), as: UTF8.self) : report.text(color: color))
+            print(json ? String(decoding: try report.json(), as: UTF8.self) : report.text(color: color, all: all))
             return report.status
         case .diff(let name):
             let (text, status) = try await inspector.diff(name)

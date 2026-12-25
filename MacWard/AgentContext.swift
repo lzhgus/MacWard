@@ -852,6 +852,7 @@ struct Finding {
     private(set) var limitation: Limitation?
     let uncertainSession: Bool
     let sessionFlag: Session.Flag?
+    let sessionCount: Int?
     private let extraPermissions: Bool
 
     var showsExtraOptionsNote: Bool {
@@ -895,6 +896,7 @@ struct Finding {
         gitOnlySSH = risk == .sshLogin && context.gitOnlySSH
         uncertainSession = context.uncertainSession
         sessionFlag = context.session?.flag
+        sessionCount = context.session?.instanceCount
         extraPermissions = context.session?.extraPermissions == true
         agent = context.agent
         scope = context.scope

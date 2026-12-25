@@ -134,10 +134,10 @@ final class CommandTests: XCTestCase {
         let string = String(decoding: json, as: UTF8.self)
         XCTAssertTrue(string.hasPrefix("{\"access\":[],\"checkedAt\":"))
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? MCP.Object)
-        XCTAssertEqual(Set(object.keys), ["schemaVersion", "version", "checkedAt", "complete", "skills", "access", "system"])
+        XCTAssertEqual(Set(object.keys), ["schemaVersion", "version", "checkedAt", "complete", "skills", "access", "system", "counts", "skillsRecorded"])
         XCTAssertEqual(object["schemaVersion"] as? Int, 1)
         XCTAssertEqual(report.skills.count, 2)
-        for value in [string, report.text(color: false)] {
+        for value in [string, report.text(color: false, all: true)] {
             XCTAssertTrue(value.contains("⟨U+001B⟩"))
             XCTAssertFalse(value.contains("\u{1B}"))
             XCTAssertFalse(value.contains("\\u001b"))
@@ -218,8 +218,10 @@ final class CommandTests: XCTestCase {
         XCTAssertEqual(skills.first?["path"] as? String, "~/Selected/.agents/skills/notes")
         let args = ["skill": home + "/Other/.agents/skills/private"]
         let filtered = try await call(server, "tools/call", ["name": "skill_changes", "arguments": args])
-        let content = try XCTUnwrap(filtered["structuredContent"] as? MCP.Object)
-        XCTAssertEqual((content["skills"] as? [MCP.Object])?.count, 0)
+        XCTAssertEqual(filtered["isError"] as? Bool, true)
+        XCTAssertNil(filtered["structuredContent"])
+        let content = try XCTUnwrap(filtered["content"] as? [[String: String]])
+        XCTAssertTrue(content.first?["text"]?.contains("Skill not found") == true)
         let explicit = try await inspector.check([.skills], projects: [home + "/Other"])
         XCTAssertEqual(explicit.skills.map(\.name), ["private"])
     }
@@ -268,5 +270,221 @@ final class CommandTests: XCTestCase {
         XCTAssertEqual(replies.count, 4)
         XCTAssertEqual(replies.compactMap { ($0?["error"] as? MCP.Object)?["code"] as? Int }, [-32700, -32600, -32700])
         XCTAssertEqual(replies.last??["id"] as? Int, 1)
+    }
+
+    func testAllFlagOrderingCountsAndSingularWarning() throws {
+        XCTAssertEqual(Command(["skills", "--all"]), .check([.skills], projects: [], json: false, all: true))
+        XCTAssertEqual(Command(["check", "--all", "--only", "access"]), .check([.access], projects: [], json: false, all: true))
+        for options in [["--json", "--all"], ["--all", "--json"], ["--all", "--all"]] {
+            for name in ["check", "skills"] { XCTAssertNil(Command([name] + options)) }
+        }
+        var report = CheckReport(version: "test")
+        report.access = [ReportItem(state: "unknown", summary: "Unknown item."),
+                         ReportItem(state: "normal", summary: "Normal item."),
+                         ReportItem(state: "allowed", summary: "Allowed item.")]
+        report.system = [ReportItem(state: "attention", summary: "FileVault is off."), .skipped("Test")]
+        report.skills = [ReportItem(state: "high", summary: "Flagged skill.")]
+        let text = report.text(color: false)
+        XCTAssertTrue(text.hasPrefix("Warnings\n  Flagged skill.\n\nTo review\n  FileVault is off.\n\nNot verified"))
+        XCTAssertTrue(text.contains("1 normal, 1 skipped, 1 allowed."))
+        XCTAssertTrue(text.hasSuffix("1 warning, 1 to review, 1 not verified. Open MacWard for details."))
+        for label in ["Normal item.", "Allowed item.", "Test is off"] {
+            XCTAssertFalse(text.contains(label))
+            XCTAssertTrue(report.text(color: false, all: true).contains(label))
+        }
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: report.json()) as? MCP.Object)
+        XCTAssertEqual(json["counts"] as? [String: Int], report.counts)
+        XCTAssertEqual((json["access"] as? [MCP.Object])?.count, 3)
+        XCTAssertNil(json["omitted"])
+        XCTAssertEqual(report.status, 1)
+    }
+
+    func testEnglishLabelsAndSessionMerging() throws {
+        var report = CheckReport(version: "test")
+        let allowed = AllowedRisks(version: 1, records: [])
+        let output = ReportText(home: home)
+        var session = Session(agent: .claude, flag: .bypass)
+        session.instanceCount = 2
+        let first = AgentContext(agent: .claude, session: session)
+        let second = AgentContext(agent: .claude, session: Session(agent: .claude, flag: .auto))
+        let user = AgentContext(agent: .claude, session: nil)
+        var project = user
+        project.project = home + "/My Project"
+        let rows = [first, second, user, project].map { Finding(.sshLogin, $0, facts: []) }
+        report.addAccess(.init(rows: rows), allowed: allowed, output: output)
+        XCTAssertEqual(report.access.count, 4)
+        let text = report.text(color: false)
+        XCTAssertTrue(text.contains("Claude Code · SSH sign-in · 3 running sessions"))
+        XCTAssertTrue(text.contains("default settings"))
+        XCTAssertTrue(text.contains("~/My Project"))
+        XCTAssertEqual(text.components(separatedBy: "SSH sign-in").count - 1, 3)
+        XCTAssertEqual(report.counts["unknown"], 4)
+        var other = report.access[0]
+        other.missing = []
+        XCTAssertEqual(ReportItem.groupSessions([report.access[0], other]).count, 2)
+
+        let risks = Risk.allCases
+        let capabilities = risks.flatMap(\.requirements).map(\.rawValue)
+        report.access = risks.map {
+            ReportItem(state: "attention", summary: "Check settings.", agent: "claude", risk: $0.rawValue,
+                       scope: "user", concerns: capabilities, missing: $0.requirements.map(\.rawValue))
+        }
+        let codes = SkillSignal.ID.allCases.map(\.rawValue)
+        let signals = codes.map { ReportItem.Signal(code: $0, file: "SKILL.md", line: 3, previous: false) }
+        report.skills = [ReportItem(state: "high", summary: "Check files.", name: "demo", path: "~/demo",
+                                     automaticCommands: ["claude": "no"], signals: signals)]
+        let human = report.text(color: false, all: true)
+        for code in capabilities + risks.map(\.rawValue) + codes {
+            XCTAssertFalse(human.contains(code), code)
+        }
+        XCTAssertTrue(human.contains("broad admin rights without a password"))
+        XCTAssertTrue(human.contains("Tool settings · Claude Code can’t run commands without asking."))
+        XCTAssertTrue(human.contains("When active, this skill lets Claude Code run commands without asking"))
+        XCTAssertTrue(human.contains("Temporary web address · SKILL.md:3"))
+        XCTAssertTrue(human.split(separator: "\n").allSatisfy { $0.count <= 80 })
+    }
+
+    func testAccessSummaryReflectsActualEvidenceAndConcerns() throws {
+        let finding = try XCTUnwrap(Tool.samples.first?.finding)
+        var report = CheckReport(version: "test")
+        report.addAccess(.init(rows: [finding]), allowed: .init(version: 1, records: []), output: .init(home: home))
+        let row = try XCTUnwrap(report.access.first)
+        XCTAssertEqual(row.state, "high")
+        XCTAssertEqual(row.concerns, ["automaticCommands", "passwordlessHighImpactRule"])
+        XCTAssertTrue(row.summary.contains("without asking you or requiring a password"))
+        XCTAssertTrue(report.text(color: false).contains(row.summary))
+        let partial = try XCTUnwrap(Tool.credentialSample.finding)
+        XCTAssertEqual(partial.commandSummary, "A cloud account key is stored in plain text.")
+        let ssh = try XCTUnwrap(Tool.loginSample(.observed(true)).finding)
+        XCTAssertTrue(ssh.commandSummary.contains("alone doesn’t grant access"))
+    }
+
+    func testEverySystemCheckAndValueHasAReadableSentence() throws {
+        let allowed = AllowedRisks(version: 1, records: [])
+        var report = CheckReport(version: "test")
+        report.addSystem(SystemItem.samples, enabled: Set(SystemCheck.allCases), allowed: allowed)
+        XCTAssertEqual(report.system.count, SystemCheck.allCases.count)
+        for row in report.system {
+            XCTAssertNotNil(row.value)
+            XCTAssertTrue(row.summary.hasSuffix("."))
+            XCTAssertFalse(row.summary.hasPrefix("Review "))
+        }
+        for check in SystemCheck.allCases {
+            let unreadable = SystemItem(check, .unavailable, .unknown).commandSummary
+            XCTAssertTrue(unreadable.contains(check.label))
+            XCTAssertTrue(unreadable.contains("Could not read"))
+        }
+        let cases: [(SystemCheck, SystemItem.Value, String, String)] = [
+            (.disk, .off, "off", "FileVault is off."),
+            (.login, .on, "on", "Automatic login is on."),
+            (.files, .unavailable, "unavailable", "Could not read"),
+            (.strength, .symlink, "symlink", "symbolic link"),
+            (.disk, .changing, "changing", "in progress"),
+            (.sip, .custom, "custom", "custom configuration"),
+            (.security, .incomplete, "incomplete", "partially enabled"),
+            (.wake, .immediate, "immediate", "immediately"),
+            (.wake, .seconds(300), "seconds", "5 minutes after sleep"),
+            (.drop, .everyone, "everyone", "everyone"),
+            (.drop, .contacts, "contacts", "contacts"),
+            (.printing, .remoteAccess, "remoteAccess", "remote access"),
+            (.forwarding, .scoped, "scoped", "selected servers"),
+            (.forwarding, .defaultOff, "defaultOff", "off by default"),
+            (.hostCheck, .defaultAsk, "defaultAsk", "asks before"),
+            (.hostCheck, .acceptNew, "acceptNew", "rejects changed host keys"),
+            (.strength, .weak, "weak", "weak SSH"),
+            (.strength, .strong, "strong", "No weak")
+        ]
+        for (check, value, code, phrase) in cases {
+            let item = SystemItem(check, value, .attention)
+            XCTAssertEqual(value.code, code)
+            XCTAssertTrue(item.commandSummary.contains(phrase), item.commandSummary)
+        }
+        var timed = CheckReport(version: "test")
+        timed.addSystem([.init(.wake, .seconds(300), .attention)], enabled: [.wake], allowed: allowed)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: timed.json()) as? MCP.Object)
+        let system = try XCTUnwrap(json["system"] as? [MCP.Object])
+        XCTAssertEqual(system.first { $0["check"] as? String == "wake" }?["seconds"] as? Int, 300)
+        XCTAssertEqual(SystemItem(.wake, .seconds(1), .normal).commandSummary, "A password is required 1 second after sleep.")
+        XCTAssertTrue(SystemItem(.wake, .seconds(60), .normal).commandSummary.contains("1 minute after sleep"))
+    }
+
+    func testUnrecordedSummaryAndMCPCompaction() async throws {
+        for index in 1...86 {
+            try put(".codex/skills/skill-\(index)/SKILL.md", index == 86 ? "example.loca.lt" : "Example")
+        }
+        let report = try await inspector.check([.skills])
+        let text = report.text(color: false)
+        XCTAssertTrue(text.contains("86 skills found. No record yet."))
+        XCTAssertEqual(text.components(separatedBy: "No record yet").count, 2)
+        XCTAssertTrue(text.contains("skill-86"))
+        XCTAssertFalse(text.contains("skill-52"))
+        XCTAssertTrue(report.text(color: false, all: true).contains("skill-52"))
+        XCTAssertEqual(report.counts["unknown"], 85)
+        XCTAssertEqual(report.counts["attention"], 1)
+        XCTAssertLessThan(text.components(separatedBy: "\n").count, 15)
+        let reply = try await call(MCP(inspector), "tools/call", ["name": "check_mac", "arguments": ["only": "skills"]])
+        let data = try XCTUnwrap(reply["structuredContent"] as? MCP.Object)
+        XCTAssertEqual(data["counts"] as? [String: Int], report.counts)
+        XCTAssertEqual(data["skillsRecorded"] as? Bool, false)
+        XCTAssertEqual(data["omitted"] as? Int, 85)
+        XCTAssertEqual((data["skills"] as? [MCP.Object])?.count, 1)
+        XCTAssertEqual(report.skills.count, 86)
+    }
+
+    @MainActor func testMCPSingleSkillIncludesNormalResultAndDetailedSchema() async throws {
+        try put(".codex/skills/notes/SKILL.md", "private body")
+        let app = Checkup(defaults: defaults)
+        await app.scan().value
+        let server = MCP(inspector)
+        let compact = try await call(server, "tools/call", ["name": "skill_changes"])
+        let summary = try XCTUnwrap(compact["structuredContent"] as? MCP.Object)
+        XCTAssertEqual(summary["skillsRecorded"] as? Bool, true)
+        XCTAssertEqual(summary["omitted"] as? Int, 1)
+        XCTAssertEqual((summary["skills"] as? [MCP.Object])?.count, 0)
+        let selected = try await call(server, "tools/call", ["name": "skill_changes", "arguments": ["skill": "notes"]])
+        let detail = try XCTUnwrap(selected["structuredContent"] as? MCP.Object)
+        XCTAssertEqual(detail["omitted"] as? Int, 0)
+        let rows = try XCTUnwrap(detail["skills"] as? [MCP.Object])
+        XCTAssertEqual(rows.first?["state"] as? String, "normal")
+        XCTAssertEqual(rows.first?["recorded"] as? Bool, true)
+        let listing = try await call(server, "tools/list")
+        for tool in try XCTUnwrap(listing["tools"] as? [MCP.Object]) {
+            let schema = try XCTUnwrap(tool["outputSchema"] as? MCP.Object)
+            let fields = try XCTUnwrap(schema["properties"] as? MCP.Object)
+            XCTAssertEqual(Set(fields.keys), Set(detail.keys))
+            for (section, key) in [("access", "concerns"), ("system", "seconds"), ("skills", "signals")] {
+                let array = try XCTUnwrap(fields[section] as? MCP.Object)
+                let item = try XCTUnwrap(array["items"] as? MCP.Object)
+                let properties = try XCTUnwrap(item["properties"] as? MCP.Object)
+                XCTAssertNotNil(properties[key])
+            }
+        }
+    }
+
+    func testTimeoutDoesNotWaitForAnUncooperativeRead() async throws {
+        XCTAssertEqual(inspector.timeout, .seconds(60))
+        inspector.timeout = .milliseconds(20)
+        let started = ContinuousClock.now
+        do {
+            try await inspector.timed {
+                await withCheckedContinuation { continuation in
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 2) { continuation.resume() }
+                }
+            }
+            XCTFail("Expected timeout")
+        } catch let error as CommandFailure {
+            XCTAssertTrue(error.message.contains("timed out"))
+        }
+        XCTAssertLessThan(started.duration(to: .now), .seconds(1))
+        inspector.timeout = .zero
+        let server = MCP(inspector)
+        for tool in ["check_mac", "skill_changes"] {
+            let result = try await call(server, "tools/call", ["name": tool])
+            XCTAssertEqual(result["isError"] as? Bool, true)
+            let content = try XCTUnwrap(result["content"] as? [[String: String]])
+            XCTAssertTrue(content.first?["text"]?.contains("timed out") == true)
+        }
+        do { _ = try await inspector.diff("notes"); XCTFail("Expected timeout") }
+        catch let error as CommandFailure { XCTAssertTrue(error.message.contains("timed out")) }
     }
 }
