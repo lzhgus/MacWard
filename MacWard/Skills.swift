@@ -24,12 +24,14 @@ struct SkillLocation: Equatable {
 
 struct SkillSnapshot: Equatable {
     let path: String
-    var name: String
+    var rawName: String
     var locations: [SkillLocation]
     var files: [SkillFile] = []
     var signals: [SkillSignal] = []
     var complete = true
 
+    var name: String { displayPath(rawName) }
+    var displayName: String { SkillRules.displayName(rawName) }
     var agents: Set<Agent> { Set(locations.flatMap(\.agents)) }
     var folder: String? { locations.first?.scope.folder }
 
@@ -155,7 +157,7 @@ private final class SkillReader {
             guard try resolve(location.path, access(location.scope), shared: first.scope == .user ? skill.path : nil) == skill.path
             else { throw Failure.changed }
         }
-        let fresh = SkillSnapshot(path: skill.path, name: displayPath((skill.path as NSString).lastPathComponent),
+        let fresh = SkillSnapshot(path: skill.path, rawName: (skill.path as NSString).lastPathComponent,
                                   locations: skill.locations)
         return read(fresh, access(first.scope))
     }
@@ -215,8 +217,8 @@ private final class SkillReader {
             if !complete { result.skills[i].complete = false }
         } else {
             indices[path] = result.skills.count
-            let name = displayPath((path as NSString).lastPathComponent)
-            result.skills.append(.init(path: path, name: name, locations: [location], complete: complete))
+            let name = (path as NSString).lastPathComponent
+            result.skills.append(.init(path: path, rawName: name, locations: [location], complete: complete))
         }
     }
 
@@ -384,7 +386,7 @@ private final class SkillReader {
         }
         var signals: [SkillSignal] = []
         if let name = SkillRules.inspect(text, path: path, script: script, claude: skill.agents.contains(.claude),
-                                         deadline: deadline, signals: &signals) { skill.name = name }
+                                         deadline: deadline, signals: &signals) { skill.rawName = name }
         for signal in signals { skill.add(signal) }
     }
 }

@@ -79,7 +79,7 @@ struct SkillsView: View {
         Button { selected = row.id } label: {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: row.snapshot.name).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: row.snapshot.displayName).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Status(state: row.state).fixedSize()
                 }
@@ -111,7 +111,7 @@ struct SkillsView: View {
     private func details(_ row: SkillRow) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: row.snapshot.name).font(.system(size: 20, weight: .semibold))
+                Text(verbatim: row.snapshot.displayName).font(.system(size: 20, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 Spacer(minLength: 0)
                 Status(state: row.state).fixedSize()

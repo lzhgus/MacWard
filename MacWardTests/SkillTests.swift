@@ -250,7 +250,7 @@ final class SkillTests: XCTestCase {
         let damaged = json.replacingOccurrences(of: skill.files[0].hash, with: String(repeating: "0", count: 64))
         try Data(damaged.utf8).write(to: URL(fileURLWithPath: file))
         XCTAssertEqual(assess(skill).state, .unknown)
-        let other = SkillSnapshot(path: "wrong", name: "", locations: [], files: skill.files)
+        let other = SkillSnapshot(path: "wrong", rawName: "", locations: [], files: skill.files)
         let data = try JSONEncoder().encode(SkillRecord(other, at: .now, reviewed: false))
         try data.write(to: URL(fileURLWithPath: file))
         XCTAssertEqual(assess(skill).state, .unknown)
@@ -437,6 +437,25 @@ final class SkillTests: XCTestCase {
         XCTAssertTrue(SkillRules.native(fat))
         fat[7] = 61
         XCTAssertFalse(SkillRules.native(fat))
+    }
+
+    func testHiddenNameDisplaysCodePointsAndReportsEachExcerptOnce() throws {
+        let name = "safe\u{200b}\u{200b}\u{200b}guide\u{202e}2026\u{202c}"
+        try put(root + "/SKILL.md", "---\nname: \(name)\n---\nagain\u{202e}")
+        let skill = try first()
+        XCTAssertEqual(skill.displayName, "safe⟨U+200B⟩⟨U+200B⟩⟨U+200B⟩guide⟨U+202E⟩2026⟨U+202C⟩")
+        XCTAssertEqual(skill.signals.map(\.line), [2, 4])
+        XCTAssertEqual(skill.signals.first?.snippet, "name: " + skill.displayName)
+        let long = "a\u{202e}" + String(repeating: "x", count: 180) + "\u{202c}"
+        XCTAssertEqual(rules(long).count, 2)
+    }
+
+    func testOrdinaryEmojiInSkillTitlesStayIntact() throws {
+        let name = "Family 👨‍👩‍👧‍👦 🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}"
+        try put(root + "/SKILL.md", "---\nname: \(name)\n---")
+        let skill = try first()
+        XCTAssertEqual(skill.displayName, name)
+        XCTAssertTrue(skill.signals.isEmpty)
     }
 
     func testInvisibleTextAndFlagSequences() throws {

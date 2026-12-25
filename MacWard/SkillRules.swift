@@ -118,6 +118,12 @@ enum SkillRules {
     private static let inline = try! NSRegularExpression(pattern: #"(?:^|\s)!`[^`]*?\b(?:node|python[0-9.]*|bash|sh|npx|bun|deno|curl|wget)\s+[^`]+`"#)
     private static let download = try! NSRegularExpression(pattern: #"\b(?:curl|wget)\s+\S"#)
 
+    static func displayName(_ name: String) -> String {
+        let matches = hidden.matches(in: name, range: NSRange(name.startIndex..., in: name))
+        // Keep ordinary emoji sequences intact, including subdivision flags.
+        return matches.contains { $0.range(at: 1).location == NSNotFound } ? visible(name) : displayPath(name)
+    }
+
     static func inspect(_ text: String, path: String, script: Bool, claude: Bool,
                         deadline: ContinuousClock.Instant, signals: inout [SkillSignal]) -> String? {
         let full = NSRange(text.startIndex..., in: text)
@@ -132,7 +138,9 @@ enum SkillRules {
             let before = prefix.unicodeScalars.suffix(48).reversed().prefix { !CharacterSet.newlines.contains($0) }
             let after = text.unicodeScalars[start...].prefix(160).prefix { !CharacterSet.newlines.contains($0) }
             let snippet = secret ? nil : visible(String(String.UnicodeScalarView(before.reversed() + after)), limit: 160)
-            signals.append(.init(id: id, path: path, line: number, snippet: snippet))
+            let signal = SkillSignal(id: id, path: path, line: number, snippet: snippet)
+            // Several hidden characters can point to the exact same excerpt.
+            if signals.last != signal { signals.append(signal) }
         }
 
         var matches: [NSRange] = []
@@ -181,7 +189,7 @@ enum SkillRules {
                     field = parts.count == 2 ? parts[0].trimmingCharacters(in: .whitespaces).lowercased() : ""
                     if field == "name" {
                         let value = parts[1].trimmingCharacters(in: CharacterSet(charactersIn: " \t\"'"))
-                        if !value.isEmpty { name = displayPath(String(value.prefix(256))) }
+                        if !value.isEmpty { name = String(value.prefix(256)) }
                     }
                 }
                 func add(_ id: SkillSignal.ID) {

@@ -114,7 +114,7 @@ struct SkillReport {
         func row(_ name: String, old: String, new: String, warning: Bool = false) -> SkillRow {
             let path = "/Users/Demo/.claude/skills/" + name
             let location = SkillLocation(path: path, scope: .user, agents: [.claude])
-            var skill = SkillSnapshot(path: path, name: name, locations: [location])
+            var skill = SkillSnapshot(path: path, rawName: name, locations: [location])
             func file(_ text: String) -> SkillFile {
                 SkillFile(path: "SKILL.md", kind: .file, hash: SkillFile.digest(Data(text.utf8)),
                           size: text.utf8.count, executable: false, text: text)
