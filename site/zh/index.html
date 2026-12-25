@@ -39,7 +39,7 @@
     <h1>看看 AI 能在你的<br><span class="hl">Mac 上做什么。</span></h1>
     <p class="lede">每天都在让 AI 帮忙干活，你知道它现在能做到哪一步吗？MacWard 会列出 Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI 在当前权限下<strong>能做什么</strong>，也会检查最多 20 项 macOS 安全设置。</p>
     <div class="actions"><a class="btn primary" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>下载 Mac 版</a><a class="btn" href="https://github.com/lzhgus/MacWard"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.5 7 .9-5.200 4.900L18.200 21.400 12 17.900l-6.200 3.500 1.400-7.100L2 9.400l7-.9z"/></svg>在 GitHub 点星</a></div>
-    <p class="meta">0.3.0 版，支持 macOS 14 及以上，Apple 芯片和 Intel 都能用，已通过 Apple 公证。<a href="#source">也可以自己构建</a></p>
+    <p class="meta">0.4.0 版，支持 macOS 14 及以上，Apple 芯片和 Intel 都能用，已通过 Apple 公证。<a href="#source">也可以自己构建</a></p>
     <figure class="stage">
       <video controls playsinline preload="none" width="1920" height="1080" poster="/media/poster-zh.webp?v=0.2.0" aria-label="MacWard 配音演示，示例数据">
         <source src="/media/demo-zh.mp4?v=0.2.0" type="video/mp4">
@@ -145,10 +145,11 @@
       <div class="promises">
         <article><h3>不用账号，不上传</h3><p>检查在本机完成，没有使用统计。体检也不需要任何系统权限。</p></article>
         <article><h3>要不要联网，由你决定</h3><p>只有开启应用更新检查后，MacWard 才会从 formulae.brew.sh 下载一份公开版本表，每天最多一次。它不会发送 App 名称、版本或设备标识，但网站能看到你的 IP 地址。</p></article>
-        <article><h3>不会擅自改动</h3><p>检查时只读取信息。不保存密钥，不启动 AI 会话，也不连接你的服务器。</p></article>
+        <article><h3>不会擅自改动</h3><p>MacWard 不会改动技能文件，不启动 AI 会话，也不连接你的服务器。</p></article>
       </div>
-      <details><summary>检查会读取什么？</summary><p>可能读取工具和软件包设置、安装信息、会话启动选项、所选项目配置、SSH 设置、系统信息，以及部分凭据文件或密钥文件头。MacWard 不保存密钥值。</p></details>
-      <details><summary>本机会保存什么？</summary><p>所选文件夹路径、提醒选择和相关判断摘要、窗口大小和位置、检查设置、上次检查的问题级别，以及撤销信息。</p></details>
+      <details><summary>检查会读取什么？</summary><p>可能读取工具和软件包设置、安装信息、会话启动选项、所选项目配置、技能文件、SSH 设置、系统信息，以及部分凭据文件或密钥文件头。MacWard 不执行技能代码。</p></details>
+      <details><summary>本机会保存什么？</summary><p>所选文件夹路径、提醒选择和相关判断摘要、窗口大小和位置、检查设置、上次检查的问题级别，以及撤销信息。“技能变更”还会保存文件信息和小型文本文件的副本，用于对比。这些副本可能含有敏感信息。关闭“技能变更”即可删除记录。</p></details>
+      <details><summary>命令行和 MCP 能做什么？</summary><p>两者都只能查看，只有在 App 里才能将技能标记为已查看。MCP 不返回技能正文或差异内容，但 AI 工具可能会把文件名、路径等检查结果发给服务提供商。</p></details>
       <details><summary>哪些情况看不到？</summary><p>“AI 权限”检查 Claude Code、Codex、Pi、Gemini CLI、Grok Build 和 Antigravity CLI。MacWard 读不到 Antigravity CLI 的版本号，所以它的结果不会显示正常。MacWard 不是杀毒软件，也不分析项目脚本、钩子、扩展或 MCP 服务具体会做什么。工具更新后，权限规则可能会变。</p></details>
       <p class="more"><a href="https://github.com/lzhgus/MacWard/blob/main/README.zh-Hans.md">查看完整检查范围和版本说明</a></p>
     </div>

@@ -39,7 +39,7 @@
     <h1>See what AI can do <span class="hl">on your Mac.</span></h1>
     <p class="lede">You let AI tools run things all day. MacWard shows what Claude Code, Codex, Pi, Gemini CLI, Grok Build and Antigravity CLI <strong>could do</strong> with the permissions they have now, and reviews up to 20 macOS security settings.</p>
     <div class="actions"><a class="btn primary" href="https://github.com/lzhgus/MacWard/releases/latest/download/MacWard.dmg"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Download for Mac</a><a class="btn" href="https://github.com/lzhgus/MacWard"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.5 7 .9-5.200 4.900L18.200 21.400 12 17.900l-6.200 3.500 1.400-7.100L2 9.400l7-.9z"/></svg>Star on GitHub</a></div>
-    <p class="meta">Version 0.3.0 for macOS 14 or later. Apple silicon and Intel. Notarized by Apple. <a href="#source">Or build from source</a></p>
+    <p class="meta">Version 0.4.0 for macOS 14 or later. Apple silicon and Intel. Notarized by Apple. <a href="#source">Or build from source</a></p>
     <figure class="stage">
       <video controls playsinline preload="none" width="1920" height="1080" poster="/media/poster-en.webp?v=0.2.0" aria-label="Narrated MacWard demo with sample data">
         <source src="/media/demo-en.mp4?v=0.2.0" type="video/mp4">
@@ -145,10 +145,11 @@
       <div class="promises">
         <article><h3>No account, no uploads</h3><p>Checks run on your Mac. There are no analytics, and a checkup needs no system permissions.</p></article>
         <article><h3>Offline unless you choose otherwise</h3><p>With app update checks on, MacWard downloads one public list from formulae.brew.sh, at most once a day. It sends no app names, versions or device IDs. The site can see your IP address.</p></article>
-        <article><h3>Nothing changes without you</h3><p>Scanning only reads. It doesn’t save your keys, start an AI session or connect to your servers.</p></article>
+        <article><h3>Nothing changes without you</h3><p>MacWard doesn’t edit your skills, start an AI session or connect to your servers.</p></article>
       </div>
-      <details><summary>What can a check read?</summary><p>Tool and package settings, installation details, session startup options, selected project settings, SSH settings, system information and certain credential files or key headers. MacWard doesn’t save secret values.</p></details>
-      <details><summary>What stays in local preferences?</summary><p>Selected folder paths, reminder choices and supporting summaries, window size and position, check settings, issue levels from the last check, and undo information.</p></details>
+      <details><summary>What can a check read?</summary><p>Tool and package settings, installation details, session startup options, selected project settings, skill files, SSH settings, system information and certain credential files or key headers. MacWard doesn’t run skill code.</p></details>
+      <details><summary>What does MacWard save locally?</summary><p>Selected folder paths, reminder choices and supporting summaries, window size and position, check settings, issue levels from the last check, and undo information. Skill Changes also saves file details and copies of small text files for comparison. These can contain sensitive information. Turn off Skill Changes to delete the records.</p></details>
+      <details><summary>What can the command line and MCP do?</summary><p>Both are read-only. Only the app can mark skills as reviewed. MCP excludes skill text and diffs, but your AI tool may send results such as file names and paths to its provider.</p></details>
       <details><summary>What are the limits?</summary><p>AI Access covers Claude Code, Codex, Pi, Gemini CLI, Grok Build and Antigravity CLI. MacWard can’t read the version of Antigravity CLI, so its results are never shown as normal. MacWard isn’t antivirus software. It doesn’t inspect what project scripts, hooks, extensions or MCP servers do, and newer tool versions may behave differently.</p></details>
       <p class="more"><a href="https://github.com/lzhgus/MacWard#readme">Read the full scope and version notes</a></p>
     </div>
